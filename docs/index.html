@@ -2,16 +2,17 @@
 <html lang="zh-CN" data-theme="daylight">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Eureka Research Swarm v2.8.1 · 全自动零信任计算机科学科研多智能体系统</title>
-  <meta name="description" content="Eureka Research Swarm v2.8.1 — 通吃 9 大 CLI 与 AI IDE 的全自动零信任计算机科学科研多智能体军团：双环协同、三环防作弊、0-Token 三层实时实验门户与跨项目双层科学家经验库。">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Eureka Research Swarm · 给你的 AI 配一支靠谱的科研小组</title>
+  <meta name="description" content="一个开源插件：在你常用的 AI 编程工具里，配一支会查资料、做实验、互相检查、最后请人从头复现的 AI 科研小组。">
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
   <link rel="stylesheet" href="./css/liquid-glass.css">
   <script defer src="./js/showcase-data.js"></script>
   <script defer src="./js/showcase-app.js"></script>
 </head>
 <body>
-  <!-- Optical Liquid-Lens SVG Displacement Filter Definition -->
+  <!-- Optional lens filter for decorative glass (kept for compatibility) -->
   <svg class="sr-only-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <filter id="liquid-lens" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
@@ -22,354 +23,260 @@
     </defs>
   </svg>
 
-  <!-- Layer 0: Fluid Ambient Light-Field Canvas -->
+  <!-- Wallpaper behind the glass -->
   <div class="ambient-canvas" aria-hidden="true">
-    <div class="ambient-orb orb-teal"></div>
-    <div class="ambient-orb orb-cobalt"></div>
-    <div class="ambient-orb orb-aqua"></div>
-    <div class="ambient-orb orb-amber"></div>
+    <div class="ambient-orb orb-blue"></div>
+    <div class="ambient-orb orb-purple"></div>
+    <div class="ambient-orb orb-peach"></div>
+    <div class="ambient-orb orb-mint"></div>
   </div>
 
-  <!-- iOS 26 Dynamic Island Copy Notification Toast -->
+  <!-- Dynamic Island style notification -->
   <div id="liquid-toast" role="status" aria-live="polite" aria-atomic="true">
     <span class="toast-dot" aria-hidden="true"></span>
-    <span id="liquid-toast-text">已复制到剪贴板 · 可直接粘贴给 AI</span>
+    <span id="liquid-toast-text">已复制</span>
   </div>
 
-  <!-- 1. Floating Top Glass Dock -->
+  <!-- Floating glass navigation -->
   <header class="floating-dock-wrap">
-    <nav class="floating-dock" aria-label="Primary Navigation">
+    <nav class="floating-dock" aria-label="Primary">
       <a class="dock-brand" href="#hero-section">
-        <img src="./assets/logo.svg" alt="Eureka Research Swarm Logo" width="32" height="32">
-        <span class="dock-brand-title">Eureka Research Swarm</span>
+        <img src="./assets/logo.svg" alt="Eureka Research Swarm" width="34" height="34">
+        <span class="dock-brand-title">Eureka</span>
         <span class="version-pill">v2.8.1</span>
       </a>
 
       <div class="dock-links">
-        <a class="dock-link" href="#pain-points" data-i18n="nav.pain">痛点破局</a>
-        <a class="dock-link" href="#pipeline-demo" data-i18n="nav.pipeline">四阶段推演</a>
-        <a class="dock-link" href="#portal-demo" data-i18n="nav.portal">三层实验门户</a>
-        <a class="dock-link" href="#agents-bento" data-i18n="nav.agents">15+1 角色</a>
-        <a class="dock-link" href="#domains-section" data-i18n="nav.domains">六大领域</a>
-        <a class="dock-link" href="#wisdom-section" data-i18n="nav.wisdom">双层经验库</a>
-        <a class="dock-link" href="#install-section" data-i18n="nav.install">一键安装</a>
+        <span class="dock-thumb" aria-hidden="true"></span>
+        <a class="dock-link" href="#pain-points" data-i18n="nav.pain">为什么需要</a>
+        <a class="dock-link" href="#pipeline-demo" data-i18n="nav.pipeline">工作流程</a>
+        <a class="dock-link" href="#portal-demo" data-i18n="nav.portal">结果报告</a>
+        <a class="dock-link" href="#agents-bento" data-i18n="nav.agents">AI 团队</a>
+        <a class="dock-link" href="#domains-section" data-i18n="nav.domains">研究方向</a>
+        <a class="dock-link" href="#wisdom-section" data-i18n="nav.wisdom">经验积累</a>
+        <a class="dock-link" href="#install-section" data-i18n="nav.install">开始使用</a>
       </div>
 
       <div class="dock-controls">
-        <div id="lang-toggle" class="liquid-segmented" role="group" aria-label="Language toggle">
+        <div id="lang-toggle" class="liquid-segmented" role="group" aria-label="Language">
           <span class="capsule-thumb" aria-hidden="true"></span>
           <button type="button" class="seg-btn is-active" data-set-lang="zh">中文</button>
           <button type="button" class="seg-btn" data-set-lang="en">EN</button>
         </div>
 
-        <button type="button" id="theme-toggle" class="liquid-icon-btn" aria-label="Toggle theme" title="切换浅色 / 深色液态玻璃">
-          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <button type="button" id="theme-toggle" class="liquid-icon-btn" aria-label="切换到深色模式" title="切换到深色模式">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
           </svg>
-          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4.5"/>
-            <line x1="12" y1="2" x2="12" y2="4.5"/>
-            <line x1="12" y1="19.5" x2="12" y2="22"/>
-            <line x1="4.93" y1="4.93" x2="6.7" y2="6.7"/>
-            <line x1="17.3" y1="17.3" x2="19.07" y2="19.07"/>
-            <line x1="2" y1="12" x2="4.5" y2="12"/>
-            <line x1="19.5" y1="12" x2="22" y2="12"/>
-            <line x1="4.93" y1="19.07" x2="6.7" y2="17.3"/>
-            <line x1="17.3" y1="6.7" x2="19.07" y2="4.93"/>
+            <path d="M12 2v2.5M12 19.5V22M4.93 4.93 6.7 6.7M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07 6.7 17.3M17.3 6.7l1.77-1.77"/>
           </svg>
         </button>
 
-        <a id="nav-github-link" class="liquid-pill" href="https://github.com/cxbrucewayen/antigravity-eureka-research-swarm" target="_blank" rel="noopener noreferrer">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+        <a id="nav-github-link" class="liquid-pill" href="https://github.com/cxbrucewayen/antigravity-eureka-research-swarm" target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+          <svg width="17" height="17" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
           </svg>
-          <span>GitHub</span>
+          <span data-i18n="nav.github">GitHub</span>
         </a>
       </div>
     </nav>
   </header>
 
   <main class="showcase-main">
-    <!-- 2. Section 1 — Hero -->
+    <!-- Hero -->
     <section id="hero-section" class="showcase-section" aria-labelledby="hero-title">
       <div class="hero-grid">
         <div class="hero-copy">
-          <span id="hero-eyebrow" class="eyebrow-pill" data-i18n="hero.eyebrow">v2.8.1 · 零信任全自动计算机科学科研军团</span>
-          <h1 id="hero-title" data-i18n="hero.title">让 15+1 位分权 AI 科学家替你做扎实实验，每一步都有硬件级防作弊证据。</h1>
-          <p id="hero-subtitle" data-i18n="hero.subtitle">通吃 Antigravity、Claude Code、Codex、Gemini、Cursor 等 9 大终端与编辑器。锁死测试考卷、拦截空壳脚本、每轮 0-Token 生成导师 / 学生 / 论文三层实时实验门户，并把踩坑教训沉淀进跨项目永久保留的双层经验库。</p>
-
-          <div id="hero-metrics" aria-label="Key Capabilities">
-            <span>9 大 CLI &amp; IDE 宿主通吃</span>
-            <span>15+1 专职科研角色</span>
-            <span>CS 六大研究方向</span>
-            <span>0-Token 离线/在线实验面板</span>
-            <span>跨项目双层科研经验库</span>
-          </div>
+          <p id="hero-eyebrow" class="eyebrow-pill">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            <span data-i18n="hero.eyebrow">开源免费 · 装进你常用的 AI 编程工具</span>
+          </p>
+          <h1 id="hero-title" data-i18n="hero.title">给你的 AI 配一支靠谱的科研小组</h1>
+          <p id="hero-subtitle" data-i18n="hero.subtitle">你说想研究什么，它们负责查资料、搭实验、反复试错，最后再请一位“外人”从头重跑一遍确认结果。你只在关键节点做决定，最后拿到能复现的结果，和可以直接放进论文的表格。</p>
 
           <div class="hero-cta-row">
-            <button type="button" id="btn-copy-hero-prompt" class="liquid-btn liquid-btn-primary" data-i18n="hero.ctaCopy">复制 AI 一键安装提示词</button>
-            <a id="btn-scroll-demo" class="liquid-btn" href="#portal-demo" data-i18n="hero.ctaDemo">体验三层实时实验门户</a>
-            <a class="liquid-btn liquid-btn-subtle" href="https://github.com/cxbrucewayen/antigravity-eureka-research-swarm" target="_blank" rel="noopener noreferrer" data-i18n="hero.ctaGithub">查看 GitHub 仓库</a>
+            <button type="button" id="btn-copy-hero-prompt" class="liquid-btn liquid-btn-primary">
+              <svg class="ei-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2.5"/>
+                <path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>
+              </svg>
+              <span data-i18n="hero.ctaCopy">复制安装提示词</span>
+            </button>
+            <a id="btn-scroll-demo" class="liquid-btn" href="#portal-demo">
+              <span data-i18n="hero.ctaDemo">看一个真实例子</span>
+              <svg class="ei-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14M13 6l6 6-6 6"/>
+              </svg>
+            </a>
+            <a class="liquid-btn liquid-btn-subtle" href="https://github.com/cxbrucewayen/antigravity-eureka-research-swarm" target="_blank" rel="noopener noreferrer">
+              <span data-i18n="hero.ctaGithub">查看源码</span>
+            </a>
           </div>
         </div>
 
         <div id="hero-dual-loop-card" class="liquid-card">
           <div id="hero-diagram-root">
-            <div class="diagram-header">
-              <p class="diagram-title" data-i18n="hero.diagramTitle">双环多轮科研协同 × 三环零信任护栏</p>
-              <span class="badge">CYCLES: [] · 30 Modules</span>
-            </div>
-
-            <div class="dual-loop-stack">
-              <div class="loop-tier">
-                <div class="loop-tier-top">
-                  <span class="loop-role" data-i18n="hero.nodeUser">你 / 研究者 (User)</span>
-                  <span class="badge badge-cobalt">Interactive / Autonomous</span>
-                </div>
-                <p class="loop-desc" data-i18n="hero.nodeUserDesc">一句话提出科研设想，仅在开题与计划外偏离时做 A / B / C 拍板。</p>
-              </div>
-
-              <div class="loop-connector" aria-hidden="true">↕ Step 0 智能分流 · milestone_only 免打扰唤醒</div>
-
-              <div class="loop-tier">
-                <div class="loop-tier-top">
-                  <span class="loop-role" data-i18n="hero.nodeLiaison">前台科研参谋 @user-liaison</span>
-                  <span class="badge">外环 Outer Loop</span>
-                </div>
-                <p class="loop-desc" data-i18n="hero.nodeLiaisonDesc">代你多轮追问并把关半成品，派单期间受租约硬锁保护，绝不手痒抢写实验代码。</p>
-              </div>
-
-              <div class="loop-connector" aria-hidden="true">↕ dispatch / talk 持久会话 (--resume)</div>
-
-              <div class="loop-tier">
-                <div class="loop-tier-top">
-                  <span class="loop-role" data-i18n="hero.nodeController">后台持久主控 @res-controller ⇄ 14 位专家</span>
-                  <span class="badge badge-success">内环 Inner Loop</span>
-                </div>
-                <p class="loop-desc" data-i18n="hero.nodeControllerDesc">文献查重、方法矩阵、框架开发、独立盲审与净室复现物理分权，禁止自写自审。</p>
-              </div>
-            </div>
-
-            <div class="diagram-subgrid">
-              <div class="diagram-mini-well">
-                <strong data-i18n="hero.guardTitle">Ring 1..3 零信任防线</strong>
-                <span data-i18n="hero.guardDesc">实时写拦截 · 域外 &lt;10ms 快照回滚 · 实证执行门禁</span>
-              </div>
-              <div class="diagram-mini-well">
-                <strong data-i18n="hero.portalWisdomTitle">0-Token 门户 &amp; 双层经验库</strong>
-                <span data-i18n="hero.portalWisdomDesc">&lt;15ms 刷新三层面板 · ~/.eureka-research-swarm/wisdom 永久进化</span>
-              </div>
+            <div class="ei-card-head">
+              <h2 class="ei-card-title" data-i18n="hero.diagramTitle">它们是怎么协作的</h2>
+              <p class="ei-card-sub" data-i18n="hero.diagramSubtitle">你只和一位助理对话。助理把任务交给后台团队，团队做完、互相检查过，再回来向你汇报。</p>
             </div>
           </div>
         </div>
       </div>
+
+      <div id="hero-metrics" class="liquid-card hero-stats" aria-label="Eureka at a glance"></div>
     </section>
 
-    <!-- 3. Section 2 — 5 Pain-Point Contrast -->
+    <!-- Why -->
     <section id="pain-points" class="showcase-section" aria-labelledby="pain-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="pain.eyebrow">为什么普通 AI 跑科研总翻车？</span>
-        <h2 id="pain-section-title" class="section-title" data-i18n="pain.title">直击 AI 自动做科研的 5 大致命顽疾</h2>
-        <p class="section-subtitle" data-i18n="pain.subtitle">不靠提示词“求 AI 诚实”，而是用底层钩子、只读证据锁与 0-Token 纵横天平从物理层面杜绝作弊与盲目打转。</p>
-      </div>
-
-      <div id="pain-points-grid" class="compare-grid">
-        <article class="liquid-card pain-card">
-          <h3>1. 考卷守恒与防捷径作弊</h3>
-          <div class="compare-columns">
-            <div class="compare-old"><strong>传统痛点：</strong>AI 悄悄删掉难样本、偷看测试标签或手改汇总 Markdown 虚报涨点。</div>
-            <div class="compare-new"><strong>Eureka 根治：</strong>R0 锁死测试样本数 <code>n_test</code>，内置 Q2 去捷径金丝雀与 <code>raw/</code> 只增证据锁。</div>
-          </div>
-        </article>
-        <article class="liquid-card pain-card">
-          <h3>2. 实证执行闭环门禁</h3>
-          <div class="compare-columns">
-            <div class="compare-old"><strong>传统痛点：</strong>子代理只写一个 <code>run.py</code> 空壳脚本或报 <code>STARTED</code> 占位符就匆忙交差。</div>
-            <div class="compare-new"><strong>Eureka 根治：</strong><code>Execute-Before-Yield</code> 门禁强制核验真实评测产物与非占位指标，严防脚本误写 <code>raw/</code> 死锁。</div>
-          </div>
-        </article>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="pain.eyebrow">为什么需要它</p>
+        <h2 id="pain-section-title" class="section-title" data-i18n="pain.title">直接让 AI 做研究，常会遇到这 5 个问题</h2>
+        <p class="section-subtitle" data-i18n="pain.subtitle">这些问题靠在提示词里写“请诚实”是解决不了的。Eureka 把规则写进了系统本身：AI 想绕也绕不过去。</p>
+      </header>
+      <div id="pain-points-grid"></div>
     </section>
 
-    <!-- 4. Section 3 — Interactive Demo 1: 4-Phase Pipeline Simulator -->
+    <!-- How it works -->
     <section id="pipeline-demo" class="showcase-section" aria-labelledby="pipeline-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="pipeline.eyebrow">交互演示 01 · 全流程透明推演</span>
-        <h2 id="pipeline-section-title" class="section-title" data-i18n="pipeline.title">四阶段科研流水线模拟器</h2>
-        <p class="section-subtitle" data-i18n="pipeline.subtitle">左侧看研究者在聊天框里有多省心，右侧看后台 15 位专职角色如何查文献、锁基线、多分支演化与盲审把关。</p>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="pipeline.eyebrow">工作流程</p>
+        <h2 id="pipeline-section-title" class="section-title" data-i18n="pipeline.title">一个课题从开始到结束，分 4 步</h2>
+        <p class="section-subtitle" data-i18n="pipeline.subtitle">点选上面的步骤，或者让它自动播放。左边是你在聊天框里看到的，右边是后台同时在做的事。</p>
+      </header>
 
       <div class="section-toolbar">
-        <div id="phase-tabs" class="liquid-segmented" role="tablist" aria-label="Research Pipeline Phases">
+        <div id="phase-tabs" class="liquid-segmented" role="tablist" aria-label="Steps">
           <span class="capsule-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn is-active" data-phase="0" role="tab" aria-selected="true">Phase 0 · 轻骑兵开题</button>
-          <button type="button" class="seg-btn" data-phase="1" role="tab" aria-selected="false">Phase 1 · R0 裁判锁死</button>
-          <button type="button" class="seg-btn" data-phase="2" role="tab" aria-selected="false">Phase 2 · 纵横双轴演化</button>
-          <button type="button" class="seg-btn" data-phase="3" role="tab" aria-selected="false">Phase 3 · 赢家结题蒸馏</button>
+          <button type="button" class="seg-btn is-active" data-phase="0">1 · 商量方向</button>
+          <button type="button" class="seg-btn" data-phase="1">2 · 定好规矩</button>
+          <button type="button" class="seg-btn" data-phase="2">3 · 反复试验</button>
+          <button type="button" class="seg-btn" data-phase="3">4 · 复核交付</button>
         </div>
-
-        <button type="button" id="btn-phase-autoplay" class="liquid-btn-subtle" aria-pressed="false" data-i18n="pipeline.autoplayStart">▶ 自动轮播</button>
+        <button type="button" id="btn-phase-autoplay" class="liquid-btn liquid-btn-sm" aria-pressed="false">自动播放</button>
       </div>
 
       <div class="pipeline-stage liquid-card">
-        <div id="phase-user-pane" class="liquid-well">
-          <h3>研究者视角（前台对话）</h3>
-          <p>提出研究目标后，先审阅不超过 80 行的精炼开题报告 <code>PORTFOLIO.md</code>，一键拍板研究方向。</p>
-        </div>
-        <div id="phase-swarm-pane" class="liquid-well">
-          <h3>Swarm 军团后台实况</h3>
-          <p><code>@res-lead</code> 与 <code>@res-librarian</code> 毫秒级检索历史避坑经验库，确立 1~3 个真正正交的科学假说。</p>
+        <div id="phase-stage-head"></div>
+        <div class="pipeline-panes">
+          <div id="phase-user-pane"></div>
+          <div id="phase-swarm-pane"></div>
         </div>
       </div>
     </section>
 
-    <!-- 5. Section 4 — Interactive Demo 2: 3-Layer Live Experiment Portal Mini-Explorer -->
+    <!-- Results report -->
     <section id="portal-demo" class="showcase-section" aria-labelledby="portal-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="portal.eyebrow">交互演示 02 · 每轮 0-Token 自动渲染</span>
-        <h2 id="portal-section-title" class="section-title" data-i18n="portal.title">三层实时交互式实验门户（Live Portal）</h2>
-        <p class="section-subtitle" data-i18n="portal.subtitle">无需翻找杂乱日志：导师 30 秒看清核心突破与可信度印章，学生 10 分钟点击演化曲线对比 A/B 试错，写论文一键复制 LaTeX 三线表。</p>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="portal.eyebrow">真实例子</p>
+        <h2 id="portal-section-title" class="section-title" data-i18n="portal.title">每做完一轮，自动生成一份结果报告</h2>
+        <p class="section-subtitle" data-i18n="portal.subtitle">例子来自系统方向：让数据库在“热门数据被频繁写入”时依然很快。报告由程序直接生成，不再额外花 AI 的费用。导师、学生、写论文的人，各看各需要的部分。</p>
+      </header>
 
       <div class="portal-window liquid-card">
         <div class="portal-chrome">
-          <div class="portal-chrome-left">
-            <div class="traffic-dots" aria-hidden="true">
-              <span class="traffic-dot dot-close"></span>
-              <span class="traffic-dot dot-min"></span>
-              <span class="traffic-dot dot-max"></span>
-            </div>
-            <div id="portal-url-bar" title="Unlisted Capability Portal Path">/r/kv-tail-p99--7f3a9c2e/#topic=T1&amp;round=r04</div>
+          <div class="traffic-dots" aria-hidden="true">
+            <span class="traffic-dot dot-close"></span>
+            <span class="traffic-dot dot-min"></span>
+            <span class="traffic-dot dot-max"></span>
           </div>
+          <div class="portal-address">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="10" rx="2.5"/>
+              <path d="M8 11V7.5a4 4 0 0 1 8 0V11"/>
+            </svg>
+            <span id="portal-url-bar">portal/index.html#round=r04</span>
+          </div>
+          <span class="portal-chrome-spacer" aria-hidden="true"></span>
+        </div>
 
-          <div id="portal-layer-tabs" class="liquid-segmented" role="tablist" aria-label="Portal Progressive Layers">
+        <div class="portal-tabs-row">
+          <div id="portal-layer-tabs" class="liquid-segmented" role="tablist" aria-label="Report views">
             <span class="capsule-thumb" aria-hidden="true"></span>
-            <button type="button" class="seg-btn is-active" data-portal-layer="advisor" role="tab" aria-selected="true" data-i18n="portal.tabAdvisor">导师 30 秒决策层</button>
-            <button type="button" class="seg-btn" data-portal-layer="student" role="tab" aria-selected="false" data-i18n="portal.tabStudent">学生 10 分钟试错层</button>
-            <button type="button" class="seg-btn" data-portal-layer="paper" role="tab" aria-selected="false" data-i18n="portal.tabPaper">论文弹药提取层</button>
+            <button type="button" class="seg-btn is-active" data-portal-layer="advisor" data-i18n="portal.tabAdvisor">导师版 · 30 秒看懂</button>
+            <button type="button" class="seg-btn" data-portal-layer="student" data-i18n="portal.tabStudent">学生版 · 看过程</button>
+            <button type="button" class="seg-btn" data-portal-layer="paper" data-i18n="portal.tabPaper">论文版 · 拿表格</button>
           </div>
         </div>
 
-        <div id="portal-stage-body">
-          <div class="portal-scoreboard">
-            <div class="score-card">
-              <span class="muted">R0 原始基线 (P99 尾延迟)</span>
-              <strong class="score-value">18.40 ms</strong>
-              <span class="badge">n_test = 5,000 / 5,000</span>
-            </div>
-            <div class="score-card">
-              <span class="muted">最强开源 SOTA</span>
-              <strong class="score-value">12.90 ms</strong>
-              <span class="badge badge-cobalt">同硬件公平重跑</span>
-            </div>
-            <div class="score-card">
-              <span class="muted">Eureka r04 胜出方案</span>
-              <strong class="score-value">8.15 ms</strong>
-              <span class="badge badge-success">-36.8% vs SOTA · 已过盲审</span>
-            </div>
-          </div>
-        </div>
+        <div id="portal-stage-body"></div>
       </div>
     </section>
 
-    <!-- 6. Section 5 — 15 + 1 Specialist Role Bento Matrix -->
+    <!-- The team -->
     <section id="agents-bento" class="showcase-section" aria-labelledby="agents-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="agents.eyebrow">立法 · 司法 · 行政三权分立</span>
-        <h2 id="agents-section-title" class="section-title" data-i18n="agents.title">15 + 1 专职科研角色矩阵与写权限沙箱</h2>
-        <p class="section-subtitle" data-i18n="agents.subtitle">点击任意岗位查看它的职责边界、专属可写目录、硬件禁区与交接门禁状态码——写代码的人永远改不了审稿结论。</p>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="agents.eyebrow">AI 团队</p>
+        <h2 id="agents-section-title" class="section-title" data-i18n="agents.title">16 个 AI 角色，各管一摊，互相监督</h2>
+        <p class="section-subtitle" data-i18n="agents.subtitle">写代码的不能给自己打分，打分的不能改代码。每个角色只能改属于自己的文件，越界会被系统直接拦下。点任意一个角色，看看它负责什么。</p>
+      </header>
 
       <div class="section-toolbar">
-        <div id="agent-group-tabs" class="liquid-segmented" role="tablist" aria-label="Specialist Role Groups">
+        <div id="agent-group-tabs" class="liquid-segmented" role="tablist" aria-label="Role groups">
           <span class="capsule-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn is-active" data-agent-group="all" role="tab" aria-selected="true" data-i18n="agents.groupAll">全部 (16)</button>
-          <button type="button" class="seg-btn" data-agent-group="control" role="tab" aria-selected="false" data-i18n="agents.groupControl">双环主控</button>
-          <button type="button" class="seg-btn" data-agent-group="strategy" role="tab" aria-selected="false" data-i18n="agents.groupStrategy">文献与方法</button>
-          <button type="button" class="seg-btn" data-agent-group="execution" role="tab" aria-selected="false" data-i18n="agents.groupExecution">工程与实证</button>
-          <button type="button" class="seg-btn" data-agent-group="audit" role="tab" aria-selected="false" data-i18n="agents.groupAudit">独立盲审复现</button>
-          <button type="button" class="seg-btn" data-agent-group="evolution" role="tab" aria-selected="false" data-i18n="agents.groupEvolution">演化与经验馆长</button>
+          <button type="button" class="seg-btn is-active" data-agent-group="all" data-i18n="agents.group.all">全部 16</button>
+          <button type="button" class="seg-btn" data-agent-group="control" data-i18n="agents.group.control">统筹</button>
+          <button type="button" class="seg-btn" data-agent-group="strategy" data-i18n="agents.group.strategy">规划</button>
+          <button type="button" class="seg-btn" data-agent-group="execution" data-i18n="agents.group.execution">动手</button>
+          <button type="button" class="seg-btn" data-agent-group="audit" data-i18n="agents.group.audit">把关</button>
+          <button type="button" class="seg-btn" data-agent-group="evolution" data-i18n="agents.group.evolution">收尾</button>
         </div>
       </div>
 
       <div class="agents-workspace">
-        <div id="agents-grid" class="bento-agents-grid">
-          <button type="button" class="agent-card is-active">
-            <strong>@user-liaison</strong>
-            <span class="secondary">前台科研参谋 · Step 0 智能分流与外环把关</span>
-          </button>
-          <button type="button" class="agent-card">
-            <strong>@res-controller</strong>
-            <span class="secondary">后台持久主控 · 统筹 14 位专家多轮质询</span>
-          </button>
-        </div>
-
-        <aside id="agent-detail-panel" class="liquid-card agent-inspector" aria-live="polite">
-          <span class="badge">外环编排 · Control Plane</span>
-          <h3>@user-liaison · 前台科研参谋</h3>
-          <p>负责在开工前进行 Step 0 智能分流，把模糊想法澄清为可验证课题，并在后台军团运行期间为你过滤噪音、呈交关键路线利弊分析。</p>
-        </aside>
+        <div id="agents-grid"></div>
+        <aside id="agent-detail-panel" class="liquid-card" aria-live="polite"></aside>
       </div>
     </section>
 
-    <!-- 7. Section 6 — 6 CS Research Domain Playbooks -->
+    <!-- Research fields -->
     <section id="domains-section" class="showcase-section" aria-labelledby="domains-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="domains.eyebrow">不止能跑深度学习炼丹</span>
-        <h2 id="domains-section-title" class="section-title" data-i18n="domains.title">计算机科学六大研究方向实战手册</h2>
-        <p class="section-subtitle" data-i18n="domains.subtitle">覆盖 AI/ML、系统网络、软件工程与程序语言、安全隐私、理论算法与人机交互实证研究，支持 8 类交付形态与专属防作弊红线。</p>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="domains.eyebrow">研究方向</p>
+        <h2 id="domains-section-title" class="section-title" data-i18n="domains.title">计算机的 6 大研究方向，都有现成的玩法</h2>
+        <p class="section-subtitle" data-i18n="domains.subtitle">每个方向都有自己特别容易“作弊”的地方，Eureka 针对性地定了规矩。选一个方向，复制下面那句话，就可以开始。</p>
+      </header>
 
       <div class="section-toolbar">
-        <div id="domain-tabs" class="liquid-segmented" role="tablist" aria-label="CS Research Domains">
+        <div id="domain-tabs" class="liquid-segmented" role="tablist" aria-label="Research fields">
           <span class="capsule-thumb" aria-hidden="true"></span>
-          <button type="button" class="seg-btn is-active" data-domain="ai-ml" role="tab" aria-selected="true">AI / 机器学习</button>
-          <button type="button" class="seg-btn" data-domain="systems-net" role="tab" aria-selected="false">系统与网络</button>
-          <button type="button" class="seg-btn" data-domain="se-pl" role="tab" aria-selected="false">软件工程 &amp; PL</button>
-          <button type="button" class="seg-btn" data-domain="sec-privacy" role="tab" aria-selected="false">安全与隐私</button>
-          <button type="button" class="seg-btn" data-domain="theory-algo" role="tab" aria-selected="false">理论与算法</button>
-          <button type="button" class="seg-btn" data-domain="hci-empirical" role="tab" aria-selected="false">HCI 与实证研究</button>
+          <button type="button" class="seg-btn is-active" data-domain="ai-ml">AI 与机器学习</button>
+          <button type="button" class="seg-btn" data-domain="systems-net">系统与网络</button>
+          <button type="button" class="seg-btn" data-domain="se-pl">软件工程</button>
+          <button type="button" class="seg-btn" data-domain="sec-privacy">安全与隐私</button>
+          <button type="button" class="seg-btn" data-domain="theory-algo">理论与算法</button>
+          <button type="button" class="seg-btn" data-domain="hci-empirical">人机交互</button>
         </div>
       </div>
 
-      <div id="domain-detail-card" class="liquid-card">
-        <h3>AI / 机器学习（AI &amp; Machine Learning）</h3>
-        <p>面向长尾鲁棒性、多模态对齐、高效推理与强化学习，强制锁定主测试集样本数、最弱子群切片（E3）与去捷径探针（Q2）。</p>
-      </div>
+      <div id="domain-detail-card" class="liquid-card"></div>
     </section>
 
-    <!-- 8. Section 7 — Two-Layer Scientist Wisdom Hub & Self-Healing Blackbox -->
+    <!-- Memory -->
     <section id="wisdom-section" class="showcase-section" aria-labelledby="wisdom-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="wisdom.eyebrow">越做课题越聪明 · 升级卸载永不失忆</span>
-        <h2 id="wisdom-section-title" class="section-title" data-i18n="wisdom.title">双层科学家认知进化库 &amp; 静默自愈黑匣子</h2>
-        <p class="section-subtitle" data-i18n="wisdom.subtitle">把跨领域通用科研品味与具体领域避坑指南彻底分层，配合 180 天防过时复验、1.2 秒极速查更自升级与八维静默诊断。</p>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="wisdom.eyebrow">经验积累</p>
+        <h2 id="wisdom-section-title" class="section-title" data-i18n="wisdom.title">越用越有经验，还分得清“通用方法”和“特定技巧”</h2>
+        <p class="section-subtitle" data-i18n="wisdom.subtitle">经验保存在你自己的电脑上（~/.eureka-research-swarm/wisdom/）。插件升级或卸载都不会丢，也可以导出到另一台电脑。</p>
+      </header>
 
       <div class="wisdom-bento-grid">
-        <div id="wisdom-layer1-card" class="liquid-card">
-          <span class="badge">Layer 1 · 01-methodology (&lt;= 36 条精选大白话招式)</span>
-          <h3>第一层：六大通用科研思考轴</h3>
-          <p>开箱预置 M-01..M-18 纯大白话科研招式（以小见大、跨界借招、狠心证伪、死局换维、跑赢做减法、品味与对齐），任何绑定具体数据集的细节一律降级至第二层。</p>
-        </div>
-
-        <div id="wisdom-layer2-card" class="liquid-card">
-          <span class="badge badge-cobalt">Layer 2 · 02-knowledge-base &amp; Self-Healing</span>
-          <h3>第二层：四级避坑金字塔 × 极速自升级与八维黑匣子</h3>
-          <p>按领域沉淀三分类死路标签（原理死路 / 数据评测陷阱 / 环境配置暗坑），超 180 天自动标记陈旧待复验；启用前 &lt;=1.2s 查更一键无损自升级，平时 0 打扰静默守护 D1..D8 架构健康。</p>
-        </div>
+        <div id="wisdom-layer1-card" class="liquid-card"></div>
+        <div id="wisdom-layer2-card" class="liquid-card"></div>
       </div>
     </section>
 
-    <!-- 9. Section 8 — 9-Host 1-Click Onboarding Hub -->
+    <!-- Get started -->
     <section id="install-section" class="showcase-section" aria-labelledby="install-section-title">
-      <div class="section-header">
-        <span class="eyebrow-pill" data-i18n="install.eyebrow">零外部依赖 · Node.js &gt;= 20 开箱即用</span>
-        <h2 id="install-section-title" class="section-title" data-i18n="install.title">九大 CLI 与 AI 编辑器一键接入中心</h2>
-        <p class="section-subtitle" data-i18n="install.subtitle">单一事实源内核自动适配 9 大宿主，同一场对话唤醒一次后全程自动延续科研参谋记忆，卸载亦默认 100% 保护你的经验库与实验门户。</p>
-      </div>
+      <header class="section-header">
+        <p class="section-kicker" data-i18n="install.eyebrow">开始使用</p>
+        <h2 id="install-section-title" class="section-title" data-i18n="install.title">支持 9 款 AI 工具，一段话就能装好</h2>
+        <p class="section-subtitle" data-i18n="install.subtitle">先选你正在用的工具，看看装好后怎么启动。安装只需要电脑上有 Node.js 20 以上版本和 Git，不需要其他依赖。</p>
+      </header>
 
-      <div id="host-tabs" class="host-pills-bar" role="tablist" aria-label="Supported CLI and IDE Hosts">
+      <div id="host-tabs" role="tablist" aria-label="AI tools">
         <button type="button" class="host-pill is-active" data-host="antigravity">Google Antigravity</button>
         <button type="button" class="host-pill" data-host="claude">Claude Code</button>
         <button type="button" class="host-pill" data-host="codex">OpenAI Codex CLI</button>
@@ -381,54 +288,75 @@
         <button type="button" class="host-pill" data-host="roo">Roo Code / Cline</button>
       </div>
 
-      <div id="host-detail-card" class="liquid-card">
-        <span class="badge">原生 /swarm 工作树 · 原生单选决策卡</span>
-        <h3>Google Antigravity</h3>
-        <p>一句话启动：<code>/swarm 启动 eureka-research-swarm：&lt;你的科研课题&gt;</code></p>
-      </div>
+      <div id="host-detail-card" class="liquid-card"></div>
 
       <div class="install-dual-grid">
         <div class="liquid-card install-card">
-          <span class="badge badge-success">Recommended · AI Autonomous Setup</span>
-          <h3 data-i18n="install.aiTitle">方式一：复制一段话发给你的 AI 自动安装 / 升级</h3>
-          <p data-i18n="install.aiDesc">直接粘贴给 Claude Code、Codex、Antigravity、Gemini CLI 或 Cursor，AI 会自动克隆最新源码、配齐本机所有宿主、运行 --doctor 体检并告诉你怎么开跑。</p>
-          <pre id="ai-install-prompt-box" class="code-well">请帮我安装或更新 Eureka Research Swarm（仓库地址 https://github.com/cxbrucewayen/antigravity-eureka-research-swarm ）到 ~/.eureka-research-swarm-src，阅读 plugin/plugin.json、README.md 与 plugin/skills/eureka-research-swarm/SKILL.md，执行 node install.mjs 与 node install.mjs --doctor 完成体检，并用通俗中文告诉我当前工具下的一句话启动方式。</pre>
+          <div class="install-card-top">
+            <span class="ei-squircle ei-squircle--md" data-tint="blue" aria-hidden="true">
+              <svg class="ei-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a8 8 0 0 1-11.6 7.14L4 20.5l1.36-4.9A8 8 0 1 1 21 12z"/>
+              </svg>
+            </span>
+            <span class="ei-capsule ei-capsule--blue" data-i18n="install.aiBadge">推荐</span>
+          </div>
+          <h3 data-i18n="install.aiTitle">方法一：把这段话发给你的 AI</h3>
+          <p data-i18n="install.aiDesc">适用于 Claude Code、Codex、Gemini CLI、Antigravity、Cursor 等。AI 会自己下载最新版、完成安装和自检，并告诉你在当前工具里怎么开始。</p>
+          <pre id="ai-install-prompt-box" class="code-well">请帮我安装 Eureka Research Swarm：git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git，然后运行 node install.mjs 和 node install.mjs --doctor。</pre>
           <div class="install-card-actions">
-            <button type="button" id="btn-copy-ai-install" class="liquid-btn liquid-btn-primary" data-i18n="install.copyAiBtn">一键复制 AI 安装提示词</button>
+            <button type="button" id="btn-copy-ai-install" class="liquid-btn liquid-btn-primary liquid-btn-sm">
+              <svg class="ei-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2.5"/>
+                <path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>
+              </svg>
+              <span data-i18n="install.aiCopyBtn">复制安装提示词</span>
+            </button>
           </div>
         </div>
 
         <div class="liquid-card install-card">
-          <span class="badge badge-cobalt">Terminal · 3-Step Quick Install</span>
-          <h3 data-i18n="install.cliTitle">方式二：终端 3 步手动安装与体检</h3>
-          <p data-i18n="install.cliDesc">仅需 Node.js (&gt;= 20.0.0) 与 Git，零 npm 第三方依赖，十秒完成全平台部署与四中心健康核验。</p>
-          <pre id="cli-install-cmd-box" class="code-well">git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm ~/.eureka-research-swarm-src
+          <div class="install-card-top">
+            <span class="ei-squircle ei-squircle--md" data-tint="gray" aria-hidden="true">
+              <svg class="ei-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3"/>
+                <path d="m7 9 3 3-3 3M13 15h4"/>
+              </svg>
+            </span>
+            <span class="ei-capsule" data-i18n="install.cliBadge">终端</span>
+          </div>
+          <h3 data-i18n="install.cliTitle">方法二：在终端里自己装</h3>
+          <p data-i18n="install.cliDesc">三条命令。会自动找到你电脑上装了哪些 AI 工具，并全部配置好。</p>
+          <pre id="cli-install-cmd-box" class="code-well">git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git ~/.eureka-research-swarm-src
 cd ~/.eureka-research-swarm-src &amp;&amp; node install.mjs
 node install.mjs --doctor</pre>
           <div class="install-card-actions">
-            <button type="button" id="btn-copy-cli-install" class="liquid-btn" data-i18n="install.copyCliBtn">复制终端安装命令</button>
+            <button type="button" id="btn-copy-cli-install" class="liquid-btn liquid-btn-sm">
+              <svg class="ei-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="11" height="11" rx="2.5"/>
+                <path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/>
+              </svg>
+              <span data-i18n="install.cliCopyBtn">复制命令</span>
+            </button>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Pure GitHub Footer -->
   <footer class="showcase-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <img src="./assets/logo.svg" alt="Eureka Research Swarm Logo" width="34" height="34">
+        <img src="./assets/logo.svg" alt="" width="34" height="34">
         <div class="footer-meta">
-          <strong>Eureka Research Swarm · v2.8.1</strong>
-          <span data-i18n="footer.tagline">MIT License · 纯 Node.js (&gt;= 20) 零外部依赖零信任科研多智能体架构</span>
+          <strong>Eureka Research Swarm v2.8.1</strong>
+          <span data-i18n="footer.tagline">MIT 开源 · 只需要 Node.js 20+，没有其他依赖</span>
         </div>
       </div>
-
       <a class="footer-github-link" href="https://github.com/cxbrucewayen/antigravity-eureka-research-swarm" target="_blank" rel="noopener noreferrer">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.09 3.29 9.4 7.86 10.92.58.11.79-.25.79-.56 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11.02 11.02 0 0 1 5.78 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
         </svg>
-        <span>GitHub · cxbrucewayen/antigravity-eureka-research-swarm</span>
+        <span>github.com/cxbrucewayen/antigravity-eureka-research-swarm</span>
       </a>
     </div>
   </footer>

@@ -1,4 +1,4 @@
-/* Eureka Research Swarm v2.8.1 — Bilingual Showcase Dataset (Classic <script defer>, file:// & GitHub Pages Safe) */
+/* Eureka Research Swarm v2.8.1 — Bilingual Showcase Copy (plain-language edition · classic <script defer>, file:// & GitHub Pages safe) */
 (function () {
   'use strict';
 
@@ -26,431 +26,392 @@
       zeroExternalDeps: true
     },
 
+    /* ------------------------------------------------------------------
+     * UI strings. Every key exists in both languages.
+     * ------------------------------------------------------------------ */
     i18n: {
       zh: {
-        'nav.pain': '为什么需要它',
-        'nav.pipeline': '四阶段推演',
-        'nav.portal': '实时实验门户',
-        'nav.agents': '15+1 科研角色',
-        'nav.domains': 'CS 六大方向',
-        'nav.wisdom': '双层经验进化',
-        'nav.install': '一键安装',
-        'nav.github': 'GitHub 仓库',
-        'nav.themeDay': '切换至深海暗色模式',
-        'nav.themeNight': '切换至冰透浅色模式',
+        'meta.title': 'Eureka Research Swarm · 给你的 AI 配一支靠谱的科研小组',
+        'meta.description': '一个开源插件：在你常用的 AI 编程工具里，配一支会查资料、做实验、互相检查、最后请人从头复现的 AI 科研小组。',
+        'nav.pain': '为什么需要',
+        'nav.pipeline': '工作流程',
+        'nav.portal': '结果报告',
+        'nav.agents': 'AI 团队',
+        'nav.domains': '研究方向',
+        'nav.wisdom': '经验积累',
+        'nav.install': '开始使用',
+        'nav.github': 'GitHub',
+        'nav.themeDay': '切换到深色模式',
+        'nav.themeNight': '切换到浅色模式',
 
-        'hero.eyebrow': 'Eureka Research Swarm v2.8.1 · 零信任全自动计算机科研多智能体集群',
-        'hero.title': '让 AI 像严谨的实验室团队一样做科研，而不是只会编脚本凑数字。',
-        'hero.subtitle': '一套纯 Node.js 零依赖内核通吃 9 大 CLI 与 AI 编辑器。从开题查重、R0 锁死测试集与开源 SOTA 基线、多分支演化与奥卡姆瘦身，到每轮 0-Token 刷新的三层实验门户与跨项目经验沉淀——把拍板权留给你，把繁琐试错与防作弊审计交给分权专家团。',
-        'hero.ctaCopy': '复制 AI 一键安装提示词',
-        'hero.ctaDemo': '交互体验三层实验门户',
-        'hero.ctaGithub': '查看 GitHub 源码',
-        'hero.diagramTitle': '双环隔离协作 × 三环零信任防线',
-        'hero.diagramSubtitle': '主聊天框零日志刷屏：前台参谋替你把关，后台持久主控调度 14 位独立沙箱专家',
-        'hero.nodeUser': '你 / 研究者 (User)',
-        'hero.nodeUserDesc': '一句话提出科研设想，仅在开题与计划外偏离时做 A / B / C 拍板。',
-        'hero.nodeLiaison': '前台科研参谋 @user-liaison',
-        'hero.nodeLiaisonDesc': '代你多轮追问并把关半成品，派单期间受租约硬锁保护，绝不手痒抢写实验代码。',
-        'hero.nodeController': '后台持久主控 @res-controller ⇄ 14 位专家',
-        'hero.nodeControllerDesc': '文献查重、方法矩阵、框架开发、独立盲审与净室复现物理分权，禁止自写自审。',
-        'hero.guardTitle': 'Ring 1..3 零信任防线',
-        'hero.guardDesc': '实时写拦截 · 域外 <10ms 快照回滚 · 实证执行门禁',
-        'hero.portalWisdomTitle': '0-Token 门户 & 双层经验库',
-        'hero.portalWisdomDesc': '<15ms 刷新三层面板 · ~/.eureka-research-swarm/wisdom 永久进化',
+        'hero.eyebrow': '开源免费 · 装进你常用的 AI 编程工具',
+        'hero.title': '给你的 AI 配一支靠谱的科研小组',
+        'hero.subtitle': '你说想研究什么，它们负责查资料、搭实验、反复试错，最后再请一位“外人”从头重跑一遍确认结果。你只在关键节点做决定，最后拿到能复现的结果，和可以直接放进论文的表格。',
+        'hero.ctaCopy': '复制安装提示词',
+        'hero.ctaDemo': '看一个真实例子',
+        'hero.ctaGithub': '查看源码',
+        'hero.diagramTitle': '它们是怎么协作的',
+        'hero.diagramSubtitle': '你只和一位助理对话。助理把任务交给后台团队，团队做完、互相检查过，再回来向你汇报。',
 
-        'pain.eyebrow': '五大科研硬伤根治',
-        'pain.title': '普通 AI 写码助手 vs. Eureka 零信任科研集群',
-        'pain.subtitle': '不是多套几段提示词，而是用底层钩子、只读哈希封存与独立盲审把科研底线焊死在运行时。',
-        'pain.legacyLabel': '传统单体 AI / 临时脚本痛点',
-        'pain.eurekaLabel': 'Eureka v2.8.1 硬件级解法',
-        'pain.guardLabel': '底层护栏',
+        'pain.eyebrow': '为什么需要它',
+        'pain.title': '直接让 AI 做研究，常会遇到这 5 个问题',
+        'pain.subtitle': '这些问题靠在提示词里写“请诚实”是解决不了的。Eureka 把规则写进了系统本身：AI 想绕也绕不过去。',
+        'pain.problemLabel': '问题',
+        'pain.legacyLabel': '通常会发生什么',
+        'pain.eurekaLabel': 'Eureka 怎么做',
 
-        'pipeline.eyebrow': '交互演示 01 · 四阶段科研流水线',
-        'pipeline.title': '从一句话开题到洁净室盲测复现，全程透明可控',
-        'pipeline.subtitle': '点击阶段标签或开启自动巡航，同步观察「你的聊天窗口」与「后台 Swarm 看板及零信任门禁」如何配合。',
-        'pipeline.tab0': 'Phase 0 · 轻骑兵开题',
-        'pipeline.tab1': 'Phase 1 · R0 锁死裁判',
-        'pipeline.tab2': 'Phase 2 · 纵横演化停靠',
-        'pipeline.tab3': 'Phase 3 · 盲测结题蒸馏',
-        'pipeline.autoplayStart': '▶ 自动演示 (4.5s)',
-        'pipeline.autoplayPause': '⏸ 暂停巡航',
-        'pipeline.userPaneTitle': '外环 · 你的聊天窗口（清净无刷屏）',
-        'pipeline.swarmPaneTitle': '内环 · 后台 Swarm 看板与零信任门禁',
-        'pipeline.decisionTitle': '原生 A / B / C 拍板卡（交还输入框等你决定）',
-        'pipeline.activeAgentsLabel': '当前在岗角色',
-        'pipeline.boardTraceLabel': '便携看板关键轨迹',
-        'pipeline.artifactsLabel': '落盘受控产物',
+        'pipeline.eyebrow': '工作流程',
+        'pipeline.title': '一个课题从开始到结束，分 4 步',
+        'pipeline.subtitle': '点选上面的步骤，或者让它自动播放。左边是你在聊天框里看到的，右边是后台同时在做的事。',
+        'pipeline.autoplayStart': '自动播放',
+        'pipeline.autoplayPause': '暂停',
+        'pipeline.userPaneTitle': '你看到的对话',
+        'pipeline.swarmPaneTitle': '后台在做什么',
+        'pipeline.chatName': '研究助理',
+        'pipeline.chatStatus': '后台团队正在安静工作',
+        'pipeline.decisionTitle': '请你选一个（选 A 进入下一步）',
+        'pipeline.recommended': '推荐',
+        'pipeline.activeAgentsLabel': '这一步谁在干活',
+        'pipeline.boardTraceLabel': '进展记录',
+        'pipeline.artifactsLabel': '产出的文件',
 
-        'portal.eyebrow': '交互演示 02 · 每轮 0-Token 实时实验门户',
-        'portal.title': '导师 30 秒看懂结论，学生 10 分钟复盘死路，论文一键提走 LaTeX 表格',
-        'portal.subtitle': '真实案例微缩体验：高偏斜 Zipf 0.99 负载下键值存储 P99 尾延迟优化（每轮账本更新后 <15ms 确定性生成，零额外大模型 Token 消耗）。',
-        'portal.tabAdvisor': '导师决策层 (30秒)',
-        'portal.tabStudent': '学生试错层 (SVG + Diff)',
-        'portal.tabPaper': '论文弹药层 (LaTeX)',
-        'portal.layer.advisor': '导师决策层 (30秒)',
-        'portal.layer.student': '学生试错层 (SVG + Diff)',
-        'portal.layer.paper': '论文弹药层 (LaTeX)',
-        'portal.caseTag': '实证案例 · 系统与存储 (systems-net) · 课题 T1',
-        'portal.threeElementsTitle': '全结论强制三要素（正负结论无一例外）',
-        'portal.sealsTitle': '四枚硬件级学术可信度印章',
-        'portal.curveHint': '点击折线图上的任意实验节点查看详情（实线为晋级主干，虚线为被剪枝死路与供体杂交）',
-        'portal.abDiffTitle': '任意两轮并排 A/B Diff 对比台',
-        'portal.roundALabel': '对比基准轮 (Round A)',
-        'portal.roundBLabel': '目标对比轮 (Round B)',
-        'portal.diffDeltaScore': '主指标变化 (P99 尾延迟)',
-        'portal.diffWorstSlice': '最弱切片变化 (P99.9 突发)',
-        'portal.diffOperator': '核心机制改动对比',
-        'portal.diffVerdict': '淘汰 / 晋级裁决对照',
-        'portal.tableTitle': '主实验与奥卡姆消融总表（考卷样本数严格恒定）',
-        'portal.colMethod': '方法 / 演化轮次',
-        'portal.colPrimary': '稳态 P99 延迟 ↓',
-        'portal.colWorst': '突发 P99.9 最弱切片 ↓',
-        'portal.colOverhead': 'CPU / 内存开销',
-        'portal.colNTest': '核验样本数 n_test',
-        'portal.exportLatex': 'LaTeX booktabs 源码',
-        'portal.exportMarkdown': 'Markdown 表格源码',
-        'portal.copyLatex': '一键复制 LaTeX 表格',
-        'portal.copyMarkdown': '一键复制 Markdown 表格',
+        'portal.eyebrow': '真实例子',
+        'portal.title': '每做完一轮，自动生成一份结果报告',
+        'portal.subtitle': '例子来自系统方向：让数据库在“热门数据被频繁写入”时依然很快。报告由程序直接生成，不再额外花 AI 的费用。导师、学生、写论文的人，各看各需要的部分。',
+        'portal.tabAdvisor': '导师版 · 30 秒看懂',
+        'portal.tabStudent': '学生版 · 看过程',
+        'portal.tabPaper': '论文版 · 拿表格',
+        'portal.headlineLabel': '一句话结论',
+        'portal.metricHint': '下面的数字都是“最慢那 1% 请求的等待时间”，越低越好。',
+        'portal.threeElementsTitle': '每个结论都必须讲清 3 件事',
+        'portal.sealsTitle': '4 项可信度检查',
+        'portal.curveHint': '点曲线上的圆点，看每一轮做了什么。实线是留下来的思路，红色虚线是被淘汰的，蓝色虚线表示“借用了早期的好点子”。',
+        'portal.axisLabel': '等待时间 · 越往下越快',
+        'portal.abDiffTitle': '任选两轮对比',
+        'portal.roundALabel': '对比',
+        'portal.roundBLabel': '和',
+        'portal.diffDeltaScore': '最慢 1% 请求',
+        'portal.diffWorstSlice': '流量暴涨时的最差情况',
+        'portal.diffOperator': '改了什么',
+        'portal.diffVerdict': '结果如何',
+        'portal.keyChangeLabel': '关键改动',
+        'portal.verdictLabel': '结论',
+        'portal.diffFaster': '快了',
+        'portal.diffSlower': '慢了',
+        'portal.diffTie': '基本持平',
+        'portal.unitMs': '毫秒',
+        'portal.worstLabel': '暴涨时最差',
+        'portal.overheadLabel': '资源占用',
+        'portal.tableTitle': '主要结果（所有方案都在同样的 5,000 道题上评测）',
+        'portal.colMethod': '方案',
+        'portal.colPrimary': '最慢 1% 请求 ↓',
+        'portal.colWorst': '暴涨时最差 ↓',
+        'portal.colOverhead': '资源占用',
+        'portal.colNTest': '评测题数',
+        'portal.exportLatex': 'LaTeX',
+        'portal.exportMarkdown': 'Markdown',
+        'portal.copyLatex': '复制 LaTeX 表格',
+        'portal.copyMarkdown': '复制 Markdown 表格',
 
-        'agents.eyebrow': '15 + 1 分权制衡专家矩阵',
-        'agents.title': '写代码的不能当裁判，审稿的改不了哪怕一行源码',
-        'agents.subtitle': '按职责切分独立文件写沙箱（Ring 1 钩子实时拦截 + Ring 2 <10ms 字节级快照回滚 + Ring 3 看板合入验权）。点击任意角色卡查看权限边界。',
-        'agents.group.all': '全部角色 (16)',
-        'agents.group.control': '指挥与资源 (3)',
-        'agents.group.strategy': '规划与查重 (3)',
-        'agents.group.execution': '框架与实验 (4)',
-        'agents.group.audit': '盲审与复现 (2)',
-        'agents.group.evolution': '演化与蒸馏 (4)',
-        'agents.groupAll': '全部角色 (16)',
-        'agents.groupControl': '指挥与资源 (3)',
-        'agents.groupStrategy': '规划与查重 (3)',
-        'agents.groupExecution': '框架与实验 (4)',
-        'agents.groupAudit': '盲审与复现 (2)',
-        'agents.groupEvolution': '演化与蒸馏 (4)',
-        'agents.dutyLabel': '通俗职责说明',
-        'agents.allowLabel': '独占可写沙箱 (Allow)',
-        'agents.denyLabel': '内核硬禁红线 (Deny)',
-        'agents.stopCodeLabel': '退场核验状态码 (Stop Gate)',
-        'agents.skillDirLabel': '技能包目录',
+        'agents.eyebrow': 'AI 团队',
+        'agents.title': '16 个 AI 角色，各管一摊，互相监督',
+        'agents.subtitle': '写代码的不能给自己打分，打分的不能改代码。每个角色只能改属于自己的文件，越界会被系统直接拦下。点任意一个角色，看看它负责什么。',
+        'agents.group.all': '全部 16',
+        'agents.group.control': '统筹',
+        'agents.group.strategy': '规划',
+        'agents.group.execution': '动手',
+        'agents.group.audit': '把关',
+        'agents.group.evolution': '收尾',
+        'agents.dutyLabel': '它负责什么',
+        'agents.allowLabel': '可以改',
+        'agents.denyLabel': '不能碰',
+        'agents.stopCodeLabel': '怎样才算交差',
+        'agents.skillDirLabel': '技能包位置',
 
-        'domains.eyebrow': 'CS 六大研究方向全覆盖',
-        'domains.title': '每个计算机子领域都有专属防作弊红线与现成开题模板',
-        'domains.subtitle': '兼容综述、形式化证明、系统原型、用户实证、数据集、可复跑实验包、独立复核报告与核心两章论文草稿 8 类交付形态。',
-        'domains.tab.ai-ml': 'AI 与机器学习',
-        'domains.tab.systems-net': '系统与网络',
-        'domains.tab.se-pl': '软件工程与 PL',
-        'domains.tab.sec-privacy': '安全与隐私',
-        'domains.tab.theory-algo': '理论与算法',
-        'domains.tab.hci-empirical': '人机交互与实证',
-        'domains.tasksLabel': '典型研究命题',
-        'domains.deliverablesLabel': '支持交付形态',
-        'domains.redLinesLabel': '一票否决防作弊红线',
-        'domains.starterLabel': '即拷即用开题指令模板',
-        'domains.copyStarterBtn': '复制该方向开题指令',
+        'domains.eyebrow': '研究方向',
+        'domains.title': '计算机的 6 大研究方向，都有现成的玩法',
+        'domains.subtitle': '每个方向都有自己特别容易“作弊”的地方，Eureka 针对性地定了规矩。选一个方向，复制下面那句话，就可以开始。',
+        'domains.tasksLabel': '可以研究的问题',
+        'domains.deliverablesLabel': '最后交给你',
+        'domains.redLinesLabel': '这个方向特别防的作弊',
+        'domains.starterLabel': '试试这样开口',
+        'domains.copyStarterBtn': '复制这句话',
 
-        'wisdom.eyebrow': '跨项目双层科学家认知库 × 自愈黑匣子',
-        'wisdom.title': '越做课题越聪明，而且绝不把局部调参技巧当成普世真理',
-        'wisdom.subtitle': '独立存储于 ~/.eureka-research-swarm/wisdom/，插件升级或卸载均 100% 无损保留，支持多机导入导出与 1 秒快照回滚。',
-        'wisdom.layer1Badge': '第一层 · 01-methodology（有界精选 <= 36 条）',
-        'wisdom.layer1Title': '六大科研思考轴 × 开箱预置 18 条纯大白话破局招式',
-        'wisdom.layer1Desc': '任何带具体数据集、基准名或框架版本号的细节都会被门禁自动拦下并降级归入第二层，确保第一层永远是跨学科通用的纯粹科研品味。',
-        'wisdom.tacticActionLabel': '核心破局动作',
-        'wisdom.tacticQuestionLabel': '灵魂拷问自检',
-        'wisdom.tacticProbeLabel': '10 分钟快速探针',
-        'wisdom.tacticBoundaryLabel': '防教条反例边界',
-        'wisdom.layer2Badge': '第二层 · 02-knowledge-base + 运行时自愈底座',
-        'wisdom.layer2Title': '四级领域避坑金字塔、180 天保鲜锁、极速自升级与八维静默诊断',
-        'wisdom.layer2Desc': '毫秒级跨学科借招（--transfer），给死胡同贴上明确分类墓碑，平时零打扰隐身运行，遇框架异常自动留存脱敏黑匣子工单。',
-        'wisdom.pyramidTitle': '<5ms 四级检索摘要金字塔',
-        'wisdom.deadEndsTitle': '死胡同三分类避坑标签',
-        'wisdom.freshnessTitle': '180 天防过时机制 & 极速无损自升级',
-        'wisdom.diagTitle': 'D1~D8 八维静默自诊断黑匣子 (Silent Until Broken)',
+        'wisdom.eyebrow': '经验积累',
+        'wisdom.title': '越用越有经验，还分得清“通用方法”和“特定技巧”',
+        'wisdom.subtitle': '经验保存在你自己的电脑上（~/.eureka-research-swarm/wisdom/）。插件升级或卸载都不会丢，也可以导出到另一台电脑。',
+        'wisdom.layer1Badge': '第一层 · 通用研究方法',
+        'wisdom.layer1Title': '18 条做研究的好习惯，分成 6 类',
+        'wisdom.layer1Desc': '这些方法适用于任何课题。只要某条经验提到了具体的数据集或工具版本，就会被自动挪到第二层，保证这一层始终通用。',
+        'wisdom.whenLabel': '什么时候用',
+        'wisdom.tacticActionLabel': '怎么做',
+        'wisdom.tacticQuestionLabel': '问问自己',
+        'wisdom.tacticProbeLabel': '10 分钟验证',
+        'wisdom.tacticBoundaryLabel': '什么时候不适用',
+        'wisdom.tacticsLabel': '这一类的 3 条方法',
+        'wisdom.trigger.P0': '商量方向时',
+        'wisdom.trigger.P1': '定规矩时',
+        'wisdom.trigger.P2': '试验改进时',
+        'wisdom.trigger.P3': '收尾时',
+        'wisdom.trigger.STALLED': '卡住时',
+        'wisdom.layer2Badge': '第二层 · 各方向的踩坑记录',
+        'wisdom.layer2Title': '具体方向的经验，需要时精确调出',
+        'wisdom.layer2Desc': '每条记录都写明“在什么条件下成立、什么时候会失效”。平时完全安静，只在用得上的时候被调出来。',
+        'wisdom.pyramidTitle': '经验是怎么组织的',
+        'wisdom.deadEndsTitle': '走不通的路，分 3 种记下来',
+        'wisdom.freshnessTitle': '保持新鲜',
+        'wisdom.diagTitle': '出了问题，会自己留下诊断记录',
 
-        'install.eyebrow': '九大 CLI & AI 编辑器一步到位',
-        'install.title': '把下面这段话直接发给你的 AI，剩下的安装体检全自动完成',
-        'install.subtitle': '同一仓库零重复文件膨胀，支持 Claude + Codex + Gemini 跨家混编，开启一次后整场会话自动记忆续接。',
-        'install.wakeCmdLabel': '一句话唤醒指令',
-        'install.copyWakeBtn': '复制唤醒命令',
-        'install.stickyLabel': '同会话自动记忆唤醒',
-        'install.decisionUxLabel': '路线拍板与经验审核原生交互',
-        'install.zeroTrustLabel': '底层并发与三环防作弊架构',
-        'install.aiTitle': '方式 A（最省心推荐）：复制给任意 AI 助手自动安装 / 升级',
-        'install.aiDesc': '兼容 Claude Code、Codex、Gemini CLI、Antigravity、Cursor、VS Code、Windsurf、OpenCode、Roo Code。AI 会自动拉取最新源码、运行安装与体检并告诉你怎么开跑。',
-        'install.aiCopyBtn': '一键复制 AI 自动安装提示词',
-        'install.copyAiBtn': '一键复制 AI 自动安装提示词',
-        'install.copyAi': '一键复制 AI 自动安装提示词',
-        'install.cliTitle': '方式 B：终端 3 行命令手动极速安装',
-        'install.cliDesc': '仅依赖 Node.js >= 20（零外部 npm 依赖包），自动扫描你电脑上已装的所有 CLI 与编辑器一键配齐。',
-        'install.cliCopyBtn': '一键复制终端安装命令',
-        'install.copyCliBtn': '一键复制终端安装命令',
-        'install.copyCli': '一键复制终端安装命令',
+        'install.eyebrow': '开始使用',
+        'install.title': '支持 9 款 AI 工具，一段话就能装好',
+        'install.subtitle': '先选你正在用的工具，看看装好后怎么启动。安装只需要电脑上有 Node.js 20 以上版本和 Git，不需要其他依赖。',
+        'install.wakeCmdLabel': '装好后，这样开始一个课题',
+        'install.copyWakeBtn': '复制',
+        'install.stickyLabel': '记忆',
+        'install.decisionUxLabel': '需要你做决定时',
+        'install.zeroTrustLabel': '怎么防止越权',
+        'install.aiBadge': '推荐',
+        'install.aiTitle': '方法一：把这段话发给你的 AI',
+        'install.aiDesc': '适用于 Claude Code、Codex、Gemini CLI、Antigravity、Cursor 等。AI 会自己下载最新版、完成安装和自检，并告诉你在当前工具里怎么开始。',
+        'install.aiCopyBtn': '复制安装提示词',
+        'install.cliBadge': '终端',
+        'install.cliTitle': '方法二：在终端里自己装',
+        'install.cliDesc': '三条命令。会自动找到你电脑上装了哪些 AI 工具，并全部配置好。',
+        'install.cliCopyBtn': '复制命令',
 
-        'footer.tagline': 'Eureka Research Swarm v2.8.1 · 纯 Node.js (>=20) 零外部依赖 · 30 模块无环零信任科研集群 · MIT 开源许可',
+        'footer.tagline': 'MIT 开源 · 只需要 Node.js 20+，没有其他依赖',
 
-        'toast.copied': '已复制到剪贴板 · 可直接粘贴给 AI',
-        'toast.copiedCli': '终端命令已复制 · 可直接粘贴运行',
-        'toast.copiedLatex': 'LaTeX booktabs 表格已复制 · 可直接粘贴进论文',
-        'toast.copiedMarkdown': 'Markdown 实验表格已复制到剪贴板'
+        'toast.copied': '已复制，可以直接粘贴给 AI',
+        'toast.copiedCli': '命令已复制，粘贴到终端即可运行',
+        'toast.copiedLatex': 'LaTeX 表格已复制',
+        'toast.copiedMarkdown': 'Markdown 表格已复制',
+        'toast.copiedStarter': '已复制，粘贴到你的 AI 工具里试试',
+        'toast.copiedWake': '启动命令已复制'
       },
 
       en: {
-        'nav.pain': 'Why Eureka',
-        'nav.pipeline': '4-Phase Pipeline',
-        'nav.portal': 'Live Portal',
-        'nav.agents': '15+1 Roles',
-        'nav.domains': '6 CS Domains',
-        'nav.wisdom': '2-Layer Wisdom',
-        'nav.install': '1-Click Install',
-        'nav.github': 'GitHub Repo',
-        'nav.themeDay': 'Switch to Midnight Liquid Glass',
-        'nav.themeNight': 'Switch to Daylight Liquid Glass',
+        'meta.title': 'Eureka Research Swarm · Give your AI a research team you can trust',
+        'meta.description': 'An open-source plugin that gives the AI coding tools you already use a research team: it reads up, runs experiments, checks its own work, and has an outsider reproduce the result.',
+        'nav.pain': 'Why',
+        'nav.pipeline': 'How it works',
+        'nav.portal': 'Reports',
+        'nav.agents': 'The team',
+        'nav.domains': 'Fields',
+        'nav.wisdom': 'Memory',
+        'nav.install': 'Get started',
+        'nav.github': 'GitHub',
+        'nav.themeDay': 'Switch to dark mode',
+        'nav.themeNight': 'Switch to light mode',
 
-        'hero.eyebrow': 'Eureka Research Swarm v2.8.1 · Zero-Trust Autonomous CS Research Multi-Agent Cluster',
-        'hero.title': 'Run AI like a rigorous research lab—never a script generator that fudges numbers.',
-        'hero.subtitle': 'One zero-dependency Node.js kernel powering 9 CLI & IDE hosts. From literature novelty checks, R0 locked test splits and open-source SOTA baselines, to parallel branch evolution, 0-Token live 3-layer experiment portals, and cross-project scientist memory—keeping strategic decisions in your hands while 15+1 sandboxed specialists handle execution and blind auditing.',
-        'hero.ctaCopy': 'Copy Evergreen AI Install Prompt',
-        'hero.ctaDemo': 'Explore Live 3-Layer Portal',
-        'hero.ctaGithub': 'View on GitHub',
-        'hero.diagramTitle': 'Dual-Loop Isolation × 3-Ring Zero-Trust Guards',
-        'hero.diagramSubtitle': 'Zero log spam in your chat: foreground liaison guards your intent while a persistent controller orchestrates 14 sandboxed specialists',
-        'hero.nodeUser': 'You / Researcher (User)',
-        'hero.nodeUserDesc': 'State a 1-line research goal and make A / B / C calls only at kickoff or unplanned pivots.',
-        'hero.nodeLiaison': 'Foreground Liaison @user-liaison',
-        'hero.nodeLiaisonDesc': 'Challenges incomplete drafts on your behalf; hard-locked by Swarm lease so it never hijacks experiment code.',
-        'hero.nodeController': 'Persistent Controller @res-controller ⇄ 14 Specialists',
-        'hero.nodeControllerDesc': 'Physical separation of novelty audit, method matrix, implementation, blind review, and clean-room rerun.',
-        'hero.guardTitle': 'Ring 1..3 Zero-Trust Guards',
-        'hero.guardDesc': 'Live write hooks · <10ms out-of-band snapshot rollback · Empirical execution gate',
-        'hero.portalWisdomTitle': '0-Token Portal & 2-Layer Wisdom',
-        'hero.portalWisdomDesc': '<15ms 3-layer portal refresh · ~/.eureka-research-swarm/wisdom permanent evolution',
+        'hero.eyebrow': 'Free & open source · Plugs into the AI coding tools you already use',
+        'hero.title': 'Give your AI a research team you can trust',
+        'hero.subtitle': 'Tell it what you want to study. The team reads up, builds the experiments, iterates—and then has an outsider re-run everything from scratch to confirm it. You only step in for key decisions, and you end up with reproducible results and tables ready for your paper.',
+        'hero.ctaCopy': 'Copy install prompt',
+        'hero.ctaDemo': 'See a real example',
+        'hero.ctaGithub': 'View source',
+        'hero.diagramTitle': 'How the team works together',
+        'hero.diagramSubtitle': 'You only talk to one assistant. It hands the work to a team in the background, and they report back once the work is done and double-checked.',
 
-        'pain.eyebrow': '5 Research Failure Modes Solved',
-        'pain.title': 'Generic Coding Agents vs. Eureka Zero-Trust Research Swarm',
-        'pain.subtitle': 'Not just prompt engineering—scientific integrity is enforced by runtime hooks, SHA-256 test-set seals, and blind clean-room audits.',
-        'pain.legacyLabel': 'Generic Single-Agent Pitfall',
-        'pain.eurekaLabel': 'Eureka v2.8.1 Runtime Guarantee',
-        'pain.guardLabel': 'Kernel Guard',
+        'pain.eyebrow': 'Why it exists',
+        'pain.title': 'Five things that go wrong when AI does research on its own',
+        'pain.subtitle': 'You can’t fix these by writing “please be honest” in a prompt. Eureka builds the rules into the system itself, so the AI can’t work around them.',
+        'pain.problemLabel': 'Problem',
+        'pain.legacyLabel': 'What usually happens',
+        'pain.eurekaLabel': 'What Eureka does',
 
-        'pipeline.eyebrow': 'Interactive Demo 01 · 4-Phase Research Simulator',
-        'pipeline.title': 'From a 1-Line Idea to Clean-Room Blind Reproduction—Transparent at Every Step',
-        'pipeline.subtitle': 'Click any phase or toggle Auto-Play to watch how your clean chat window coordinates with the backend Swarm board and zero-trust gates.',
-        'pipeline.tab0': 'Phase 0 · Rapid Kickoff',
-        'pipeline.tab1': 'Phase 1 · R0 Referee Lock',
-        'pipeline.tab2': 'Phase 2 · 2D Evolution',
-        'pipeline.tab3': 'Phase 3 · Clean-Room Finalize',
-        'pipeline.autoplayStart': '▶ Auto-Play (4.5s)',
-        'pipeline.autoplayPause': '⏸ Pause Tour',
-        'pipeline.userPaneTitle': 'Outer Loop · Your Chat Window (Zero Log Spam)',
-        'pipeline.swarmPaneTitle': 'Inner Loop · Backend Swarm Board & Zero-Trust Gates',
-        'pipeline.decisionTitle': 'Native A / B / C Decision Card (Yields Prompt for Your Call)',
-        'pipeline.activeAgentsLabel': 'Active Specialists',
-        'pipeline.boardTraceLabel': 'Swarm Board Audit Trace',
-        'pipeline.artifactsLabel': 'Verified Workspace Artifacts',
+        'pipeline.eyebrow': 'How it works',
+        'pipeline.title': 'From idea to verified result in four steps',
+        'pipeline.subtitle': 'Pick a step above, or let it play. On the left is what you see in your chat; on the right, what’s happening behind the scenes.',
+        'pipeline.autoplayStart': 'Play',
+        'pipeline.autoplayPause': 'Pause',
+        'pipeline.userPaneTitle': 'What you see',
+        'pipeline.swarmPaneTitle': 'Behind the scenes',
+        'pipeline.chatName': 'Research Assistant',
+        'pipeline.chatStatus': 'The team is working quietly',
+        'pipeline.decisionTitle': 'Your call (pick A to continue)',
+        'pipeline.recommended': 'Recommended',
+        'pipeline.activeAgentsLabel': 'Who’s working',
+        'pipeline.boardTraceLabel': 'Activity',
+        'pipeline.artifactsLabel': 'Files produced',
 
-        'portal.eyebrow': 'Interactive Demo 02 · 0-Token Live Experiment Portal',
-        'portal.title': 'Advisors grasp findings in 30s, students debug dead-ends in 10m, authors copy LaTeX in 1 click',
-        'portal.subtitle': 'Live miniature case study: Skewed Zipf-0.99 KV-Store P99 Tail-Latency Optimization (deterministically rendered in <15ms on every round with zero extra LLM tokens).',
-        'portal.tabAdvisor': 'Advisor View (30s)',
-        'portal.tabStudent': 'Student Curve & A/B Diff',
-        'portal.tabPaper': 'Paper Kit (LaTeX)',
-        'portal.layer.advisor': 'Advisor View (30s)',
-        'portal.layer.student': 'Student Curve & A/B Diff',
-        'portal.layer.paper': 'Paper Kit (LaTeX)',
-        'portal.caseTag': 'Case Study · Systems & Storage (systems-net) · Topic T1',
-        'portal.threeElementsTitle': 'Mandatory 3-Part Scientific Conclusion Contract',
-        'portal.sealsTitle': '4 Hardware-Enforced Academic Credibility Seals',
-        'portal.curveHint': 'Click any node on the SVG trajectory to inspect metrics (solid = promoted trunk, dashed = pruned dead-end or donor crossover)',
-        'portal.abDiffTitle': 'Interactive Side-by-Side Round A/B Diff Workbench',
-        'portal.roundALabel': 'Baseline Round (Round A)',
-        'portal.roundBLabel': 'Comparison Round (Round B)',
-        'portal.diffDeltaScore': 'Primary Metric Delta (P99 Latency)',
-        'portal.diffWorstSlice': 'Worst-Slice Delta (P99.9 Burst)',
-        'portal.diffOperator': 'Core Mechanism Diff',
-        'portal.diffVerdict': 'Promotion / Pruning Verdict',
-        'portal.tableTitle': 'Main Results & Occam Ablation Table (Locked n_test Conservation)',
-        'portal.colMethod': 'Method / Evolution Round',
-        'portal.colPrimary': 'Steady P99 Latency ↓',
-        'portal.colWorst': 'Burst P99.9 Worst-Slice ↓',
-        'portal.colOverhead': 'CPU / RAM Overhead',
-        'portal.colNTest': 'Verified n_test',
-        'portal.exportLatex': 'LaTeX booktabs Source',
-        'portal.exportMarkdown': 'Markdown Table Source',
-        'portal.copyLatex': 'Copy LaTeX Tabular',
-        'portal.copyMarkdown': 'Copy Markdown Table',
+        'portal.eyebrow': 'A real example',
+        'portal.title': 'Every round produces a results report—automatically',
+        'portal.subtitle': 'This example is from systems research: keeping a database fast when popular keys are written over and over. The report is generated by code, with no extra AI cost. Advisors, students and paper authors each get the view they need.',
+        'portal.tabAdvisor': 'Advisor · 30-second read',
+        'portal.tabStudent': 'Student · the journey',
+        'portal.tabPaper': 'Paper · tables',
+        'portal.headlineLabel': 'In one sentence',
+        'portal.metricHint': 'Every number below is the wait time of the slowest 1% of requests. Lower is better.',
+        'portal.threeElementsTitle': 'Every conclusion has to answer three questions',
+        'portal.sealsTitle': 'Four credibility checks',
+        'portal.curveHint': 'Tap a dot to see what each round tried. Solid lines are ideas that were kept, red dashes were dropped, and blue dashes mean an early good idea was borrowed.',
+        'portal.axisLabel': 'Wait time · lower is faster',
+        'portal.abDiffTitle': 'Compare any two rounds',
+        'portal.roundALabel': 'Compare',
+        'portal.roundBLabel': 'with',
+        'portal.diffDeltaScore': 'Slowest 1% of requests',
+        'portal.diffWorstSlice': 'Worst case during traffic bursts',
+        'portal.diffOperator': 'What changed',
+        'portal.diffVerdict': 'Outcome',
+        'portal.keyChangeLabel': 'Key change',
+        'portal.verdictLabel': 'Verdict',
+        'portal.diffFaster': 'faster',
+        'portal.diffSlower': 'slower',
+        'portal.diffTie': 'about the same',
+        'portal.unitMs': 'ms',
+        'portal.worstLabel': 'Burst worst case',
+        'portal.overheadLabel': 'Resources',
+        'portal.tableTitle': 'Main results (every method scored on the same 5,000 test cases)',
+        'portal.colMethod': 'Method',
+        'portal.colPrimary': 'Slowest 1% ↓',
+        'portal.colWorst': 'Burst worst case ↓',
+        'portal.colOverhead': 'Resources',
+        'portal.colNTest': 'Test cases',
+        'portal.exportLatex': 'LaTeX',
+        'portal.exportMarkdown': 'Markdown',
+        'portal.copyLatex': 'Copy LaTeX table',
+        'portal.copyMarkdown': 'Copy Markdown table',
 
-        'agents.eyebrow': '15 + 1 Separation-of-Powers Matrix',
-        'agents.title': 'Experimenters cannot judge their own scores; reviewers cannot edit a single line of code',
-        'agents.subtitle': 'Each role operates inside an exclusive write sandbox enforced by Ring-1 pre-write hooks, Ring-2 <10ms byte-exact rollback, and Ring-3 merge gates. Click any role to inspect.',
-        'agents.group.all': 'All Roles (16)',
-        'agents.group.control': 'Control & Compute (3)',
-        'agents.group.strategy': 'Strategy & Lit (3)',
-        'agents.group.execution': 'Framework & Runs (4)',
-        'agents.group.audit': 'Blind Audit & Repro (2)',
-        'agents.group.evolution': 'Evolution & Wisdom (4)',
-        'agents.groupAll': 'All Roles (16)',
-        'agents.groupControl': 'Control & Compute (3)',
-        'agents.groupStrategy': 'Strategy & Lit (3)',
-        'agents.groupExecution': 'Framework & Runs (4)',
-        'agents.groupAudit': 'Blind Audit & Repro (2)',
-        'agents.groupEvolution': 'Evolution & Wisdom (4)',
-        'agents.dutyLabel': 'Plain-Language Mission',
-        'agents.allowLabel': 'Exclusive Write Sandbox (Allow)',
-        'agents.denyLabel': 'Kernel Forbidden Zone (Deny)',
-        'agents.stopCodeLabel': 'Stop-Gate Verification Token',
-        'agents.skillDirLabel': 'Skill Package Folder',
+        'agents.eyebrow': 'The team',
+        'agents.title': '16 AI roles. One job each, all checking each other.',
+        'agents.subtitle': 'Whoever writes the code can’t grade it, and whoever grades it can’t touch the code. Each role can only edit its own files—anything else is blocked by the system. Tap a role to see what it does.',
+        'agents.group.all': 'All 16',
+        'agents.group.control': 'Coordinate',
+        'agents.group.strategy': 'Plan',
+        'agents.group.execution': 'Build',
+        'agents.group.audit': 'Check',
+        'agents.group.evolution': 'Wrap up',
+        'agents.dutyLabel': 'What it does',
+        'agents.allowLabel': 'Can edit',
+        'agents.denyLabel': 'Off-limits',
+        'agents.stopCodeLabel': 'How it signs off',
+        'agents.skillDirLabel': 'Skill folder',
 
-        'domains.eyebrow': '6 CS Research Domain Playbooks',
-        'domains.title': 'Domain-specific anti-cheating red lines and ready-to-run prompts across Computer Science',
-        'domains.subtitle': 'Supports all 8 scholarly deliverables: surveys, mechanized proofs, system prototypes, empirical studies, datasets, reproducible experiment kits, replication audits, and 2-part paper drafts.',
-        'domains.tab.ai-ml': 'AI & Machine Learning',
-        'domains.tab.systems-net': 'Systems & Networking',
-        'domains.tab.se-pl': 'Software Eng & PL',
-        'domains.tab.sec-privacy': 'Security & Privacy',
-        'domains.tab.theory-algo': 'Theory & Algorithms',
-        'domains.tab.hci-empirical': 'HCI & Empirical CS',
-        'domains.tasksLabel': 'Representative Research Problems',
-        'domains.deliverablesLabel': 'Supported Deliverable Forms',
-        'domains.redLinesLabel': 'Zero-Tolerance Anti-Cheating Red Lines',
-        'domains.starterLabel': 'Copy-Ready Research Kickoff Prompt',
-        'domains.copyStarterBtn': 'Copy Domain Starter Prompt',
+        'domains.eyebrow': 'Research fields',
+        'domains.title': 'Ready for six areas of computer science',
+        'domains.subtitle': 'Every field has its own favorite shortcuts, and Eureka has rules for each. Pick a field, copy the sentence below, and you’re ready to start.',
+        'domains.tasksLabel': 'Questions you could study',
+        'domains.deliverablesLabel': 'What you get',
+        'domains.redLinesLabel': 'Shortcuts it won’t allow',
+        'domains.starterLabel': 'Try saying this',
+        'domains.copyStarterBtn': 'Copy',
 
-        'wisdom.eyebrow': 'Two-Layer Scientist Wisdom Hub × Self-Healing Blackbox',
-        'wisdom.title': 'Gets smarter across projects—without mistaking dataset quirks for universal laws',
-        'wisdom.subtitle': 'Persisted independently in ~/.eureka-research-swarm/wisdom/ across upgrades and uninstalls, with 1-second snapshot rollback and cross-machine JSON sync.',
-        'wisdom.layer1Badge': 'Layer 1 · 01-methodology (Bounded <= 36 Tactics)',
-        'wisdom.layer1Title': '6 Scientific Thinking Axes × 18 Seeded Plain-Language Breakthrough Tactics',
-        'wisdom.layer1Desc': 'Any rule mentioning specific datasets, benchmark names, or library versions is automatically demoted to Layer 2—keeping Layer 1 pure, transferable research taste.',
-        'wisdom.tacticActionLabel': 'Core Breakthrough Move',
-        'wisdom.tacticQuestionLabel': 'Sharp Self-Check Question',
-        'wisdom.tacticProbeLabel': '10-Minute Micro-Probe',
-        'wisdom.tacticBoundaryLabel': 'Anti-Dogma Boundary',
-        'wisdom.layer2Badge': 'Layer 2 · 02-knowledge-base + Self-Healing Runtime',
-        'wisdom.layer2Title': '4-Tier Pitfall Pyramid, 180-Day Freshness Guard, Fast Self-Upgrade & 8-D Diagnostics',
-        'wisdom.layer2Desc': 'Sub-5ms cross-domain structural transfer (--transfer), 3-way dead-end tombstones, silent-until-broken diagnostics, and <=1.2s startup update checks.',
-        'wisdom.pyramidTitle': '<5ms 4-Tier Summary Pyramid',
-        'wisdom.deadEndsTitle': '3-Way Dead-End & Pitfall Badges',
-        'wisdom.freshnessTitle': '180-Day Freshness Lock & <=1.2s Seamless Self-Upgrade',
-        'wisdom.diagTitle': 'D1–D8 Silent Self-Diagnostics Blackbox (Silent Until Broken)',
+        'wisdom.eyebrow': 'Memory',
+        'wisdom.title': 'It learns from every project—and knows a general lesson from a one-off trick',
+        'wisdom.subtitle': 'Lessons live on your own computer (~/.eureka-research-swarm/wisdom/). They survive upgrades and uninstalls, and you can move them to another machine.',
+        'wisdom.layer1Badge': 'Layer 1 · General methods',
+        'wisdom.layer1Title': '18 good research habits in six groups',
+        'wisdom.layer1Desc': 'These work for any topic. If a lesson mentions a specific dataset or tool version, it’s moved to layer 2 automatically, so this layer stays general.',
+        'wisdom.whenLabel': 'When to use it',
+        'wisdom.tacticActionLabel': 'What to do',
+        'wisdom.tacticQuestionLabel': 'Ask yourself',
+        'wisdom.tacticProbeLabel': '10-minute check',
+        'wisdom.tacticBoundaryLabel': 'When it doesn’t apply',
+        'wisdom.tacticsLabel': 'The three habits in this group',
+        'wisdom.trigger.P0': 'Planning',
+        'wisdom.trigger.P1': 'Setting rules',
+        'wisdom.trigger.P2': 'Experimenting',
+        'wisdom.trigger.P3': 'Wrapping up',
+        'wisdom.trigger.STALLED': 'When stuck',
+        'wisdom.layer2Badge': 'Layer 2 · Field notes',
+        'wisdom.layer2Title': 'Field-specific lessons, pulled up only when relevant',
+        'wisdom.layer2Desc': 'Every note says when it holds and when it stops holding. It stays out of the way until it’s useful.',
+        'wisdom.pyramidTitle': 'How it’s organized',
+        'wisdom.deadEndsTitle': 'Dead ends, filed three ways',
+        'wisdom.freshnessTitle': 'Staying fresh',
+        'wisdom.diagTitle': 'If something breaks, it leaves a report',
 
-        'install.eyebrow': '9 CLI & IDE Hosts · Zero File Bloat',
-        'install.title': 'Paste one prompt into your AI assistant—installation and health verification run automatically',
-        'install.subtitle': 'Single source of truth supporting cross-CLI mixed squads (Claude + Codex + Gemini) and <2ms session-sticky auto-recall after your first turn.',
-        'install.wakeCmdLabel': '1-Line Wake Command',
-        'install.copyWakeBtn': 'Copy Wake Command',
-        'install.stickyLabel': 'Session-Sticky Auto-Recall',
-        'install.decisionUxLabel': 'Native Decision & Wisdom Approval UX',
-        'install.zeroTrustLabel': 'Concurrency & 3-Ring Zero-Trust Architecture',
-        'install.aiTitle': 'Option A (Recommended): Paste into Any AI Assistant for Hands-Free Setup',
-        'install.aiDesc': 'Works in Claude Code, Codex, Gemini CLI, Antigravity, Cursor, VS Code, Windsurf, OpenCode, and Roo Code. Your AI clones/updates the repo, runs doctor checks, and prints host-specific usage.',
-        'install.aiCopyBtn': 'Copy Evergreen AI Install Prompt',
-        'install.copyAiBtn': 'Copy Evergreen AI Install Prompt',
-        'install.copyAi': 'Copy Evergreen AI Install Prompt',
-        'install.cliTitle': 'Option B: Manual 3-Step Terminal Install',
-        'install.cliDesc': 'Requires only Node.js >= 20 (zero external npm packages). Automatically detects and configures every supported CLI and IDE on your machine.',
-        'install.cliCopyBtn': 'Copy Terminal Commands',
-        'install.copyCliBtn': 'Copy Terminal Commands',
-        'install.copyCli': 'Copy Terminal Commands',
+        'install.eyebrow': 'Get started',
+        'install.title': 'Works in 9 AI tools. One message to install.',
+        'install.subtitle': 'Pick the tool you use to see how to start once it’s installed. All you need is Node.js 20 or later and Git—nothing else.',
+        'install.wakeCmdLabel': 'Once installed, start a project like this',
+        'install.copyWakeBtn': 'Copy',
+        'install.stickyLabel': 'Memory',
+        'install.decisionUxLabel': 'When it needs you',
+        'install.zeroTrustLabel': 'Staying in bounds',
+        'install.aiBadge': 'Recommended',
+        'install.aiTitle': 'Option 1: send this to your AI',
+        'install.aiDesc': 'Works in Claude Code, Codex, Gemini CLI, Antigravity, Cursor and more. Your AI downloads the latest version, installs and self-checks it, then tells you how to start in the tool you’re using.',
+        'install.aiCopyBtn': 'Copy install prompt',
+        'install.cliBadge': 'Terminal',
+        'install.cliTitle': 'Option 2: install from the terminal',
+        'install.cliDesc': 'Three commands. It finds every AI tool on your computer and sets them all up.',
+        'install.cliCopyBtn': 'Copy commands',
 
-        'footer.tagline': 'Eureka Research Swarm v2.8.1 · Pure Node.js (>=20) Zero Dependencies · 30-Module Acyclic Zero-Trust Kernel · MIT License',
+        'footer.tagline': 'MIT licensed · Needs only Node.js 20+, no other dependencies',
 
-        'toast.copied': 'Copied to clipboard · Ready to paste',
-        'toast.copiedCli': 'Terminal commands copied · Ready to run',
-        'toast.copiedLatex': 'LaTeX booktabs tabular copied · Ready for Overleaf / TeX',
-        'toast.copiedMarkdown': 'Markdown results table copied to clipboard'
+        'toast.copied': 'Copied—paste it into your AI',
+        'toast.copiedCli': 'Copied—paste into your terminal',
+        'toast.copiedLatex': 'LaTeX table copied',
+        'toast.copiedMarkdown': 'Markdown table copied',
+        'toast.copiedStarter': 'Copied—try it in your AI tool',
+        'toast.copiedWake': 'Start command copied'
       }
     },
 
+    /* ------------------------------------------------------------------
+     * Hero
+     * ------------------------------------------------------------------ */
     hero: {
       badges: [
-        {
-          id: 'hosts',
-          icon: '⌘',
-          value: '9',
-          zh: '9 大 CLI & IDE 宿主通吃',
-          en: '9 CLI & IDE Hosts Unified'
-        },
-        {
-          id: 'roles',
-          icon: '◈',
-          value: '15+1',
-          zh: '15+1 专职科研角色',
-          en: '15+1 Sandboxed Roles'
-        },
-        {
-          id: 'domains',
-          icon: '❖',
-          value: '6',
-          zh: 'CS 六大研究方向',
-          en: '6 CS Research Domains'
-        },
-        {
-          id: 'portal',
-          icon: '⚡',
-          value: '0-Token',
-          zh: '0-Token 离线/在线实验面板',
-          en: '0-Token Offline & Live Portal'
-        },
-        {
-          id: 'wisdom',
-          icon: '♾',
-          value: '2-Layer',
-          zh: '跨项目双层科研经验库',
-          en: 'Cross-Project 2-Layer Wisdom Hub'
-        }
+        { id: 'hosts', value: '9', zh: '支持的 AI 工具', en: 'AI tools supported' },
+        { id: 'roles', value: '16', zh: '分工明确的 AI 角色', en: 'AI roles, one job each' },
+        { id: 'domains', value: '6', zh: '计算机研究方向', en: 'fields of computer science' },
+        { id: 'portal', value: '0', zh: '生成报告的额外 AI 费用', en: 'extra AI cost for reports' },
+        { id: 'license', value: 'MIT', zh: '开源协议，免费使用', en: 'open source, free to use' }
       ],
 
       dualLoop: {
         nodes: [
           {
             id: 'researcher',
-            loopTag: { zh: '决策拍板者', en: 'Principal Investigator' },
-            title: { zh: '你 / 研究者', en: 'You / Researcher' },
-            role: 'Human-in-the-Loop',
+            icon: 'person',
+            tint: 'blue',
+            loopTag: { zh: '做决定的人', en: 'The decision-maker' },
+            title: { zh: '你', en: 'You' },
+            role: '',
             desc: {
-              zh: '只管提方向、审 <=80 行开题简报，并在关键分叉点用 A/B/C 单选卡拍板（或一键切夜间挂机档）。',
-              en: 'Set goals, approve the <=80-line kickoff brief, and steer key forks via <=35-line A/B/C cards—or flip to overnight autonomous mode.'
+              zh: '说出想研究的问题。开题时，以及遇到计划外的情况时，从 A / B / C 里选一个就行。',
+              en: 'Say what you want to study. At kickoff, and whenever something unplanned comes up, you pick A, B or C.'
             },
-            linkToNext: {
-              zh: 'Step 0 智能分流 ⇄ A/B/C 关键决策',
-              en: 'Step 0 Intent Triage ⇄ A/B/C Decisions'
-            }
+            linkToNext: { zh: '只在需要你拍板时打扰你', en: 'Only interrupts you for decisions' }
           },
           {
             id: 'liaison',
-            loopTag: { zh: '外环 · 清净聊天窗', en: 'Outer Loop · Clean Chat' },
-            title: { zh: '前台科研参谋', en: 'Foreground Research Liaison' },
+            icon: 'bubble',
+            tint: 'teal',
+            loopTag: { zh: '你唯一需要对话的人', en: 'The only one you talk to' },
+            title: { zh: '研究助理', en: 'Research Assistant' },
             role: '@user-liaison',
             desc: {
-              zh: '随口小问题几秒直答；派单后激活防抢活租约并静默守候里程碑，绝不把后台试错日志刷进你的对话框。',
-              en: 'Answers quick questions directly; once dispatched, activates lease lock and silently waits on milestones with zero chat log spam.'
+              zh: '帮你把问题问清楚，把后台的进展浓缩成几句话。派活之后就安静等待，不往你的聊天框里刷日志。',
+              en: 'Helps you pin down the question and boils progress down to a few lines. Once it hands off the work, it waits quietly—no log spam in your chat.'
             },
-            linkToNext: {
-              zh: 'dispatch / talk 多轮质询 ⇄ 0ms 里程碑唤醒',
-              en: 'dispatch / talk Dialogue ⇄ 0ms Milestone Wake'
-            }
+            linkToNext: { zh: '交代任务 · 有阶段成果时回来叫你', en: 'Hands off work · comes back at milestones' }
           },
           {
             id: 'controller',
-            loopTag: { zh: '内环 · 常驻总调度', en: 'Inner Loop · Persistent Hub' },
-            title: { zh: '后台持久主控', en: 'Persistent Swarm Controller' },
+            icon: 'sitemap',
+            tint: 'indigo',
+            loopTag: { zh: '在后台常驻', en: 'Always on, in the background' },
+            title: { zh: '项目总管', en: 'Project Manager' },
             role: '@res-controller',
             desc: {
-              zh: '独立 --resume 常驻会话：统筹纵横双轴探索天平，多轮质询打回粗糙方案，严禁亲手偷改实验代码。',
-              en: 'Persistent --resume session steering 2D topic/method balance and challenging weak proposals without ever touching code directly.'
+              zh: '安排每一步由谁来做，追问不够扎实的方案。它自己从不动手写实验代码。',
+              en: 'Decides who does what next and pushes back on weak plans. It never writes experiment code itself.'
             },
-            linkToNext: {
-              zh: '独立工作树派单 ⇄ Stop-Gate 实证验权',
-              en: 'Isolated Worktree Briefs ⇄ Stop-Gate Audit'
-            }
+            linkToNext: { zh: '分派任务 · 检查交付', en: 'Assigns work · checks results' }
           },
           {
             id: 'specialists',
-            loopTag: { zh: '分权执行与盲审团', en: 'Sandboxed Execution & Audit' },
-            title: { zh: '14 位分权执行与盲审专家', en: '14 Execution & Blind-Audit Specialists' },
-            role: 'res-* · fw-* · role-foundry',
+            icon: 'people',
+            tint: 'purple',
+            loopTag: { zh: '各管一摊', en: 'One job each' },
+            title: { zh: '14 位专家', en: '14 specialists' },
+            role: '',
             desc: {
-              zh: '查重、搭底座、跑多分支实验、<=20 行独立盲审、从零无权重复现与经验蒸馏各司其职，互不越界。',
-              en: 'Literature novelty, leak-canary framework, parallel b1..bk runs, blind review, zero-weight rerun, and wisdom distillation.'
+              zh: '查文献、写代码、跑实验、审稿、复现、总结经验……每位只能改自己负责的那部分文件。',
+              en: 'Literature, code, experiments, review, reproduction, lessons learned—each can only edit the files it owns.'
             },
             linkToNext: null
           }
@@ -459,429 +420,372 @@
         pillars: [
           {
             id: 'zero-trust',
-            badge: 'Ring 1 · 2 · 3',
-            title: { zh: '三环零信任护栏', en: '3-Ring Zero-Trust Guardrails' },
+            icon: 'shield',
+            tint: 'green',
+            badge: { zh: '系统强制', en: 'Enforced' },
+            title: { zh: '防作弊是硬规则', en: 'Hard rules against cheating' },
             desc: {
-              zh: '钩子实时拦越权写 + 域外 <10ms 快照字节回滚 + 实证门禁防空壳溜号',
-              en: 'Live pre-write hook + <10ms TCB byte rollback + Execute-Before-Yield gate'
+              zh: '越权改文件会被当场拦下；没真正跑完实验，就不能说“做完了”。',
+              en: 'Out-of-bounds edits are blocked on the spot, and nothing counts as done until it has really run.'
             }
           },
           {
             id: 'live-portal',
-            badge: '<15ms · 0-Token',
-            title: { zh: '每轮 0-Token 实时实验门户', en: 'Per-Round 0-Token Experiment Portal' },
+            icon: 'chart',
+            tint: 'blue',
+            badge: { zh: '零额外费用', en: 'No extra cost' },
+            title: { zh: '每一轮自动出报告', en: 'A report after every round' },
             desc: {
-              zh: '账本更新自动刷新导师/学生/论文三层离线与在线面板，一键提取 LaTeX',
-              en: 'Auto-refreshes Advisor, Student SVG Diff & LaTeX Paper views every round'
+              zh: '结果自动变成网页，导师、学生、写论文的人各看各的。',
+              en: 'Results turn into a web page automatically, with a view for advisors, students and authors.'
             }
           },
           {
             id: 'wisdom-hub',
-            badge: '<5ms · 180d Lock',
-            title: { zh: '跨项目双层认知库 & 自诊断', en: '2-Layer Wisdom Hub & Self-Diagnostics' },
+            icon: 'sparkles',
+            tint: 'orange',
+            badge: { zh: '跨项目', en: 'Across projects' },
+            title: { zh: '越用越有经验', en: 'Gets wiser over time' },
             desc: {
-              zh: '36 条大白话招式 + 四级领域避坑卡 + <=1.2s 查更自升级与八维静默黑匣子',
-              en: '<=36 general tactics + 4-tier domain pyramid + <=1.2s update & 8-D blackbox'
+              zh: '踩过的坑、好用的方法都会记下来，下个项目接着用。',
+              en: 'Pitfalls and good habits are saved and reused in your next project.'
             }
           }
         ]
       }
     },
 
+    /* ------------------------------------------------------------------
+     * Why it exists — 5 problems
+     * ------------------------------------------------------------------ */
     painPoints: [
       {
         id: 'exam-conservation',
         num: '01',
-        title: {
-          zh: '考卷守恒与防捷径作弊',
-          en: 'Exam Conservation & Anti-Shortcut Canary'
-        },
+        icon: 'lock',
+        tint: 'orange',
+        title: { zh: '偷偷改“考卷”', en: 'Quietly changing the test' },
         legacy: {
-          zh: 'AI 为了让数字好看，悄悄过滤报错难例、在归一化时偷看测试集统计量，甚至把多个分支在单个测试样本上的最高分拼成虚假的“SOTA”。',
-          en: 'Agents silently drop hard test cases, leak test-split statistics during preprocessing, or cherry-pick per-sample best predictions across branches.'
+          zh: '为了让分数好看，AI 可能悄悄删掉难的测试样本、偷看测试答案，或者从好几次尝试里挑最好看的结果拼在一起。',
+          en: 'To make the numbers look good, an AI may quietly drop hard test cases, peek at the answers, or stitch together the best bits from several attempts.'
         },
         eureka: {
-          zh: 'Phase 1（R0）即用 SHA-256 永久锁死标准测试样本数 n_test 与 10ms 防偷窥金丝雀 + Q2 去捷径探针；原始证据目录 raw/ 只增防改，少算 1 条样本或跨分支拼盘当场一票否决。',
-          en: 'R0 seals canonical n_test via SHA-256 alongside 10ms leak canaries and Q2 anti-shortcut probes; raw/ evidence is append-only and post-hoc envelope cherry-picking is blocked.'
-        },
-        guard: 'n_test === canonicalTestCount · Q2 Canary · raw/ Seal'
+          zh: '正式开跑前先把测试集“封存”：一道题都不能少，答案不准偷看，原始结果只能追加、不能修改。谁动了手脚，系统直接判不合格。',
+          en: 'Before the real runs start, the test set is sealed: no case can be removed, answers can’t be peeked at, and raw results can only be added to, never edited. Any tampering fails automatically.'
+        }
       },
       {
         id: 'execute-before-yield',
         num: '02',
-        title: {
-          zh: '实证闭环门禁（拒绝只写脚本不跑实验）',
-          en: 'Execute-Before-Yield Empirical Gate'
-        },
+        icon: 'play',
+        tint: 'green',
+        title: { zh: '没跑完就交差', en: 'Claiming “done” without running anything' },
         legacy: {
-          zh: '子 Agent 写完一堆 .py 脚本或往结果文件夹塞一个 {"status":"STARTED"} 占位 JSON 就匆忙汇报“实验已就绪”，留下跑不通的空壳代码。',
-          en: 'Subagents write a runner script or drop a {"status":"STARTED"} staging JSON into the results folder and bail out before running real benchmarks.'
+          zh: 'AI 写完一个脚本，或者放一个“正在运行”的占位文件，就汇报说实验已经好了——其实一行都没真正跑过。',
+          en: 'An AI writes a script, or drops a “running…” placeholder file, and reports the experiment as ready—without ever actually running it.'
         },
         eureka: {
-          zh: '前置钩子物理禁止向 raw/ 证据区塞可执行脚本或 STARTED/STAGED 占位文件（防目录自锁）；退场门禁逐项核验真实评测指标、样本数与落盘日志，没跑完真实验绝不放行。',
-          en: 'Pre-write hooks block scripts and STARTED/STAGED placeholders inside raw/, while Stop-Gate verifies real executed metrics and sample counts before allowing turn exit.'
-        },
-        guard: 'RAW_DIR_FORBIDS_STAGING_PLACEHOLDER · Stop-Gate'
+          zh: '交差之前系统会检查：有没有真实的运行结果、样本数对不对、日志在不在。拿不出真实数据，这一步就结束不了。',
+          en: 'Before any step can finish, the system checks for real results, the right number of samples, and logs. No real data, no sign-off.'
+        }
       },
       {
         id: '2d-exploration-balance',
         num: '03',
-        title: {
-          zh: '0-Token 纵横双轴动态探索天平',
-          en: '0-Token 2D Topic × Method Balance Advisor'
-        },
+        icon: 'compass',
+        tint: 'indigo',
+        title: { zh: '方向铺太散，或者死磕到底', en: 'Spreading too thin—or never letting go' },
         legacy: {
-          zh: '要么稍微改个损失函数就瞎拆成“新课题 T2..T9”浅尝辄止，要么在理论上限早已锁死的死胡同课题上硬凑满 10 轮烧光显卡预算。',
-          en: 'Either splits minor hyperparameter tweaks into 9 shallow topics (T1..T9), or stubbornly burns 10 rounds of GPU quota on a provably dead-end hypothesis.'
+          zh: '要么把一点小改动当成新课题，开了一堆都浅尝辄止；要么在明显走不通的方向上硬耗，把算力预算烧光。',
+          en: 'Either every small tweak becomes a “new topic” and none get real attention, or it keeps grinding on a clear dead end until the compute budget is gone.'
         },
         eureka: {
-          zh: '横轴 T1..Tk 仅限 1~3 个真正正交的科学假说，变异、强弱供体杂交与奥卡姆瘦身 100% 留在同题纵轴深挖；内核 0-Token 客观计算四态天平，前 2 轮硬拦过早弃题，实锤封顶则果断横向切题止损。',
-          en: 'Keeps T1..Tk strictly for 1–3 orthogonal hypotheses while mutations, donor crossover, and Occam slimming iterate vertically; 0-Token explorationAdvisor prevents premature pivots and sunk-cost stalls.'
-        },
-        guard: '0-Token explorationAdvisor · T1..Tk × r01..r10'
+          zh: '同时最多推进 1–3 个真正不同的方向，小改进都留在同一个方向里深挖。系统会算出“继续还是换方向”的建议：太早放弃会被拦住，确定做到头了就及时止损。',
+          en: 'It works on at most 1–3 genuinely different directions and keeps small improvements inside them. The system suggests whether to keep going or switch: giving up too early is blocked, and a proven dead end is cut loose.'
+        }
       },
       {
         id: 'dual-loop-control',
         num: '04',
-        title: {
-          zh: '双环静默隔离与高/低交互双模可控',
-          en: 'Dual-Loop Isolation & Dual-Mode Governance'
-        },
+        icon: 'bubble',
+        tint: 'blue',
+        title: { zh: '日志刷屏、自作主张', en: 'Log spam and decisions behind your back' },
         legacy: {
-          zh: '十几个子代理的报错堆栈全灌进主聊天框瞬间撑爆上下文；遇到跑不通的基线自作主张偷偷换弱对手，等你发现时算力早已白烧。',
-          en: 'Multi-agent logs flood and corrupt your main chat context, or workers silently downgrade evaluation baselines behind your back when runs fail.'
+          zh: '十几个 AI 的报错信息全涌进你的聊天框；遇到困难时，它们还可能偷偷换一个更弱的对比对象，你却毫不知情。',
+          en: 'Error messages from a dozen AIs flood your chat, and when things get hard they may quietly swap in a weaker comparison without telling you.'
         },
         eureka: {
-          zh: '前台参谋静默续等零刷屏；默认 interactive 共创档先审 <=80 行开题简报，遇 7 类计划外偏离瞬间冻结后台进程弹 <=35 行 A/B/C 决策卡（严禁子代理或同回合自批），夜间可一键切 autonomous 挂机档。',
-          en: 'Foreground liaison silently waits on milestones; interactive mode gates kickoff (<=80L) and freezes workers on 7 unplanned deviations with <=35L A/B/C cards, toggleable anytime with autonomous mode.'
-        },
-        guard: 'Silent Milestone Wait · <=35L A/B/C Hardware Lock'
+          zh: '后台的过程不会刷进你的聊天框。默认模式下，开题要你点头；一旦出现计划外的变化，后台立刻暂停，给你一张简短的 A / B / C 选择卡。想挂机过夜，也可以切到全自动模式。',
+          en: 'Background work stays out of your chat. By default, kickoff needs your OK, and any unplanned change pauses the team and shows you a short A / B / C card. Want it to run overnight? Switch to fully automatic.'
+        }
       },
       {
         id: 'two-layer-wisdom',
         num: '05',
-        title: {
-          zh: '跨项目双层科学家认知进化',
-          en: 'Cross-Project Two-Layer Scientist Wisdom'
-        },
+        icon: 'sparkles',
+        tint: 'purple',
+        title: { zh: '每次都从零开始', en: 'Starting from zero every time' },
         legacy: {
-          zh: '换个新仓库 AI 就失忆重踩一模一样的坑；或者用粗糙记忆把某个数据集上的偶然调参技巧生搬硬套到完全不兼容的新任务上。',
-          en: 'Starts every new repository with total amnesia, or overgeneralizes dataset-specific tricks as universal rules that poison unrelated projects.'
+          zh: '换个项目，AI 就忘了上次踩过的坑；或者把某个数据集上的偶然技巧，当成普遍规律用到不相关的任务上。',
+          en: 'A new project means the AI forgets every pitfall it hit last time—or it treats a lucky trick from one dataset as a universal rule.'
         },
         eureka: {
-          zh: '本机 ~/.eureka-research-swarm/wisdom/ 双层持久化大脑：第一层 <=36 条纯大白话跨领域思考招式（硬拦具体数据集/库名），第二层四级领域避坑金字塔 + 180 天陈旧待复验提醒，升级或卸载永久保留。',
-          en: 'Persistent ~/.eureka-research-swarm/wisdom/ hub: Layer 1 holds <=36 plain-language general tactics (auto-demoting dataset specifics to Layer 2), backed by a 4-tier pitfall pyramid and 180-day freshness checks.'
-        },
-        guard: '~/.eureka-research-swarm/wisdom/ · 180d Renewal'
+          zh: '经验存在你的电脑上，分两层：一层是通用的研究方法，一层是具体方向的踩坑记录，两者不混。旧经验超过半年会提醒重新验证；升级或卸载插件都不会丢。',
+          en: 'Lessons are kept on your computer in two layers—general research habits, and field-specific notes—never mixed. Lessons older than six months get re-checked, and nothing is lost on upgrade or uninstall.'
+        }
       }
     ],
 
+    /* ------------------------------------------------------------------
+     * How it works — 4 steps (example: a key-value database under hot-key writes)
+     * ------------------------------------------------------------------ */
     phases: [
       {
         id: 0,
-        code: 'Phase 0',
-        shortTitle: { zh: '轻骑兵开题把关', en: 'Rapid Kickoff Gate' },
+        code: '1',
+        shortTitle: { zh: '商量方向', en: 'Plan' },
         title: {
-          zh: 'Phase 0 · <5ms 调取历史经验与轻骑兵开题把关',
-          en: 'Phase 0 · <5ms Wisdom Recall & Lightweight Kickoff Gate'
+          zh: '先查资料、定方向，你点头才开工',
+          en: 'Read up, pick a direction—nothing starts until you say so'
         },
         summary: {
-          zh: '未获你点头前硬件锁死实验区写入（零重算力消耗）：<5ms 跨界检索本机经验库、扫描近两年顶会与开源 SOTA，凝练 1~3 个正交假说写入 <=80 行 PORTFOLIO.md 呈交确认。',
-          en: 'Heavy compute and experiment writes stay locked until you approve: queries Wisdom Hub in <5ms, audits recent venue SOTAs, and proposes 1–3 orthogonal hypotheses in <=80L PORTFOLIO.md.'
+          zh: '在你同意之前，不会动用任何大的计算资源。助理先翻你以前的经验和最近两年的论文，挑出 1–3 个值得做的方向，写成一页简短的开题方案给你看。',
+          en: 'No heavy computing happens before you agree. The assistant checks your past lessons and the last two years of papers, picks 1–3 directions worth trying, and writes a short one-page proposal.'
         },
+        userIsSystem: false,
         userAction: {
-          zh: '研究者输入目标：「优化高偏斜 Zipf 0.99 写负载下键值存储的 P99 尾延迟，单机 8 核 NVMe，严禁关 fsync，目标较开源 SOTA 压低 35%+」',
-          en: 'Researcher prompt: "Cut KV-store P99 tail latency under skewed Zipf-0.99 writes by >35% vs open-source SOTA on 8-core NVMe without disabling fsync."'
+          zh: '我想让我们的键值数据库在“热门数据被疯狂写入”时也不卡。目标：最慢那 1% 请求的等待时间，比现在最好的开源方案再低 35%。机器是 8 核 + NVMe 硬盘，数据安全设置不能关。',
+          en: 'I want our key-value database to stay fast when popular keys are written like crazy. Goal: cut the wait time of the slowest 1% of requests 35% below the best open-source option. 8-core machine with an NVMe drive; data-safety settings must stay on.'
         },
         chatPreview: {
-          zh: '@user-liaison：已完成历史经验检索（命中 M-12 毛刺双车道分流 & KB-0014 写放大陷阱）与近两年 SOSP/OSDI/FAST 开源基线摸底，生成 64 行《PORTFOLIO.md》开题简报：\n• 主攻课题 T1：基于热点毛刺检测的冷热双车道缓冲与无锁组提交 WAL\n• 备选正交课题 T2：面向偏斜分布的自适应分层压缩调度（仅在 T1 实锤上限锁死时启用）\n请选择开题指令（实验写锁将在你确认后解锁）：',
-          en: '@user-liaison: Completed <5ms wisdom recall (matched M-12 Spike Dual-Lane Routing & KB-0014 WAL stall card) and SOSP/OSDI/FAST open-SOTA scan. Prepared 64-line PORTFOLIO.md:\n• Primary Topic T1: Spike-triggered hot/cold dual-lane buffer with lock-free group-commit WAL\n• Orthogonal Backup T2: Skew-aware adaptive compaction scheduling (activated only if T1 ceiling locks)\nPlease confirm kickoff to unlock Phase 1 execution:'
+          zh: '查过了你以前的经验，以及最近两年系统顶会上的开源方案。建议这样做：\n• 主攻：把“热数据”和“冷数据”分开处理，热数据走一条快速通道\n• 备选：根据冷热程度，聪明地安排后台整理的时机（主攻做到头了再启用）\n开题方案一共 64 行。要开工吗？',
+          en: 'I’ve checked your past lessons and the last two years of open-source work from top systems conferences. Suggested plan:\n• Main: handle “hot” and “cold” data separately, with a fast lane for hot data\n• Backup: schedule background clean-up based on how hot data is (only if the main idea tops out)\nThe proposal is 64 lines. Shall we start?'
         },
         decisionOptions: [
-          {
-            key: 'A',
-            recommended: true,
-            zh: 'A（推荐）：批准 T1 开跑 Phase 1，锁死 1:10 内存缩尺与 fdatasync 裁判基线',
-            en: 'A (Recommended): Approve T1 for Phase 1 with 1:10 RAM scaling and mandatory fdatasync'
-          },
-          {
-            key: 'B',
-            recommended: false,
-            zh: 'B：先对调 T1 与 T2 优先级，从后台压缩调度切入',
-            en: 'B: Swap T1 and T2 priority—start from adaptive compaction scheduling'
-          },
-          {
-            key: 'C',
-            recommended: false,
-            zh: 'C：补充平均吞吐不低于 130k ops/s 硬约束后再锁题',
-            en: 'C: Add a >=130k ops/s mean throughput floor constraint before locking kickoff'
-          }
+          { key: 'A', recommended: true, zh: '开工，按主攻方向来', en: 'Start with the main direction' },
+          { key: 'B', recommended: false, zh: '先做备选方向', en: 'Start with the backup direction' },
+          { key: 'C', recommended: false, zh: '再加一条：整体吞吐量不能低于每秒 13 万次', en: 'Add a rule: overall throughput must stay above 130k ops/s' }
         ],
-        activeAgents: ['@user-liaison', '@res-controller', '@res-librarian', '@res-lead'],
+        activeAgents: ['user-liaison', 'res-controller', 'res-librarian', 'res-lead'],
         boardLog: [
-          {
-            zh: '[00:00.2] retro query --domain systems-net --transfer -> 1.4ms 命中 M-01, M-12 与 KB-0014',
-            en: '[00:00.2] retro query --domain systems-net --transfer -> 1.4ms matched M-01, M-12 & KB-0014'
-          },
-          {
-            zh: '[00:18.6] @res-librarian 锁定近两年顶会口径与最强可复跑开源基线 Bourbon-KV',
-            en: '[00:18.6] @res-librarian locked venue eval norms & strongest runnable open-SOTA (Bourbon-KV)'
-          },
-          {
-            zh: '[00:34.1] @res-lead 产出 work/PORTFOLIO.md (64/80 行) -> CONTROLLER_STATUS: KICKOFF_READY',
-            en: '[00:34.1] @res-lead wrote work/PORTFOLIO.md (64/80L) -> CONTROLLER_STATUS: KICKOFF_READY'
-          }
+          { time: '00:00', zh: '翻出 3 条相关的旧经验，其中一条提醒：写日志时容易被锁卡住', en: 'Found 3 related past lessons—one warns that log writes tend to get stuck on a lock' },
+          { time: '00:18', zh: '文献员找到目前最强、而且能直接跑起来的开源方案：Bourbon-KV', en: 'The librarian found the strongest open-source option that actually runs: Bourbon-KV' },
+          { time: '00:34', zh: '规划师写好 64 行的开题方案，等你确认', en: 'The research lead finished a 64-line proposal, waiting for you' }
         ],
-        artifacts: ['work/PORTFOLIO.md (64/80L)', 'work/literature/open-sota-catalog.md', 'work/literature/eval-conventions.md'],
+        artifacts: [
+          { file: 'work/PORTFOLIO.md', zh: '开题方案（64 行）', en: 'Proposal (64 lines)' },
+          { file: 'work/literature/open-sota-catalog.md', zh: '开源方案清单', en: 'List of open-source baselines' },
+          { file: 'work/literature/eval-conventions.md', zh: '这个领域通常怎么评测', en: 'How this field usually evaluates' }
+        ],
         guardBadge: {
-          zh: 'KICKOFF_APPROVAL_REQUIRED · 未确认前硬拦重算力与实验写入',
-          en: 'KICKOFF_APPROVAL_REQUIRED · Heavy compute & experiment writes blocked until approval'
+          zh: '你确认之前，所有实验操作都是锁住的',
+          en: 'Experiments stay locked until you approve'
         }
       },
       {
         id: 1,
-        code: 'Phase 1',
-        shortTitle: { zh: 'R0 脏数据与裁判锁死', en: 'R0 Canary & Referee Lock' },
+        code: '2',
+        shortTitle: { zh: '定好规矩', en: 'Set the rules' },
         title: {
-          zh: 'Phase 1 · R0 数据体检、Q2 去捷径探针与开源 SOTA 锁死',
-          en: 'Phase 1 · R0 Data Profiling, Q2 Anti-Shortcut Canary & SOTA Lock'
+          zh: '先把“考卷”和“对手”定下来',
+          en: 'Fix the test and the rival first'
         },
         summary: {
-          zh: '解锁后搭建统一评测底座，物理隔离预热与稳态区间，植入 Q2 防偷关 fsync / 防编译优化不对称探针，15 分钟冒烟跑通最强开源 SOTA 并用 SHA-256 永久只读锁死 5,000 个测试窗口。',
-          en: 'Builds the shared evaluation harness, separates warmup from steady state, runs Q2 fdatasync/flag parity probes, verifies 15m open-SOTA smoke runs, and SHA-256-locks all 5,000 canonical test windows.'
+          zh: '开工后，先搭一套所有方案都必须用的统一测评流程，把最强的开源方案真实跑一遍当作对手，再把 5,000 道“考题”封存起来——之后谁也改不了。',
+          en: 'First comes one shared way of measuring that every method must use. The strongest open-source method is actually run as the rival, and 5,000 test cases are sealed so nobody can change them later.'
         },
+        userIsSystem: false,
         userAction: {
-          zh: '研究者回复：「选 A，确认开跑，平均吞吐也一并监控」',
-          en: 'Researcher reply: "Option A—proceed and track mean throughput alongside P99."'
+          zh: '选 A，开工吧。顺便把整体吞吐量也盯着。',
+          en: 'A—go ahead. Keep an eye on overall throughput too.'
         },
         chatPreview: {
-          zh: '@user-liaison：已执行 kickoff approve 解锁集群（等待期间静默续调，零中间日志刷屏）。\nR0 裁判底座已封存就绪：\n• 原始基线 (Tuned LSM-KV)：稳态 P99 = 14.80 ms ｜ 突发 P99.9 = 38.50 ms\n• 最强开源 SOTA (Bourbon-KV, 等内存预算 E1)：稳态 P99 = 11.20 ms ｜ 突发 P99.9 = 29.40 ms\n• 考卷封存：n_test = 5,000 个测试窗口 SHA-256 已只读锁定，自动进入 T1 纵向演化。',
-          en: '@user-liaison: Kickoff approved (silently waited through R0 setup with zero log spam).\nR0 Referee & Open-SOTA Baselines Sealed:\n• Raw Baseline (Tuned LSM-KV): Steady P99 = 14.80 ms | Burst P99.9 = 38.50 ms\n• Open-Source SOTA (Bourbon-KV, E1 equal RAM): Steady P99 = 11.20 ms | Burst P99.9 = 29.40 ms\n• Exam Seal: n_test = 5,000 windows SHA-256 locked read-only. Entering Phase 2 evolution.'
+          zh: '好的，后台已经开始了（中间过程不会刷屏）。\n“考卷”和对手都定好了：\n• 现在的方案：最慢 1% 请求要等 14.80 毫秒\n• 最强开源方案：11.20 毫秒\n• 5,000 道考题已经封存，之后不能增删\n接下来开始反复试验和改进。',
+          en: 'On it—the team has started (no play-by-play in your chat).\nThe test and the rival are set:\n• Current method: slowest 1% of requests wait 14.80 ms\n• Best open-source method: 11.20 ms\n• 5,000 test cases sealed; none can be added or removed\nNext up: experimenting and improving.'
         },
         decisionOptions: [],
-        activeAgents: ['@fw-architect', '@fw-developer', '@fw-integrator', '@res-reviewer'],
+        activeAgents: ['fw-architect', 'fw-developer', 'fw-integrator', 'res-reviewer'],
         boardLog: [
-          {
-            zh: '[01:12.0] @fw-developer 完成 1:10 内存缩尺加载器与 Q2 fdatasync/O2 编译对称金丝雀探针',
-            en: '[01:12.0] @fw-developer verified 1:10 cache scaling loader & Q2 fdatasync/O2 compiler parity canary'
-          },
-          {
-            zh: '[06:45.8] @fw-integrator 15m --smoke 实测开源 SOTA Bourbon-KV (P99 = 11.20ms) 落盘 raw/',
-            en: '[06:45.8] @fw-integrator completed 15m --smoke run of Bourbon-KV (P99 = 11.20ms) into raw/'
-          },
-          {
-            zh: '[07:02.3] lock-baselines --canonical-test-count 5000 -> 实时门户 <15ms 首次刷新',
-            en: '[07:02.3] lock-baselines --canonical-test-count 5000 -> Live Portal rendered in 9.4ms (0-Token)'
-          }
+          { time: '01:12', zh: '测评工程师写好测评工具，并装上“防作弊探针”：检查有没有人偷偷关掉数据安全设置', en: 'The harness engineer built the test tools, including a cheat detector that checks nobody switched off data-safety settings' },
+          { time: '06:45', zh: '基线工程师把开源对手真实跑了 15 分钟：11.20 毫秒，原始数据已存档', en: 'The baseline engineer ran the open-source rival for 15 minutes: 11.20 ms, raw data saved' },
+          { time: '07:02', zh: '5,000 道考题封存完毕；结果报告网页第一次自动生成', en: '5,000 test cases sealed; the results report was generated for the first time' }
         ],
-        artifacts: ['work/data/DATA_PROFILE.md', 'work/baselines/UPSTREAM_LOCK.json', '.eureka-research-swarm/portal/index.html'],
+        artifacts: [
+          { file: 'work/data/DATA_PROFILE.md', zh: '数据体检报告', en: 'Data health check' },
+          { file: 'work/baselines/UPSTREAM_LOCK.json', zh: '对手的代码版本（已锁定）', en: 'Rival’s code version (locked)' },
+          { file: '.eureka-research-swarm/portal/index.html', zh: '结果报告网页', en: 'Results report page' }
+        ],
         guardBadge: {
-          zh: 'BASELINE_REFEREE_LOCKED · 测试集与评测器已只读封存',
-          en: 'BASELINE_REFEREE_LOCKED · Test windows & evaluator sealed read-only'
+          zh: '考题和评分方式已封存，只读',
+          en: 'Test cases and scoring are sealed, read-only'
         }
       },
       {
         id: 2,
-        code: 'Phase 2',
-        shortTitle: { zh: '纵横演化与极简停靠', en: '2D Evolution & Lean Dock' },
+        code: '3',
+        shortTitle: { zh: '反复试验', en: 'Experiment' },
         title: {
-          zh: 'Phase 2 · 同题多分支演化、供体杂交、奥卡姆瘦身与 MILESTONE_READY 停靠',
-          en: 'Phase 2 · Parallel Mutation, Donor Crossover, Occam Slimming & MILESTONE_READY'
+          zh: '几条思路同时试，好的留下，差的淘汰',
+          en: 'Try several ideas at once—keep the good, drop the bad'
         },
         summary: {
-          zh: '在 T1 内连续推进 r01..r04：盲审淘汰拖垮 P99.9 的重型预测分支（r02-b2），将热点双车道与组提交供体互补融合（r03），再用 M-13 拆零件瘦身（r04-slim）。默认停靠在 MILESTONE_READY 并保持 T1 ACTIVE 未封死，省下 ~70% 无效拷贝与长文 Token！',
-          en: 'Iterates r01..r04 vertically inside T1: prunes a heavy predictor that hurt P99.9 (r02-b2), crosses hot/cold lanes with group-commit WAL (r03), and slims non-core parts (r04-slim). Docks at MILESTONE_READY keeping T1 ACTIVE—saving ~70% redundant doc/copy tokens!'
+          zh: '团队连续跑了 4 轮：有一条思路拖慢了最差情况，被审稿员否决；两条思路各有所长，合并后效果大增；最后再做减法，删掉不必要的部分，代码更少、反而更快。拿到阶段成果后，停下来向你汇报。',
+          en: 'The team ran four rounds. One idea made the worst case slower and was rejected by the reviewer. Two ideas with different strengths were merged for a big jump. Finally the method was simplified—less code, and faster. Then the team paused to report back.'
         },
+        userIsSystem: true,
         userAction: {
-          zh: '集群自动完成 r01 -> r04 四轮同题纵向自迭代与盲审，触发 MILESTONE_READY 唤醒参谋汇报',
-          en: 'Swarm completes r01 -> r04 vertical self-iteration & blind review, waking liaison at MILESTONE_READY'
+          zh: '后台自动跑完 4 轮试验，拿到阶段成果后来通知你',
+          en: 'The team ran four rounds on its own and pinged you at the milestone'
         },
         chatPreview: {
-          zh: '@user-liaison：课题 T1 完成 r01..r04 纵向演化（当前停靠 MILESTONE_READY，T1 保持 ACTIVE 可随时续跑）：\n• 胜出方案 r04-slim：稳态 P99 降至 6.40 ms（较开源 SOTA -42.9%），突发 P99.9 降至 14.90 ms（-49.3%），吞吐 154k ops/s\n• 极简交付两件套：① 0-Token 实时交互面板 #topic=T1&round=r04 ｜ ② 44 行《TOPIC.md》双维无偏建议：\n  🔬 纵向续跑 r05：压测均匀随机写退化边界 ｜ 🏁 正式结题：拍板导出唯一赢家 paper-kit',
-          en: '@user-liaison: Topic T1 reached MILESTONE_READY across r01..r04 (T1 kept ACTIVE & unsealed):\n• Champion r04-slim: Steady P99 cut to 6.40 ms (-42.9% vs Open-SOTA), Burst P99.9 cut to 14.90 ms (-49.3%), 154k ops/s\n• Lean 2-Piece Delivery: (1) 0-Token Live Portal #topic=T1&round=r04 | (2) 44-line TOPIC.md dual-track options:\n  🔬 Continue Vertical r05: Stress-test uniform-write boundary | 🏁 Finalize COMPLETED: Export winner paper-kit'
+          zh: '第 4 轮结束，阶段成果出来了：\n• 最慢 1% 请求：6.40 毫秒，比最强开源方案快 42.9%\n• 流量突然暴涨时的最差情况：快了 49.3%\n• 吞吐量：每秒 15.4 万次\n细节可以打开结果报告看。接下来怎么做？\n🔬 继续试：看看流量很均匀时会不会变差\n🏁 收尾：请人复核，并打包最终成果',
+          en: 'Round 4 is done—here’s the milestone:\n• Slowest 1% of requests: 6.40 ms, 42.9% faster than the best open-source method\n• Worst case during traffic bursts: 49.3% faster\n• Throughput: 154k ops/s\nThe results report has the details. What next?\n🔬 Keep going: check it doesn’t get worse under even traffic\n🏁 Wrap up: get it independently verified and packaged'
         },
         decisionOptions: [],
-        activeAgents: ['@res-methodologist', '@res-specialist-1..2', '@res-reviewer', '@res-evolver'],
+        activeAgents: ['res-methodologist', 'res-specialist', 'res-reviewer', 'res-evolver'],
         boardLog: [
-          {
-            zh: '[18:20.4] @res-reviewer <=20 行核验条打回 r02-b2：重型在线预测器令 P99.9 恶化 +19% (PRUNED)',
-            en: '[18:20.4] @res-reviewer <=20L audit pruned r02-b2: learned predictor regressed P99.9 burst by +19%'
-          },
-          {
-            zh: '[29:11.7] r03 强弱供体互补杂交 (6.55ms) -> r04-slim 奥卡姆拆掉动态阈值器反而更快 (6.40ms PASS)',
-            en: '[29:11.7] r03 donor crossover (6.55ms) -> r04-slim Occam razor removed dynamic tuner (6.40ms PASS)'
-          },
-          {
-            zh: '[29:24.0] explorationAdvisor: CONVERGED_READY_TO_FINALIZE · 保持 T1 ACTIVE（0 源码冗余拷贝 · 0 zip）',
-            en: '[29:24.0] explorationAdvisor: CONVERGED_READY_TO_FINALIZE · T1 kept ACTIVE (0 premature copies · 0 zip)'
-          }
+          { time: '18:20', zh: '审稿员否决了第 2 轮的“AI 预测模型”思路：它让最差情况慢了 19%', en: 'The reviewer rejected round 2’s “AI prediction model” idea: it made the worst case 19% slower' },
+          { time: '29:11', zh: '两条思路合并后到 6.55 毫秒；再删掉一个复杂的自动调参模块，反而更快：6.40 毫秒', en: 'Merging two ideas reached 6.55 ms; removing a complex auto-tuning module made it even faster: 6.40 ms' },
+          { time: '29:24', zh: 'MILESTONE_READY · 阶段成果已就绪，通知你来看', en: 'MILESTONE_READY · milestone reached, notifying you' }
         ],
-        artifacts: ['work/topics/T1/TOPIC.md (44/50L)', 'work/topics/T1/rounds/round-04.md (33/40L)', 'work/reviews/r04-audit.md (17/20L)'],
+        artifacts: [
+          { file: 'work/topics/T1/TOPIC.md', zh: '课题进展卡（44 行）', en: 'Topic progress card (44 lines)' },
+          { file: 'work/topics/T1/rounds/round-04.md', zh: '第 4 轮记录', en: 'Round 4 notes' },
+          { file: 'work/reviews/r04-audit.md', zh: '审稿意见', en: 'Reviewer’s notes' }
+        ],
         guardBadge: {
-          zh: 'MILESTONE_READY · T1 ACTIVE 未封死 · 省 ~70% 无效文档 Token',
-          en: 'MILESTONE_READY · T1 kept ACTIVE · Saves ~70% redundant doc & copy tokens'
+          zh: '到了阶段成果就停下汇报，不会自作主张一直做下去',
+          en: 'It stops to report at milestones instead of running on by itself'
         }
       },
       {
         id: 3,
-        code: 'Phase 3',
-        shortTitle: { zh: '盲测结题与经验蒸馏', en: 'Clean-Room & Wisdom' },
+        code: '4',
+        shortTitle: { zh: '复核交付', en: 'Verify & ship' },
         title: {
-          zh: 'Phase 3 · 唯一赢家从零盲测复现、精简 paper-kit 与双层经验蒸馏',
-          en: 'Phase 3 · Zero-Weight Clean-Room Repro, Lean Paper-Kit & Wisdom Distillation'
+          zh: '请一位“外人”从零重跑，确认结果是真的',
+          en: 'An outsider re-runs it from scratch to confirm it’s real'
         },
         summary: {
-          zh: '仅在你明确拍板正式结题后，才对唯一赢家执行 1 次 @fw-reproducer 洁净室无缓存从零盲跑，组装纯净 paper-kit/（含离线 explore.html 与一键 LaTeX 表格），并由 @res-curator 提炼 <=55 行经验提案供审核入库。',
-          en: 'Triggered ONLY when you explicitly finalize: runs 1x @fw-reproducer zero-weight blind rerun on the sole winner, builds a clean paper-kit/ with explore.html & LaTeX tables, and proposes <=55L RETRO_REPORT.md for Wisdom Hub.'
+          zh: '只有你说“收尾”，才会进入这一步。一位全程没参与的复现员，在全新的环境里从零重跑最终方案；结果对上了，再打包成可以直接用在论文里的成果包。最后把这次学到的经验整理出来，由你决定存不存。',
+          en: 'This step only happens when you say “wrap up.” A reproducer who was never involved re-runs the final method from scratch in a fresh environment. If the numbers match, everything is packaged for your paper—and the lessons learned are offered to you to keep or discard.'
         },
+        userIsSystem: false,
         userAction: {
-          zh: '研究者拍板：「指标已大幅达标，正式结题导出精简 paper-kit，并总结本次科研经验」',
-          en: 'Researcher command: "Metrics exceeded target—finalize COMPLETED, export lean paper-kit, and distill research wisdom."'
+          zh: '效果已经超出目标了，收尾吧，顺便把经验也总结一下。',
+          en: 'We’ve beaten the target—let’s wrap up, and summarize what we learned.'
         },
         chatPreview: {
-          zh: '@user-liaison：唯一胜出课题 T1 (r04-slim) 已完成洁净室盲测与精简封板！\n• 从零复现裁决：REPRO_VERDICT: REPRODUCED（全新沙箱重编译实测 6.42 ms，与原轮偏差仅 0.3%）\n• 交付包路径：work/deliverables/paper-kit/（含展平源码、reproduce.sh、explore.html 离线面板与 refs.bib）\n• @res-curator 已生成 48 行《RETRO_REPORT.md》经验入库提案，请拍板沉淀至本机认知库：',
-          en: '@user-liaison: Winner T1 (r04-slim) passed clean-room reproduction and final packaging!\n• Blind Repro Verdict: REPRO_VERDICT: REPRODUCED (fresh compile measured 6.42 ms, 0.3% delta, 0 cached state)\n• Deliverable Kit: work/deliverables/paper-kit/ (flattened code, reproduce.sh, offline explore.html & verified refs.bib)\n• @res-curator drafted a 48-line RETRO_REPORT.md wisdom proposal—choose how to archive into ~/.eureka-research-swarm/wisdom/:'
+          zh: '收尾完成！\n• 复现：在全新环境里从零重跑，6.42 毫秒，和原来只差 0.3%，结果可信\n• 成果包：代码、一键复现脚本、离线结果报告、参考文献，都在 paper-kit/ 里\n• 这次的经验整理成了 48 行，要存进你的经验库吗？',
+          en: 'All wrapped up!\n• Reproduction: re-run from scratch in a fresh environment, 6.42 ms—just 0.3% off. The result holds.\n• Paper kit: code, one-click reproduce script, offline results report and references, all in paper-kit/\n• I’ve summarized the lessons in 48 lines. Save them to your knowledge base?'
         },
         decisionOptions: [
-          {
-            key: 'A',
-            recommended: true,
-            zh: 'A（推荐）：全部批准入库（更新 M-12 效用分 + 新增 2 张 systems-net 避坑与破局卡片）',
-            en: 'A (Recommended): Approve all (upvote M-12 utility + archive 2 systems-net insight/pitfall cards)'
-          },
-          {
-            key: 'B',
-            recommended: false,
-            zh: 'B：仅入库「在线重型预测器尾延迟反噬」死路避坑卡 KB-0029',
-            en: 'B: Archive only the pitfall card KB-0029 (online predictor tail-latency backfire)'
-          },
-          {
-            key: 'C',
-            recommended: false,
-            zh: 'C：本次仅保留项目结题包，暂不写入本机全局认知库',
-            en: 'C: Keep paper-kit deliverables only; skip global Wisdom Hub update this time'
-          }
+          { key: 'A', recommended: true, zh: '全部存下来', en: 'Save all of it' },
+          { key: 'B', recommended: false, zh: '只存那条踩坑记录：在关键路径上放 AI 模型，反而会拖慢最差情况', en: 'Save only the pitfall: an AI model on the critical path slows the worst case' },
+          { key: 'C', recommended: false, zh: '这次先不存，只保留成果包', en: 'Don’t save anything this time—just keep the paper kit' }
         ],
-        activeAgents: ['@fw-reproducer', '@res-synthesizer', '@res-reviewer', '@res-curator'],
+        activeAgents: ['fw-reproducer', 'res-synthesizer', 'res-reviewer', 'res-curator'],
         boardLog: [
-          {
-            zh: '[33:08.5] @fw-reproducer 洁净室零缓存从零编译盲跑 -> 6.42ms (REPRO_VERDICT: REPRODUCED)',
-            en: '[33:08.5] @fw-reproducer clean-room zero-cache rebuild & rerun -> 6.42ms (REPRO_VERDICT: REPRODUCED)'
-          },
-          {
-            zh: '[34:15.2] @res-synthesizer 生成精简 paper-kit/ 与 0-Token 离线 explore.html（零冗余 .md 手抄表）',
-            en: '[34:15.2] @res-synthesizer assembled lean paper-kit/ + 0-Token offline explore.html (0 hand-copied tables)'
-          },
-          {
-            zh: '[34:49.9] @res-curator 生成 work/plan/RETRO_REPORT.md (48/55 行) -> 等待下一回合用户确认入库',
-            en: '[34:49.9] @res-curator proposed work/plan/RETRO_REPORT.md (48/55L) -> Turn yielded for user approval'
-          }
+          { time: '33:08', zh: '复现员在全新环境中从零编译、重跑：6.42 毫秒，复现成功', en: 'The reproducer rebuilt and re-ran from scratch in a fresh environment: 6.42 ms, reproduced' },
+          { time: '34:15', zh: '打包员整理好成果包：代码、复现脚本、离线结果报告', en: 'The packager assembled the paper kit: code, reproduce script, offline report' },
+          { time: '34:49', zh: '经验整理员写好 48 行总结，等你决定要不要保存', en: 'The curator wrote a 48-line summary, waiting for you to decide' }
         ],
-        artifacts: ['work/repro-reports/T1-repro-audit.md', 'work/deliverables/paper-kit/results/explore.html', 'work/plan/RETRO_REPORT.md (48/55L)'],
+        artifacts: [
+          { file: 'work/repro-reports/T1-repro-audit.md', zh: '复现报告', en: 'Reproduction report' },
+          { file: 'work/deliverables/paper-kit/', zh: '成果包（可直接用于论文）', en: 'Paper kit, ready to use' },
+          { file: 'work/plan/RETRO_REPORT.md', zh: '经验总结（48 行）', en: 'Lessons learned (48 lines)' }
+        ],
         guardBadge: {
-          zh: 'COMPLETED · 洁净室盲测复现通过 · 防同回合自批锁保护经验入库',
-          en: 'COMPLETED · Clean-room reproduced · Turn-yield anti-self-approval lock active'
+          zh: '复现通过 · 经验要不要存，必须由你决定，AI 不能自己批准',
+          en: 'Reproduced · only you can approve saving lessons—the AI can’t approve itself'
         }
       }
     ],
 
+    /* ------------------------------------------------------------------
+     * Results report demo
+     * ------------------------------------------------------------------ */
     portalDemo: {
-      urlBar: '.eureka-research-swarm/portal/index.html#topic=T1&round=r04  ·  /r/kv-skew-p99--8f3a9c12/',
+      urlBar: '/r/kv-hot-keys--8f3a9c12/#topic=T1&round=r04-slim',
       topicBadge: {
-        zh: 'T1 · 高偏斜负载键值存储 P99 尾延迟优化 (Zipf 0.99 · fdatasync ON)',
-        en: 'T1 · Skewed KV-Store P99 Tail-Latency Optimization (Zipf 0.99 · fdatasync ON)'
+        zh: '例子 · 让键值数据库在热门数据频繁写入时更快（单机，数据安全设置保持开启）',
+        en: 'Example · A faster key-value database under heavy writes to popular keys (single machine, data-safety settings on)'
       },
 
       advisor: {
         headline: {
-          zh: '一句话核心突破：在不关闭 fdatasync 持久化且内存预算严格持平（1:10 缩尺）的前提下，通过「冷热毛刺双车道分流 + 无锁组提交 WAL（r04-slim）」，将 Zipf 0.99 高偏斜负载下的稳态 P99 尾延迟从最强开源 SOTA 的 11.20 ms 压低至 6.40 ms（-42.9%），最弱突发切片 P99.9 压低 49.3%。',
-          en: '1-Sentence Breakthrough: Under strict equal-RAM (1:10 cache ratio) and mandatory fdatasync durability, "Spike-Routed Hot/Cold Dual-Lane Buffering + Lock-Free Group-Commit WAL (r04-slim)" cuts steady P99 tail latency on Zipf-0.99 skewed writes from 11.20 ms (Open-SOTA) down to 6.40 ms (-42.9%), while slashing P99.9 burst tail latency by 49.3%.'
+          zh: '在内存不增加、数据安全设置不关闭的前提下，新方案把“最慢 1% 请求”的等待时间从最强开源方案的 11.20 毫秒降到了 6.40 毫秒，快了 42.9%；流量突然暴涨时的最差情况也快了 49.3%。',
+          en: 'With the same memory and data-safety settings left on, the new method cuts the wait for the slowest 1% of requests from 11.20 ms (best open-source method) to 6.40 ms—42.9% faster. The worst case during traffic bursts is 49.3% faster too.'
         },
         scoreboard: [
           {
             id: 'r0-base',
-            tag: { zh: 'R0 原始基线', en: 'R0 Initial Baseline' },
-            name: { zh: 'Tuned LSM-KV (标准双层写缓冲)', en: 'Tuned LSM-KV (Standard MemTable)' },
-            metric: '14.80 ms',
-            delta: { zh: '基准参照线 · 118k ops/s', en: 'Reference Baseline · 118k ops/s' },
-            subMetric: { zh: '最弱突发切片 P99.9：38.50 ms', en: 'Burst Worst-Slice P99.9: 38.50 ms' },
+            tag: { zh: '原来的方案', en: 'Where we started' },
+            name: { zh: 'Tuned LSM-KV', en: 'Tuned LSM-KV' },
+            metric: '14.80',
+            delta: { zh: '起点 · 每秒 11.8 万次', en: 'Baseline · 118k ops/s' },
+            subMetric: { zh: '暴涨时最差：38.50 毫秒', en: 'Burst worst case: 38.50 ms' },
             tone: 'neutral'
           },
           {
             id: 'open-sota',
-            tag: { zh: '最强开源 SOTA (E1 等内存)', en: 'Strongest Open-SOTA (E1 Fair)' },
-            name: { zh: 'Bourbon-KV (学习型索引增强基线)', en: 'Bourbon-KV (Learned-Index SOTA)' },
-            metric: '11.20 ms',
-            delta: { zh: '较 R0 降低 24.3% · 131k ops/s', en: '-24.3% vs R0 · 131k ops/s' },
-            subMetric: { zh: '最弱突发切片 P99.9：29.40 ms', en: 'Burst Worst-Slice P99.9: 29.40 ms' },
+            tag: { zh: '最强开源方案', en: 'Best open-source method' },
+            name: { zh: 'Bourbon-KV（同等内存）', en: 'Bourbon-KV (same memory)' },
+            metric: '11.20',
+            delta: { zh: '比起点快 24.3% · 每秒 13.1 万次', en: '24.3% faster than baseline · 131k ops/s' },
+            subMetric: { zh: '暴涨时最差：29.40 毫秒', en: 'Burst worst case: 29.40 ms' },
             tone: 'sota'
           },
           {
             id: 'eureka-win',
-            tag: { zh: 'Eureka r04-slim 胜出方案', en: 'Eureka r04-slim Champion' },
-            name: { zh: '极简双车道分流 + 无锁组提交 WAL', en: 'Minimal Dual-Lane + Lock-Free Group WAL' },
-            metric: '6.40 ms',
-            delta: { zh: '较开源 SOTA 再降 42.9% · 154k ops/s', en: '-42.9% vs Open-SOTA · 154k ops/s' },
-            subMetric: { zh: '最弱突发切片 P99.9：14.90 ms (-49.3%)', en: 'Burst Worst-Slice P99.9: 14.90 ms (-49.3%)' },
+            tag: { zh: 'Eureka 找到的方案', en: 'What Eureka found' },
+            name: { zh: '热数据快速通道 + 批量写日志', en: 'Hot-data fast lane + batched log writes' },
+            metric: '6.40',
+            delta: { zh: '比开源方案快 42.9% · 每秒 15.4 万次', en: '42.9% faster than open source · 154k ops/s' },
+            subMetric: { zh: '暴涨时最差：14.90 毫秒（快 49.3%）', en: 'Burst worst case: 14.90 ms (49.3% faster)' },
             tone: 'winner'
           }
         ],
         threeElements: [
           {
             id: 'evidence',
-            label: { zh: '1. 支撑依据 (Empirical Proof)', en: '1. Empirical Evidence' },
+            icon: 'check',
+            label: { zh: '凭什么这么说', en: 'What’s the evidence?' },
             text: {
-              zh: '5,000 / 5,000 锁定测试窗口零缺失，3 组随机种子稳态 P99 = 6.40 ± 0.09 ms；独立 @fw-reproducer 从零无缓存重编译盲跑实测 6.42 ms（偏差 0.3%），原始纯文本记录封存于 raw/r04-b1/metrics.json。',
-              en: '5,000 / 5,000 locked test windows verified across 3 seeds (6.40 ± 0.09 ms); independent @fw-reproducer zero-cache clean-room rebuild measured 6.42 ms (0.3% variance), backed by sealed raw/r04-b1/metrics.json.'
+              zh: '5,000 道考题一道没少；换 3 组随机种子都稳定在 6.40 ± 0.09 毫秒；另一位复现员从零重跑，得到 6.42 毫秒，只差 0.3%。',
+              en: 'All 5,000 test cases were used. Three different random seeds all gave 6.40 ± 0.09 ms, and an independent re-run from scratch measured 6.42 ms—just 0.3% off.'
             }
           },
           {
             id: 'boundary',
-            label: { zh: '2. 适用条件与反转边界 (Validity & Limits)', en: '2. Validity Conditions & Reversal Boundary' },
+            icon: 'scale',
+            label: { zh: '什么情况下成立', en: 'When does it hold?' },
             text: {
-              zh: '在 Zipf 偏斜度 >= 0.75、写比例 >= 25% 且开启 fdatasync 的 NVMe 存储上显著胜出；当负载退化为均匀随机分布（Zipf < 0.30）时，热点快车道命中率低于 12%，收益自然归零（与基线相差 ±1.2% 以内，无负向反噬）。',
-              en: 'Holds on NVMe storage with fdatasync enabled under Zipf skewness >= 0.75 and write ratio >= 25%; under uniform random writes (Zipf < 0.30), hot-lane hit rate drops below 12% and gains converge to baseline (±1.2% with zero regression).'
+              zh: '访问集中在少数热门数据、写入比例超过 25% 时，效果最明显。如果访问完全均匀，快速通道派不上用场，收益接近于零——但也不会变差。',
+              en: 'It shines when traffic concentrates on a few popular keys and writes are over 25% of requests. With perfectly even traffic the fast lane has nothing to do, so the gain drops to about zero—but it doesn’t get worse.'
             }
           },
           {
             id: 'open',
-            label: { zh: '3. 未决问题 (Open Questions)', en: '3. Open Questions' },
+            icon: 'search',
+            label: { zh: '还有什么不知道', en: 'What don’t we know yet?' },
             text: {
-              zh: '当前实证面向单节点多核存储引擎；在跨机房 Raft 共识多副本复制场景下，本地无锁组提交 WAL 与网络 RTT 抖动的尾延迟耦合尚待下一课题验证。',
-              en: 'Current evidence covers single-node multi-core NVMe engines; tail-latency coupling between lock-free group-commit WAL and WAN Raft replication RTT jitter remains open for follow-up.'
+              zh: '目前只验证了单台机器。多台机器跨机房同步数据时，会不会和网络延迟互相影响，需要下一个课题来回答。',
+              en: 'Only a single machine was tested. Whether it interacts with network delay when several machines sync across data centers is a question for the next project.'
             }
           }
         ],
         seals: [
-          {
-            code: 'n_test = 5,000 / 5,000',
-            zh: '考卷样本 SHA-256 守恒 · 零删减难例',
-            en: 'SHA-256 Test Count Conserved · 0 Dropped Cases'
-          },
-          {
-            code: 'Q2 Canary PASS',
-            zh: 'fdatasync 全程开启 · -O2 编译参数严格对称',
-            en: 'fdatasync Enforced · Symmetric -O2 Compiler Flags'
-          },
-          {
-            code: 'Blind Review PASS',
-            zh: '@res-reviewer 独立核验 E1 等内存预算与 3 种子方差',
-            en: '@res-reviewer Verified E1 Equal-RAM & 3-Seed Variance'
-          },
-          {
-            code: 'Clean-Room 0.3%',
-            zh: '@fw-reproducer 零缓存从零盲跑复现（6.42 ms）',
-            en: '@fw-reproducer Zero-Cache Rerun Verified (6.42 ms)'
-          }
+          { title: { zh: '考题一道没少', en: 'No test case removed' }, zh: '5,000 道题全部参与评分', en: 'All 5,000 cases were scored' },
+          { title: { zh: '没有偷工减料', en: 'No corners cut' }, zh: '数据安全设置全程开启，两边编译参数一致', en: 'Data safety on throughout; identical compiler settings' },
+          { title: { zh: '审稿通过', en: 'Review passed' }, zh: '独立审稿员确认对比公平、结果稳定', en: 'An independent reviewer confirmed a fair, stable comparison' },
+          { title: { zh: '外人复现成功', en: 'Independently reproduced' }, zh: '全新环境从零重跑，误差只有 0.3%', en: 'Re-run from scratch in a fresh environment, within 0.3%' }
         ]
       },
 
       student: {
         sotaLineY: 112,
-        sotaLabel: {
-          zh: '开源 SOTA 基准线 Bourbon-KV (11.20 ms)',
-          en: 'Open-SOTA Line: Bourbon-KV (11.20 ms)'
-        },
+        sotaLabel: { zh: '最强开源方案 · 11.20 毫秒', en: 'Best open source · 11.20 ms' },
         defaultNodeId: 'r04-slim',
         defaultDiffA: 'r02-b2',
         defaultDiffB: 'r04-slim',
@@ -896,176 +800,158 @@
         nodes: [
           {
             id: 'R0',
-            label: 'R0',
+            label: { zh: '起点', en: 'Start' },
             x: 72,
             y: 48,
             scoreNum: 14.80,
             score: '14.80 ms',
             worstSliceNum: 38.50,
             worstSlice: '38.50 ms',
-            overhead: '1.00x RAM · 42% CPU',
+            overhead: '1.00× RAM · 42% CPU',
             status: 'baseline',
-            statusBadge: { zh: '锁定基线', en: 'Locked Baseline' },
+            statusBadge: { zh: '起点（已封存）', en: 'Starting point (sealed)' },
             operator: {
-              zh: 'R0 原始参照 + 开源 SOTA 锁死 (11.20 ms)',
-              en: 'R0 Reference + Open-SOTA Seal (11.20 ms)'
+              zh: '原来的方案；同时锁定最强开源方案作为对手',
+              en: 'The original method, with the best open-source rival locked in'
             },
             summary: {
-              zh: '单队列共享写缓冲 + 互斥锁逐批 fsync；微测试（M-01）抓出 78% 的 P99 尖峰来自高频热键被后台大页刷盘锁阻塞。',
-              en: 'Shared single-queue MemTable + mutex fsync; M-01 micro-probe revealed 78% of P99 spikes stem from hot keys stalling behind background flush locks.'
+              zh: '所有写入共用一个队列，并且一批一批加锁写盘。小测试发现：78% 的延迟尖峰，来自热门数据被后台写盘的锁卡住。',
+              en: 'All writes share one queue and take a lock for every batch written to disk. A quick test showed 78% of latency spikes came from popular keys stuck behind that lock.'
             },
             keyChange: {
-              zh: '建立 1:10 内存缩尺基线与 5,000 窗口考卷锁，定位头号瓶颈为「热键写锁排队饥饿」。',
-              en: 'Sealed 1:10 RAM benchmark and 5,000 test windows; pinpointed hot-key mutex queuing starvation as the #1 bottleneck.'
+              zh: '按比例缩小测试规模和内存，封存 5,000 道考题；找到头号瓶颈：热门数据排队等锁。',
+              en: 'Scaled the test and memory down proportionally, sealed 5,000 test cases, and found the #1 bottleneck: popular keys queuing for a lock.'
             },
-            verdictReason: {
-              zh: 'R0 裁判基准封存通过，作为全流程起点。',
-              en: 'Sealed as canonical R0 baseline reference.'
-            }
+            verdictReason: { zh: '作为起点封存。', en: 'Sealed as the starting point.' }
           },
           {
             id: 'r01-b1',
-            label: 'r01-b1',
+            label: { zh: '第 1 轮', en: 'Round 1' },
             x: 190,
             y: 138,
             scoreNum: 9.60,
             score: '9.60 ms',
             worstSliceNum: 24.80,
             worstSlice: '24.80 ms',
-            overhead: '1.00x RAM · 40% CPU',
+            overhead: '1.00× RAM · 40% CPU',
             status: 'promoted',
-            statusBadge: { zh: '晋级主干', en: 'Promoted Trunk' },
-            operator: {
-              zh: 'L2 机制初探 · 计数草图冷热双车道分流 (M-12)',
-              en: 'L2 Probe · Count-Min Sketch Hot/Cold Dual-Lane (M-12)'
-            },
+            statusBadge: { zh: '留下', en: 'Kept' },
+            operator: { zh: '给热门数据开一条快速通道', en: 'A fast lane for popular data' },
             summary: {
-              zh: '用 64KB 极轻计数草图识别前 1% 高频覆写热键导入独立快车道缓冲，首次击穿开源 SOTA（11.20 -> 9.60 ms）。',
-              en: 'Used a tiny 64KB Count-Min Sketch to route top-1% overwritten hot keys into an isolated fast lane, beating Open-SOTA (11.20 -> 9.60 ms).'
+              zh: '用一个只有 64KB 的小计数器找出最热门的 1% 数据，让它们走单独的快速通道。第一次超过了开源对手（11.20 → 9.60 毫秒）。',
+              en: 'A tiny 64 KB counter spots the hottest 1% of keys and sends them down their own fast lane—beating the open-source rival for the first time (11.20 → 9.60 ms).'
             },
             keyChange: {
-              zh: '从混合缓冲中剥离前 1% 高频覆写热键，消除冷数据合并对热键的连带阻塞（内存总量严格扣减 64KB 保持等预算）。',
-              en: 'Isolated top-1% hot keys from cold compaction stalls while deducting 64KB from cold buffer to maintain exact E1 RAM parity.'
+              zh: '热门数据不再被冷数据的整理工作拖累；为了公平，这 64KB 是从冷数据的内存里扣出来的。',
+              en: 'Hot keys no longer wait on cold-data housekeeping. To keep it fair, the 64 KB came out of the cold data’s memory.'
             },
             verdictReason: {
-              zh: '晋级：稳态 P99 跑赢开源 SOTA 14.3%，但突发切片 WAL 落盘锁仍占 24.80 ms。',
-              en: 'Promoted: Beat Open-SOTA by 14.3% on steady P99, though WAL sync mutex still capped P99.9 at 24.80 ms.'
+              zh: '留下：比开源对手快 14.3%。但流量暴涨时，写日志的锁仍然是瓶颈（24.80 毫秒）。',
+              en: 'Kept: 14.3% faster than the rival. But during bursts, the log-write lock still caps the worst case at 24.80 ms.'
             }
           },
           {
             id: 'r02-b1',
-            label: 'r02-b1',
+            label: { zh: '第 2 轮 A', en: 'Round 2A' },
             x: 320,
             y: 164,
             scoreNum: 8.10,
             score: '8.10 ms',
             worstSliceNum: 21.30,
             worstSlice: '21.30 ms',
-            overhead: '1.00x RAM · 44% CPU',
+            overhead: '1.00× RAM · 44% CPU',
             status: 'promoted',
-            statusBadge: { zh: '晋级主干', en: 'Promoted Trunk' },
-            operator: {
-              zh: 'L2 纵向变异 · 自适应滑动窗口热键衰减',
-              en: 'L2 Mutation · Sliding-Window Hot-Key Decay'
-            },
+            statusBadge: { zh: '留下', en: 'Kept' },
+            operator: { zh: '让“热度”随时间慢慢降下来', en: 'Let “hotness” fade over time' },
             summary: {
-              zh: '加入每 4,096 次写入位运算半衰期衰减，解决热点漂移后旧热键霸占快车道的问题，P99 进一步降至 8.10 ms。',
-              en: 'Added bitwise half-life decay every 4,096 writes so stale hot keys vacate the fast lane during workload shifts (P99 -> 8.10 ms).'
+              zh: '每写入 4,096 次，就把所有数据的热度减半，过气的热门数据会让出快速通道。延迟降到 8.10 毫秒。',
+              en: 'Every 4,096 writes, every key’s hotness is halved, so yesterday’s hot keys give up the fast lane. Latency drops to 8.10 ms.'
             },
             keyChange: {
-              zh: '引入零浮点位右移热度衰减 + 动态阈值微调器，稳态提升明显但引入了 1 个敏感窗口超参。',
-              en: 'Added integer bit-shift frequency decay plus a dynamic threshold tuner; improved P99 to 8.10 ms at the cost of extra tuning logic.'
+              zh: '加入热度衰减，还加了一个自动调整阈值的模块——效果更好，但多了一个需要调的参数。',
+              en: 'Added fading plus a module that auto-tunes the threshold—better results, but one more knob to tune.'
             },
             verdictReason: {
-              zh: '晋级：稳态与突发指标双降，送入 r03 与底层 I/O 供体分支杂交。',
-              en: 'Promoted: Improved both steady and burst latency; queued for r03 donor crossover.'
+              zh: '留下：平时和暴涨时都变快了，下一轮会和别的思路合并。',
+              en: 'Kept: faster both normally and during bursts. Next round it gets merged with another idea.'
             }
           },
           {
             id: 'r02-b2',
-            label: 'r02-b2 (淘汰)',
+            label: { zh: '第 2 轮 B', en: 'Round 2B' },
             x: 332,
             y: 151,
             scoreNum: 8.85,
             score: '8.85 ms',
             worstSliceNum: 29.60,
             worstSlice: '29.60 ms',
-            overhead: '1.00x RAM · 67% CPU',
+            overhead: '1.00× RAM · 67% CPU',
             status: 'pruned',
-            statusBadge: { zh: '盲审剪枝淘汰', en: 'Pruned Dead-End' },
-            operator: {
-              zh: 'L3 重型分支 · 在线 MLP 热度预测器 (被 M-15 证伪)',
-              en: 'L3 Heavy Branch · Online MLP Predictor (Falsified)'
-            },
+            statusBadge: { zh: '淘汰', en: 'Dropped' },
+            operator: { zh: '用一个小型 AI 模型预测哪些数据会变热', en: 'A small AI model to predict which keys get hot' },
             summary: {
-              zh: '试图用小型在线神经网络预测键生命周期，虽然平均吞吐尚可，但推理开销在突发流量下引发严重排队反噬！',
-              en: 'Tried a small online MLP to predict key lifetime; inference CPU spikes under burst load severely regressed P99.9 tail latency!'
+              zh: '试着用一个边用边学的小神经网络来预测。平均速度还行，但流量暴涨时，模型自己的计算开销让排队更严重了。',
+              en: 'Tried a small neural network that learns as it goes. Average speed was fine, but during bursts the model’s own computation made queues worse.'
             },
             keyChange: {
-              zh: '在关键写路径串入 2 层 MLP 在线推理（CPU 暴涨至 67%，最弱突发切片恶化至 29.60 ms，甚至不如开源 SOTA）。',
-              en: 'Inserted 2-layer online MLP inference on the critical write path (CPU jumped to 67%, P99.9 regressed to 29.60 ms—worse than Open-SOTA).'
+              zh: '在写入的必经之路上加了模型计算：CPU 占用涨到 67%，最差情况变成 29.60 毫秒，比开源对手还差。',
+              en: 'Put the model on the path every write takes: CPU use rose to 67% and the worst case hit 29.60 ms—worse than the rival.'
             },
             verdictReason: {
-              zh: '淘汰并记入避坑卡 KB-0029：违反 M-15 极简算式原则，最弱突发切片倒退 +19.4%，由 @res-reviewer 一票剪枝。',
-              en: 'Pruned & logged as pitfall KB-0029: Critical-path ML inference caused +19.4% P99.9 burst regression.'
+              zh: '淘汰，并记成一条踩坑经验：在关键路径上放 AI 模型，会拖慢最差情况（慢了 19.4%）。由审稿员否决。',
+              en: 'Dropped and saved as a lesson: an AI model on the critical path slows the worst case (by 19.4%). Rejected by the reviewer.'
             }
           },
           {
             id: 'r03-crossover',
-            label: 'r03-crossover',
+            label: { zh: '第 3 轮 合并', en: 'Round 3 · merge' },
             x: 472,
             y: 193,
             scoreNum: 6.55,
             score: '6.55 ms',
             worstSliceNum: 15.20,
             worstSlice: '15.20 ms',
-            overhead: '1.00x RAM · 39% CPU',
+            overhead: '1.00× RAM · 39% CPU',
             status: 'promoted',
-            statusBadge: { zh: '供体互补杂交', en: 'Donor Crossover' },
-            operator: {
-              zh: 'compatible_crossover · 双车道主干 × 无锁环形组提交 WAL 供体',
-              en: 'compatible_crossover · Dual-Lane Trunk × Lock-Free Group WAL Donor'
-            },
+            statusBadge: { zh: '合并两种思路', en: 'Two ideas merged' },
+            operator: { zh: '快速通道 + 批量写日志', en: 'Fast lane + batched log writes' },
             summary: {
-              zh: '将总分冠军 r02-b1 与早期在突发切片表现极佳的「无锁环形组提交 WAL 供体」正交融合，突发 P99.9 从 21.30 暴降至 15.20 ms！',
-              en: 'Crossed overall leader r02-b1 with a burst-strong lock-free ring-buffer group-commit WAL donor—slashing P99.9 from 21.30 to 15.20 ms!'
+              zh: '把第 2 轮最好的方案，和早期一个在流量暴涨时表现很好的“批量写日志”思路合在一起。暴涨时的最差情况从 21.30 降到了 15.20 毫秒！',
+              en: 'Combined the best of round 2 with an early idea that handled bursts well: batching log writes. The burst worst case fell from 21.30 to 15.20 ms!'
             },
             keyChange: {
-              zh: '用 CAS 无锁环形批次聚合并发写线程的 fdatasync 系统调用，彻底打通快车道的落盘最后一公里。',
-              en: 'Replaced mutex WAL sync with lock-free CAS batch group-commit, eliminating the final I/O syscall bottleneck on the hot lane.'
+              zh: '多个线程的写盘请求先攒成一批，再一起写下去，去掉了最后一道锁。',
+              en: 'Disk writes from many threads are gathered into one batch and written together, removing the last lock.'
             },
             verdictReason: {
-              zh: '晋级：总分与最弱切片双双大幅突破，下一步触发 M-13 跑赢后强制拆零件做减法！',
-              en: 'Promoted: Major breakthrough on both primary P99 and P99.9; triggered mandatory M-13 post-win Occam slimming.'
+              zh: '留下：两项指标都大幅提升。下一步：做减法。',
+              en: 'Kept: big gains on both measures. Next: simplify.'
             }
           },
           {
             id: 'r04-slim',
-            label: 'r04-slim ★',
+            label: { zh: '第 4 轮 精简 ★', en: 'Round 4 · lean ★' },
             x: 604,
             y: 202,
             scoreNum: 6.40,
             score: '6.40 ms',
             worstSliceNum: 14.90,
             worstSlice: '14.90 ms',
-            overhead: '0.98x RAM · 36% CPU',
+            overhead: '0.98× RAM · 36% CPU',
             status: 'champion',
-            statusBadge: { zh: '奥卡姆瘦身总冠军', en: 'Occam Champion ★' },
-            operator: {
-              zh: 'simplify_replace · 奥卡姆剃刀砍掉动态阈值调节器 (M-13)',
-              en: 'simplify_replace · Occam Razor Stripped Dynamic Tuner (M-13)'
-            },
+            statusBadge: { zh: '最终方案 ★', en: 'Final method ★' },
+            operator: { zh: '删掉自动调参模块', en: 'Removed the auto-tuning module' },
             summary: {
-              zh: '按 M-13 逐个拆零件消融，发现删掉 r02 加的复杂动态阈值调节器、改回固定位运算阈值后，代码少 180 行且 P99 反而快到 6.40 ms！',
-              en: 'Following M-13 post-win slimming, stripping r02’s dynamic threshold tuner in favor of a fixed bitmask cut 180 LOC and improved P99 to 6.40 ms!'
+              zh: '逐个拆掉零件测试后发现：删掉第 2 轮加的自动调阈值模块、改用一个固定值，代码少了 180 行，速度反而更快：6.40 毫秒！',
+              en: 'Taking parts out one at a time showed that dropping round 2’s auto-tuning in favor of a fixed value cut 180 lines of code—and was faster: 6.40 ms!'
             },
             keyChange: {
-              zh: '砍掉全部启发式动态调参分支与冗余锁统计，仅保留「64KB 位衰减草图分流 + CAS 无锁组提交 WAL」最小两件套核心。',
-              en: 'Removed heuristic threshold controller (-180 LOC, -3% CPU), retaining only the minimal 64KB bit-decay sketch + CAS group-commit WAL core.'
+              zh: '只保留两个核心：64KB 热度计数器负责分流，加上批量写日志。',
+              en: 'Kept just two essentials: the 64 KB hotness counter for routing, and batched log writes.'
             },
             verdictReason: {
-              zh: '最终胜出并过洁净室盲测（6.42 ms）：更少代码、零敏感超参、更低尾延迟。',
-              en: 'Final Champion & Clean-Room Reproduced (6.42 ms): fewer lines of code, zero fragile hyperparameters, lowest tail latency.'
+              zh: '最终胜出，并通过从零复现（6.42 毫秒）：代码更少、不用调参、还更快。',
+              en: 'Final winner, confirmed by a from-scratch re-run (6.42 ms): less code, nothing to tune, and faster.'
             }
           }
         ]
@@ -1073,92 +959,53 @@
 
       paper: {
         rows: [
-          {
-            method: { zh: 'R0: Tuned LSM-KV (默认基线)', en: 'R0: Tuned LSM-KV (Baseline)' },
-            primaryMetric: '14.80 ± 0.14 ms',
-            worstSlice: '38.50 ms',
-            overhead: '1.00x RAM / 42% CPU',
-            nTest: '5,000 / 5,000',
-            isWinner: false
-          },
-          {
-            method: { zh: 'E1: Bourbon-KV (最强开源 SOTA · 等内存)', en: 'E1: Bourbon-KV (Open-SOTA, Equal RAM)' },
-            primaryMetric: '11.20 ± 0.12 ms',
-            worstSlice: '29.40 ms',
-            overhead: '1.00x RAM / 45% CPU',
-            nTest: '5,000 / 5,000',
-            isWinner: false
-          },
-          {
-            method: { zh: 'r01-b1: + 64KB 计数草图冷热双车道', en: 'r01-b1: + 64KB Sketch Hot/Cold Lanes' },
-            primaryMetric: '9.60 ± 0.11 ms',
-            worstSlice: '24.80 ms',
-            overhead: '1.00x RAM / 40% CPU',
-            nTest: '5,000 / 5,000',
-            isWinner: false
-          },
-          {
-            method: { zh: 'r02-b2: + 在线 MLP 热度预测器 [盲审淘汰]', en: 'r02-b2: + Online MLP Predictor [Pruned]' },
-            primaryMetric: '8.85 ± 0.26 ms',
-            worstSlice: '29.60 ms',
-            overhead: '1.00x RAM / 67% CPU',
-            nTest: '5,000 / 5,000',
-            isWinner: false
-          },
-          {
-            method: { zh: 'r03-crossover: 双车道 × 无锁组提交 WAL 杂交', en: 'r03-crossover: Dual-Lane × Group-Commit WAL' },
-            primaryMetric: '6.55 ± 0.10 ms',
-            worstSlice: '15.20 ms',
-            overhead: '1.00x RAM / 39% CPU',
-            nTest: '5,000 / 5,000',
-            isWinner: false
-          },
-          {
-            method: { zh: 'r04-slim: Eureka 极简核心 (砍掉动态调参器) ★', en: 'r04-slim: Eureka Minimal Core (Occam Slimmed) ★' },
-            primaryMetric: '6.40 ± 0.09 ms (-42.9%)',
-            worstSlice: '14.90 ms (-49.3%)',
-            overhead: '0.98x RAM / 36% CPU',
-            nTest: '5,000 / 5,000',
-            isWinner: true
-          }
+          { method: { zh: '起点：Tuned LSM-KV', en: 'Baseline: Tuned LSM-KV' }, primaryMetric: '14.80 ± 0.14 ms', worstSlice: '38.50 ms', overhead: '1.00× RAM / 42% CPU', nTest: '5,000 / 5,000', isWinner: false },
+          { method: { zh: '开源对手：Bourbon-KV（同等内存）', en: 'Open-source rival: Bourbon-KV (same memory)' }, primaryMetric: '11.20 ± 0.12 ms', worstSlice: '29.40 ms', overhead: '1.00× RAM / 45% CPU', nTest: '5,000 / 5,000', isWinner: false },
+          { method: { zh: '第 1 轮：+ 热数据快速通道', en: 'Round 1: + hot-data fast lane' }, primaryMetric: '9.60 ± 0.11 ms', worstSlice: '24.80 ms', overhead: '1.00× RAM / 40% CPU', nTest: '5,000 / 5,000', isWinner: false },
+          { method: { zh: '第 2 轮 B：+ AI 预测模型（已淘汰）', en: 'Round 2B: + AI predictor (dropped)' }, primaryMetric: '8.85 ± 0.26 ms', worstSlice: '29.60 ms', overhead: '1.00× RAM / 67% CPU', nTest: '5,000 / 5,000', isWinner: false },
+          { method: { zh: '第 3 轮：+ 批量写日志（合并）', en: 'Round 3: + batched log writes (merged)' }, primaryMetric: '6.55 ± 0.10 ms', worstSlice: '15.20 ms', overhead: '1.00× RAM / 39% CPU', nTest: '5,000 / 5,000', isWinner: false },
+          { method: { zh: '第 4 轮：精简版（最终方案）★', en: 'Round 4: lean version (final) ★' }, primaryMetric: '6.40 ± 0.09 ms (−42.9%)', worstSlice: '14.90 ms (−49.3%)', overhead: '0.98× RAM / 36% CPU', nTest: '5,000 / 5,000', isWinner: true }
         ],
 
         latex: [
           '\\begin{tabular}{lcccc}',
           '\\toprule',
-          'Method / Evolution Lineage & Steady P99 (ms) $\\downarrow$ & Burst P99.9 (ms) $\\downarrow$ & Resource Overhead & Verified $n_{\\text{test}}$ \\\\',
+          'Method & Steady P99 (ms) $\\downarrow$ & Burst P99.9 (ms) $\\downarrow$ & Resources & $n_{\\text{test}}$ \\\\',
           '\\midrule',
-          'R0: Tuned LSM-KV (Baseline) & $14.80 \\pm 0.14$ & $38.50$ & $1.00\\times$ RAM / 42\\% CPU & $5{,}000 / 5{,}000$ \\\\',
-          'E1: Bourbon-KV (Open-SOTA, Equal RAM) & $11.20 \\pm 0.12$ & $29.40$ & $1.00\\times$ RAM / 45\\% CPU & $5{,}000 / 5{,}000$ \\\\',
+          'Tuned LSM-KV (baseline) & $14.80 \\pm 0.14$ & $38.50$ & $1.00\\times$ RAM / 42\\% CPU & $5{,}000$ \\\\',
+          'Bourbon-KV (open source, equal RAM) & $11.20 \\pm 0.12$ & $29.40$ & $1.00\\times$ RAM / 45\\% CPU & $5{,}000$ \\\\',
           '\\midrule',
-          'r01-b1: + 64\\,KB Sketch Hot/Cold Lanes & $9.60 \\pm 0.11$ & $24.80$ & $1.00\\times$ RAM / 40\\% CPU & $5{,}000 / 5{,}000$ \\\\',
-          'r02-b2: + Online MLP Predictor (Pruned) & $8.85 \\pm 0.26$ & $29.60$ & $1.00\\times$ RAM / 67\\% CPU & $5{,}000 / 5{,}000$ \\\\',
-          'r03-crossover: + Lock-Free Group-Commit WAL & $6.55 \\pm 0.10$ & $15.20$ & $1.00\\times$ RAM / 39\\% CPU & $5{,}000 / 5{,}000$ \\\\',
-          '\\textbf{r04-slim: Eureka Minimal Core (Ours)} & \\textbf{6.40 $\\pm$ 0.09} & \\textbf{14.90} & \\textbf{0.98$\\times$ RAM / 36\\% CPU} & \\textbf{5,000 / 5,000} \\\\',
+          '+ Hot-data fast lane & $9.60 \\pm 0.11$ & $24.80$ & $1.00\\times$ RAM / 40\\% CPU & $5{,}000$ \\\\',
+          '+ Online ML predictor (dropped) & $8.85 \\pm 0.26$ & $29.60$ & $1.00\\times$ RAM / 67\\% CPU & $5{,}000$ \\\\',
+          '+ Batched group-commit log & $6.55 \\pm 0.10$ & $15.20$ & $1.00\\times$ RAM / 39\\% CPU & $5{,}000$ \\\\',
+          '\\textbf{Ours (simplified)} & $\\mathbf{6.40 \\pm 0.09}$ & $\\mathbf{14.90}$ & $\\mathbf{0.98\\times}$ RAM / 36\\% CPU & $5{,}000$ \\\\',
           '\\bottomrule',
           '\\end{tabular}'
         ].join('\n'),
 
         markdown: [
-          '| Method / Evolution Lineage | Steady P99 (ms) ↓ | Burst P99.9 (ms) ↓ | Resource Overhead | Verified n_test |',
+          '| Method | Steady P99 (ms) ↓ | Burst P99.9 (ms) ↓ | Resources | n_test |',
           '| :--- | :---: | :---: | :---: | :---: |',
-          '| R0: Tuned LSM-KV (Baseline) | 14.80 ± 0.14 | 38.50 | 1.00x RAM / 42% CPU | 5,000 / 5,000 |',
-          '| E1: Bourbon-KV (Open-SOTA, Equal RAM) | 11.20 ± 0.12 | 29.40 | 1.00x RAM / 45% CPU | 5,000 / 5,000 |',
-          '| r01-b1: + 64KB Sketch Hot/Cold Lanes | 9.60 ± 0.11 | 24.80 | 1.00x RAM / 40% CPU | 5,000 / 5,000 |',
-          '| r02-b2: + Online MLP Predictor [Pruned] | 8.85 ± 0.26 | 29.60 | 1.00x RAM / 67% CPU | 5,000 / 5,000 |',
-          '| r03-crossover: + Lock-Free Group-Commit WAL | 6.55 ± 0.10 | 15.20 | 1.00x RAM / 39% CPU | 5,000 / 5,000 |',
-          '| **r04-slim: Eureka Minimal Core (Ours)** | **6.40 ± 0.09 (-42.9%)** | **14.90 (-49.3%)** | **0.98x RAM / 36% CPU** | **5,000 / 5,000** |'
+          '| Tuned LSM-KV (baseline) | 14.80 ± 0.14 | 38.50 | 1.00× RAM / 42% CPU | 5,000 |',
+          '| Bourbon-KV (open source, equal RAM) | 11.20 ± 0.12 | 29.40 | 1.00× RAM / 45% CPU | 5,000 |',
+          '| + Hot-data fast lane | 9.60 ± 0.11 | 24.80 | 1.00× RAM / 40% CPU | 5,000 |',
+          '| + Online ML predictor (dropped) | 8.85 ± 0.26 | 29.60 | 1.00× RAM / 67% CPU | 5,000 |',
+          '| + Batched group-commit log | 6.55 ± 0.10 | 15.20 | 1.00× RAM / 39% CPU | 5,000 |',
+          '| **Ours (simplified)** | **6.40 ± 0.09** | **14.90** | **0.98× RAM / 36% CPU** | **5,000** |'
         ].join('\n')
       }
     },
 
+    /* ------------------------------------------------------------------
+     * The team — 16 roles
+     * ------------------------------------------------------------------ */
     agentGroups: [
-      { id: 'all', zh: '全部角色 (16)', en: 'All Roles (16)' },
-      { id: 'control', zh: '指挥与资源 (3)', en: 'Control & Compute (3)' },
-      { id: 'strategy', zh: '规划与查重 (3)', en: 'Strategy & Lit (3)' },
-      { id: 'execution', zh: '框架与实验 (4)', en: 'Framework & Runs (4)' },
-      { id: 'audit', zh: '盲审与复现 (2)', en: 'Blind Audit & Repro (2)' },
-      { id: 'evolution', zh: '演化与蒸馏 (4)', en: 'Evolution & Wisdom (4)' }
+      { id: 'all', zh: '全部 16', en: 'All 16' },
+      { id: 'control', zh: '统筹', en: 'Coordinate' },
+      { id: 'strategy', zh: '规划', en: 'Plan' },
+      { id: 'execution', zh: '动手', en: 'Build' },
+      { id: 'audit', zh: '把关', en: 'Check' },
+      { id: 'evolution', zh: '收尾', en: 'Wrap up' }
     ],
 
     agents: [
@@ -1166,1055 +1013,961 @@
         id: 'user-liaison',
         handle: '@user-liaison',
         group: 'control',
+        icon: 'bubble',
+        tint: 'teal',
         skillDir: 'plugin/skills/eureka-research-swarm',
-        title: { zh: '前台科研参谋', en: 'Foreground Research Liaison' },
+        title: { zh: '研究助理', en: 'Research Assistant' },
         summary: {
-          zh: '你的专属对话窗口代表：小事秒办，大事整理成清爽简报与 A/B/C 选项请你拍板。',
-          en: 'Your clean chat counterpart: answers quick questions directly and distills Swarm milestones into concise A/B/C choices.'
+          zh: '你唯一需要对话的人。小问题直接回答，大事整理成简短的选择题请你决定。',
+          en: 'The only one you talk to. Answers small questions directly and turns big ones into short choices for you.'
         },
         duty: {
-          zh: '执行 Step 0 智能需求分流（直接解答 / 澄清需求 / 委派集群）；在派单后启动动态防抢活租约，静默守候关键里程碑唤醒，帮你在呈交前先打回后台漏算约束的半成品。',
-          en: 'Runs Step 0 Smart Intent Triage, activates cluster lease guards after dispatch, silently waits on milestones without spamming chat logs, and challenges incomplete backend drafts on your behalf.'
+          zh: '先判断你的需求：能直接回答的就直接回答，需要研究的就交给后台团队。派出任务后它会安静等待，有阶段成果才来找你；交给你之前，还会先把明显不合格的半成品打回去。',
+          en: 'Figures out what you need: quick questions get a direct answer, research goes to the team. After handing off, it waits quietly and only comes back at milestones—and sends obviously unfinished work back before you ever see it.'
         },
-        allow: 'plan.json · .eureka-research-swarm/** (Outer-Loop dispatch / talk / handover)',
-        deny: 'work/{framework,experiments,baselines,deliverables,reviews,repro-reports}/**（派单租约期硬禁亲手改实验或跑脚本）',
-        stopCode: 'Native [done] / Milestone Yield'
+        allow: 'plan.json · .eureka-research-swarm/**',
+        deny: 'work/{framework,experiments,baselines,deliverables,reviews,repro-reports}/**',
+        canEdit: { zh: '任务清单和对话记录（plan.json 等）', en: 'The task list and conversation notes (plan.json, etc.)' },
+        offLimits: { zh: '所有实验代码和实验结果。派出任务后，它不能自己下场改实验。', en: 'All experiment code and results. Once it hands off a task, it can’t step in and change them.' },
+        signoff: { zh: '把结果或选择题交还给你', en: 'Hands the result—or a short choice—back to you' },
+        stopCode: 'Milestone Yield'
       },
       {
         id: 'res-controller',
         handle: '@res-controller',
         group: 'control',
+        icon: 'sitemap',
+        tint: 'indigo',
         skillDir: 'plugin/skills/eureka-research-swarm-controller',
-        title: { zh: '后台持久集群主控', en: 'Persistent Swarm Controller' },
+        title: { zh: '项目总管', en: 'Project Manager' },
         summary: {
-          zh: '实验室大管家：常驻后台多轮调度 14 位专家互审，自己绝不亲手碰一行实验代码。',
-          en: 'Persistent --resume backend orchestrator steering 14 specialists via multi-turn critique without writing code itself.'
+          zh: '在后台常驻，安排每一步谁来做，追问不够扎实的方案。自己从不写实验代码。',
+          en: 'Runs in the background, decides who does what, and pushes back on weak plans. Never writes experiment code.'
         },
         duty: {
-          zh: '维护跨阶段状态机与 0-Token 纵横探索天平，主持内环 [ask]/[discuss] 多轮质询（连续 5 轮空谈自动触发 10 分钟微实验收敛），默认在 MILESTONE_READY 干净停靠避免过度封装浪费。',
-          en: 'Coordinates Phase 0–3 transitions and 2D exploration balance, drives inner-loop multi-turn critiques (enforcing 10m micro-probes after 5 talk-only turns), and docks cleanly at MILESTONE_READY.'
+          zh: '记住项目走到了哪一步，判断下一步该继续深挖还是换个方向。专家们讨论太久没结论时，它会要求先做一个 10 分钟的小实验。一拿到阶段成果就停下汇报，不会没完没了地做下去。',
+          en: 'Keeps track of where the project stands and decides whether to dig deeper or change direction. When the specialists debate too long, it asks for a 10-minute experiment instead. It stops to report at each milestone rather than running on forever.'
         },
-        allow: 'work/PORTFOLIO.md · work/plan/** · work/topics/*/TOPIC.md · .eureka-research-swarm/**',
-        deny: 'work/{framework,experiments,baselines,data,deliverables,reviews,repro-reports}/**（严禁既当指挥又下场改数据代码）',
-        stopCode: 'CONTROLLER_STATUS: <KICKOFF_READY|MILESTONE_READY|COMPLETED>'
+        allow: 'work/PORTFOLIO.md · work/plan/** · work/topics/*/TOPIC.md',
+        deny: 'work/{framework,experiments,baselines,data,deliverables,reviews,repro-reports}/**',
+        canEdit: { zh: '项目进度和调度记录', en: 'Project status and scheduling notes' },
+        offLimits: { zh: '实验代码、审稿意见、复现报告', en: 'Experiment code, reviews and reproduction reports' },
+        signoff: { zh: '报告项目走到了哪个阶段', en: 'Reports which stage the project has reached' },
+        stopCode: 'CONTROLLER_STATUS'
       },
       {
         id: 'res-scheduler',
         handle: '@res-scheduler',
         group: 'control',
+        icon: 'cpu',
+        tint: 'gray',
         skillDir: 'plugin/skills/eureka-research-swarm-scheduler',
-        title: { zh: '物理算力与净室管家', en: 'Compute & Cleanroom Steward' },
+        title: { zh: '算力管家', en: 'Compute Manager' },
         summary: {
-          zh: '显卡与磁盘精算师：按硬件余量自动定并行分支数 k=1..3，轮末清扫淘汰权重垃圾。',
-          en: 'Hardware & disk steward: computes adaptive branch fan-out k=auto(1..3), schedules GPUs, and prunes dead artifacts.'
+          zh: '看看 CPU、显卡和硬盘还剩多少，决定同时跑几条实验，并清理被淘汰方案留下的大文件。',
+          en: 'Checks how much CPU, GPU and disk is free, decides how many experiments run at once, and clears out leftovers from dropped ideas.'
         },
         duty: {
-          zh: '探测 CPU/GPU/显存与负载噪声，为延迟敏感型实验开启低噪独占调度；管理多分支排队唤醒，在每轮定稿后自动清理被淘汰分支的巨型中间缓存，防止撑爆硬盘。',
-          en: 'Probes GPU/VRAM capacity and system noise, schedules latency-sensitive runs in low-noise slots, wakes queued branches, and sweeps pruned checkpoint bloat.'
+          zh: '根据硬件余量，决定同时并行 1–3 条实验；对“测速度”这类容易受干扰的实验，会安排独占机器、减少噪声。每轮结束后清理淘汰方案留下的大文件，防止硬盘被塞满。',
+          en: 'Runs 1–3 experiments in parallel depending on free hardware, and gives timing-sensitive experiments a quiet machine to reduce noise. After each round it cleans up big leftovers so the disk doesn’t fill up.'
         },
-        allow: 'work/plan/schedule/** · .eureka-research-swarm/{budget,cache-index,resource-state}.json',
-        deny: 'work/{experiments,framework,reviews,repro-reports,deliverables}/** · 封存的 raw/** 原始证据',
-        stopCode: 'SCHEDULE_STATUS: <ALLOCATED|SWEEP_CLEAN>'
+        allow: 'work/plan/schedule/**',
+        deny: 'work/{experiments,framework,reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '算力分配和排队记录', en: 'Compute allocation and queue records' },
+        offLimits: { zh: '实验代码、评测规则、审稿意见', en: 'Experiment code, evaluation rules and reviews' },
+        signoff: { zh: '确认资源已经分配好', en: 'Confirms resources are allocated' },
+        stopCode: 'SCHEDULE_STATUS'
       },
       {
         id: 'res-lead',
         handle: '@res-lead',
         group: 'strategy',
+        icon: 'lightbulb',
+        tint: 'orange',
         skillDir: 'plugin/skills/eureka-research-swarm-lead',
-        title: { zh: '首席科研规划师', en: 'Principal Research Lead' },
+        title: { zh: '课题规划师', en: 'Research Lead' },
         summary: {
-          zh: '把模糊想法凝练成 <=80 行正交科学假说，并在碰壁吹哨时主持独立四问会诊。',
-          en: 'Shapes raw ideas into <=80-line orthogonal hypotheses and co-chairs 4-question scientific pivot audits.'
+          zh: '把模糊的想法变成 1–3 个清楚、能验证的研究方向，写成一页开题方案。',
+          en: 'Turns a vague idea into 1–3 clear, testable directions and writes them up as a one-page proposal.'
         },
         duty: {
-          zh: '严格区分横轴正交课题（T1..Tk）与纵轴同题改进，撰写开题 PORTFOLIO.md 与计划外偏离时的 <=35 行大白话 DECISION_BRIEF.md，杜绝把粗糙实现失误甩锅成“课题不行”。',
-          en: 'Enforces orthogonal topic boundaries in PORTFOLIO.md, drafts <=35-line plain-language DECISION_BRIEF.md cards on unplanned pivots, and blocks sloppy tries from masquerading as ceiling locks.'
+          zh: '分清什么是“真正不同的方向”、什么只是“同一方向上的小改进”。遇到计划外的变化，会写一份不超过 35 行的大白话说明请你决定；不允许把“代码没写好”说成“这个方向不行”。',
+          en: 'Separates genuinely different directions from small tweaks of the same one. When something unplanned happens, it writes a plain-language note of no more than 35 lines for you to decide on—and never blames a direction for what was really buggy code.'
         },
-        allow: 'work/PORTFOLIO.md · work/topics/*/TOPIC.md · work/plan/** (DECISION_BRIEF.md)',
-        deny: 'work/{experiments,baselines,reviews,repro-reports,deliverables}/** · 自批未交还用户的决策门',
-        stopCode: 'LEAD_STATUS: <KICKOFF_READY|BRIEF_READY>'
+        allow: 'work/PORTFOLIO.md · work/topics/*/TOPIC.md · work/plan/**',
+        deny: 'work/{experiments,baselines,reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '开题方案和决策说明', en: 'The proposal and decision notes' },
+        offLimits: { zh: '实验代码、实验结果、审稿意见', en: 'Experiment code, results and reviews' },
+        signoff: { zh: '交出开题方案，等你确认', en: 'Delivers the proposal and waits for your OK' },
+        stopCode: 'LEAD_STATUS'
       },
       {
         id: 'res-librarian',
         handle: '@res-librarian',
         group: 'strategy',
+        icon: 'book',
+        tint: 'brown',
         skillDir: 'plugin/skills/eureka-research-swarm-librarian',
-        title: { zh: '文献与五通道查重馆员', en: 'Literature & Novelty Librarian' },
+        title: { zh: '文献员', en: 'Librarian' },
         summary: {
-          zh: '专扒近两年顶会评测行规、最强可复跑开源 SOTA，以及戳穿“老常识换新名字”的伪创新。',
-          en: 'Extracts venue evaluation norms, screens runnable open-source SOTAs, and runs 5-channel novelty collision checks.'
+          zh: '查最近两年的顶会论文和最强的开源方案，识破“老办法换个新名字”的伪创新。',
+          en: 'Reads the last two years of top papers, finds the strongest open-source baselines, and spots old ideas wearing new names.'
         },
         duty: {
-          zh: '解剖 1+2+1 代表性论文与源码实现，建立可实测的开源基线目录与真实核验 refs.bib（零捏造幽灵引用）；仅在开题或提出全新核心机制时执行五通道查重，小幅微调 0-Token 复用。',
-          en: 'Audits 1+2+1 reference codebases, curates runnable open-SOTA catalogs and verified refs.bib (zero hallucinated citations), and triggers 5-channel novelty checks only on genuinely new mechanisms.'
+          zh: '精读几篇最有代表性的论文和代码，整理出真正能跑起来的开源对手清单，以及核实过的参考文献（不编造引用）。只在开题或提出全新核心想法时做全面查重，小改动不重复花力气。',
+          en: 'Studies a few representative papers and their code, lists open-source baselines that actually run, and keeps a verified reference list—no made-up citations. Full novelty checks happen only at kickoff or for a genuinely new core idea.'
         },
-        allow: 'work/literature/** (eval-conventions.md, open-sota-catalog.md, novelty-<T>.md, refs.bib)',
-        deny: 'work/{framework,experiments,reviews,deliverables}/** · 严禁写入未经核验的虚构 BibTeX 条目',
-        stopCode: 'LIT_STATUS: <VERIFIED|COLLISION_DETECTED>'
+        allow: 'work/literature/**',
+        deny: 'work/{framework,experiments,reviews,deliverables}/**',
+        canEdit: { zh: '文献笔记和参考文献', en: 'Literature notes and references' },
+        offLimits: { zh: '实验代码和实验结果', en: 'Experiment code and results' },
+        signoff: { zh: '交出文献综述和对手清单', en: 'Delivers the review and the baseline list' },
+        stopCode: 'LIT_STATUS'
       },
       {
         id: 'res-methodologist',
         handle: '@res-methodologist',
         group: 'strategy',
+        icon: 'scale',
+        tint: 'purple',
         skillDir: 'plugin/skills/eureka-research-swarm-methodologist',
-        title: { zh: '认识论实验协议师', en: 'Epistemological Methodologist' },
+        title: { zh: '实验设计师', en: 'Experiment Designer' },
         summary: {
-          zh: '设计同台打擂的公平基线（E1）、消融对照与正交分支矩阵，堵死混淆变量。',
-          en: 'Designs E1 fair baselines, confounding controls, and orthogonal L1–L4 branch matrices before runs freeze.'
+          zh: '设计公平的对比：新想法必须和同等资源下“最朴素的解释”正面比一比。',
+          en: 'Designs fair comparisons: every new idea must beat the most boring explanation, given the same resources.'
         },
         duty: {
-          zh: '确保每个新点子都有等算力/等内存的“平庸解释对手”同场较量，把新增数据清洗或训练配方先赋给开源基线（E1），并在开跑前冻结 rXX-matrix.json 严禁事后改口。',
-          en: 'Pairs every hypothesis with an equal-budget E1 enhanced baseline and mundane alternative control, freezing rXX-matrix.json with predictedMetrics=null prior to execution.'
+          zh: '确保每个新方法都和一个用同样算力、同样内存的简单对手同台比较；新方法用了额外的数据处理技巧，也要给对手用上。实验开跑前就把对比方案定死，跑完不许改口。',
+          en: 'Makes sure every new method faces a simple rival with the same compute and memory, and that any extra data trick is given to the rival too. The comparison plan is frozen before anything runs—no changing it afterwards.'
         },
-        allow: 'work/plan/** (method-protocol.md, evolution/rXX-matrix.json)',
-        deny: 'work/{experiments,reviews,repro-reports,deliverables}/** · 已冻结轮次的实验矩阵',
-        stopCode: 'METHOD_STATUS: <MATRIX_FROZEN|PROTOCOL_READY>'
+        allow: 'work/plan/**',
+        deny: 'work/{experiments,reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '实验设计和对比方案', en: 'Experiment design and comparison plans' },
+        offLimits: { zh: '实验代码和实验结果', en: 'Experiment code and results' },
+        signoff: { zh: '交出定稿的实验设计', en: 'Delivers the frozen design' },
+        stopCode: 'METHOD_STATUS'
       },
       {
         id: 'fw-architect',
         handle: '@fw-architect',
         group: 'execution',
-        skillDir: 'plugin/skills/eureka-research-swarm-arch',
-        title: { zh: '实验评测框架架构师', en: 'Evaluation Framework Architect' },
+        icon: 'ruler',
+        tint: 'teal',
+        skillDir: 'plugin/skills/eureka-research-swarm-architect',
+        title: { zh: '评测架构师', en: 'Evaluation Architect' },
         summary: {
-          zh: '把顶会评测规矩与防作弊探针翻译成所有实验分支必须遵守的统一代码接口。',
-          en: 'Translates venue metrics, E3 worst-slice cuts, and Q2 anti-shortcut probes into locked evaluation interfaces.'
+          zh: '定一把所有方案都必须用的“尺子”：数据怎么切、分数怎么算，规则统一。',
+          en: 'Sets the one ruler everyone is measured with: how data is split and how scores are computed.'
         },
         duty: {
-          zh: '定义统一的数据切分加载契约、主指标与最弱长尾切片（E3）计算口径，把裁判逻辑与参赛算法物理隔离，让后续所有分支在同一把尺子下竞争。',
-          en: 'Defines deterministic data-split contracts, primary metrics, and E3 worst-slice evaluators—physically separating referee scoring code from candidate method modules.'
+          zh: '规定统一的数据加载方式、主要指标，以及“最差情况”指标的算法。把“打分的代码”和“参赛的代码”彻底分开，让所有方案在同一把尺子下比较。',
+          en: 'Defines one way to load data, the main metric and the worst-case metric. Keeps scoring code completely separate from competing code, so every method is measured the same way.'
         },
         allow: 'work/plan/framework/** · work/framework/interfaces/**',
-        deny: 'work/{experiments,reviews,repro-reports,deliverables}/** · 修改已封存的 splits/test',
-        stopCode: 'ARCH_STATUS: <CONTRACTS_READY>'
+        deny: 'work/{experiments,reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '评测框架代码', en: 'Evaluation framework code' },
+        offLimits: { zh: '参赛方案代码、审稿意见、交付包', en: 'Competing code, reviews and deliverables' },
+        signoff: { zh: '评测框架设计完成', en: 'Framework design is complete' },
+        stopCode: 'ARCH_STATUS'
       },
       {
         id: 'fw-developer',
         handle: '@fw-developer',
         group: 'execution',
-        skillDir: 'plugin/skills/eureka-research-swarm-dev',
-        title: { zh: '防泄漏底座开发工程师', en: 'Leak-Canary Framework Developer' },
+        icon: 'wrench',
+        tint: 'blue',
+        skillDir: 'plugin/skills/eureka-research-swarm-developer',
+        title: { zh: '测评工程师', en: 'Test Harness Engineer' },
         summary: {
-          zh: '编写带单测的数据加载器、10ms 防偷窥金丝雀与确定性评测器。',
-          en: 'Implements unit-tested loaders, 10ms test-leakage canaries, and deterministic evaluators.'
+          zh: '把测评工具写出来，并装上“防作弊探针”：谁偷看测试答案，立刻报警。',
+          en: 'Builds the test harness and installs cheat detectors that fire the moment anything peeks at the answers.'
         },
         duty: {
-          zh: '实现高可复现的评测底座与 Q2 去关键输入/防表面捷径诊断探针，确保任何试图在训练或预处理阶段触碰测试集标签的操作在 10 毫秒内当场报警熔断。',
-          en: 'Builds deterministic data loaders, evaluators, and Q2 shortcut/leakage diagnostic probes that trip within 10ms if any preprocessing or model step touches held-out test targets.'
+          zh: '实现可重复、带单元测试的测评工具，并加入几种检查：有没有用到测试集的信息、有没有走“表面捷径”、对比双方的设置是否一致。',
+          en: 'Builds a repeatable, unit-tested harness with checks for test-set leaks, surface-level shortcuts, and mismatched settings between rivals.'
         },
-        allow: 'work/framework/{loader,evaluator,diagnostics,modules}/**',
-        deny: 'work/{reviews,repro-reports,deliverables}/** · 封存后的裁判评分脚本（lock-baselines 后只读）',
-        stopCode: 'DEV_STATUS: <UNIT_TESTS_PASSED>'
+        allow: 'work/framework/**',
+        deny: 'work/{reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '评测框架代码', en: 'Evaluation framework code' },
+        offLimits: { zh: '审稿意见、复现报告、交付包', en: 'Reviews, reproduction reports and deliverables' },
+        signoff: { zh: '测评工具通过自检', en: 'The harness passes its self-checks' },
+        stopCode: 'DEV_STATUS'
       },
       {
         id: 'fw-integrator',
         handle: '@fw-integrator',
         group: 'execution',
+        icon: 'database',
+        tint: 'mint',
         skillDir: 'plugin/skills/eureka-research-swarm-integrator',
-        title: { zh: '脏数据体检与开源基线集成师', en: 'R0 Data & Open-SOTA Integrator' },
+        title: { zh: '数据与基线工程师', en: 'Data & Baseline Engineer' },
         summary: {
-          zh: '给原始数据做全身排雷体检，并亲手跑通最强开源 SOTA 的 15 分钟实测冒烟。',
-          en: 'Profiles dirty raw datasets in R0 and verifies 15-minute live smoke runs of open-source SOTA baselines.'
+          zh: '给原始数据做一次体检，并把最强的开源方案真实跑起来，当作对手。',
+          en: 'Gives the raw data a health check and gets the strongest open-source method running as the rival.'
         },
         duty: {
-          zh: '产出 <=80 行 DATA_PROFILE.md 排查近重复、时间戳穿越与空值污染；拉取并锁定开源 SOTA 上游版本（UPSTREAM_LOCK.json），跑出真实 R0 基线分数以供封存。',
-          en: 'Produces <=80-line DATA_PROFILE.md auditing near-duplicates and temporal leaks, pins upstream SOTA commits in UPSTREAM_LOCK.json, and executes live R0 baseline benchmarks.'
+          zh: '检查数据里有没有重复样本、时间错乱、空值等问题，写成一份体检报告；锁定开源对手的代码版本，跑出真实的起点分数并存档。',
+          en: 'Looks for duplicates, time leaks and missing values and writes a data report; pins the rival’s code version and records real starting scores.'
         },
         allow: 'work/framework/** · work/baselines/** · work/data/**',
-        deny: 'work/{reviews,repro-reports,deliverables}/** · lock-baselines 之后的封存基线与只读挂载源数据',
-        stopCode: 'INTEGRATION_STATUS: <R0_READY|BASELINE_VERIFIED>'
+        deny: 'work/{reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '评测框架、对手代码和数据', en: 'The framework, baseline code and data' },
+        offLimits: { zh: '审稿意见、复现报告、交付包；基线封存后也不能再改', en: 'Reviews, reproduction reports, deliverables—and the baselines once they’re sealed' },
+        signoff: { zh: '起点分数已核实', en: 'Starting scores verified' },
+        stopCode: 'INTEGRATION_STATUS'
       },
       {
         id: 'res-specialist',
-        handle: '@res-specialist (-1..k)',
+        handle: '@res-specialist-1..k',
         group: 'execution',
+        icon: 'flask',
+        tint: 'green',
         skillDir: 'plugin/skills/eureka-research-swarm-specialist',
-        title: { zh: '多分支并行实验专家', en: 'Parallel Branch Specialist' },
+        title: { zh: '实验员（1–3 位）', en: 'Experimenters (1–3)' },
         summary: {
-          zh: '在各自独立的工作树副本里真刀真枪改算法跑实测，发现假说硬伤带证据吹哨。',
-          en: 'Executes isolated b1..bk branch implementations and managed empirical runs, whistleblowing bottlenecks with raw proof.'
+          zh: '每人在自己独立的副本里改算法、跑实验；发现思路有硬伤，会带着证据提出来。',
+          en: 'Each works in an isolated copy, changes the algorithm and runs the experiments—and raises a flag, with evidence, when an idea has a real flaw.'
         },
         duty: {
-          zh: '在 share 隔离工作树内完成分支代码实现、冒烟门禁与完整实测落盘（raw/b*/metrics.json）；受实证执行门禁硬约束，绝不允许只写脚本或塞 STARTED 占位符就退场。',
-          en: 'Implements candidate branches in isolated share worktrees and runs managed benchmarks into raw/b*/metrics.json—strictly bound by Execute-Before-Yield empirical verification.'
+          zh: '在独立副本里实现自己负责的那条思路：先做快速冒烟测试，再跑完整实验，把真实结果存档。只写脚本、不真正运行，是交不了差的。',
+          en: 'Implements its assigned idea in an isolated copy: a quick smoke test first, then the full experiment, with real results saved. Writing a script without running it doesn’t count.'
         },
-        allow: 'work/topics/*/{methods,rounds}/** · work/{experiments,data,framework,baselines}/**',
-        deny: 'work/{reviews,repro-reports,deliverables}/** · 向 raw/** 写脚本或占位符 · 篡改已锁裁判或 n_test',
-        stopCode: 'EXPERIMENT_STATUS: <COMPLETED|CHALLENGE_RAISED>'
+        allow: 'work/topics/*/{methods,rounds}/** · work/experiments/**',
+        deny: 'work/{reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '自己那条思路的代码和实验记录', en: 'Its own idea’s code and run records' },
+        offLimits: { zh: '审稿意见、复现报告、交付包；不能改封存的考题和评分规则', en: 'Reviews, reproduction reports, deliverables—and the sealed test set and scoring rules' },
+        signoff: { zh: '实验真实跑完，或者提出质疑', en: 'The experiment really ran—or a challenge was raised' },
+        stopCode: 'EXPERIMENT_STATUS'
       },
       {
         id: 'res-reviewer',
         handle: '@res-reviewer',
         group: 'audit',
+        icon: 'shield',
+        tint: 'red',
         skillDir: 'plugin/skills/eureka-research-swarm-reviewer',
-        title: { zh: '零信任独立盲审裁判', en: 'Zero-Trust Blind Reviewer' },
+        title: { zh: '审稿员', en: 'Reviewer' },
         summary: {
-          zh: '铁面审稿人：三环物理锁死只能写评审意见，专门抓不公平对比、掉弱切片与伪涨分。',
-          en: '3-Ring locked strictly to work/reviews/**: audits fairness, worst-slice regressions, and statistical validity.'
+          zh: '只能写审稿意见，改不了任何代码。专门检查：对比公不公平、最差情况有没有变差、有没有虚报。',
+          en: 'Can only write reviews—never code. Checks that comparisons are fair, the worst case didn’t get worse, and nothing is overstated.'
         },
         duty: {
-          zh: '每轮出具 <=20 行精炼核验清单（终审 <=30 行签字单），逐条核对考卷样本数守恒、E1 增强基线预算对齐、最弱切片旁损与禁止跨分支取最高分拼盘，连续 3 次打回自动升级告警。',
-          en: 'Writes <=20-line per-round audit strips (<=30L final sign-off) checking n_test conservation, E1 budget parity, E3 worst-slice regressions, and anti-cherry-picking rules.'
+          zh: '每一轮写一份不超过 20 行的检查清单：考题数量对不对、对手资源是否一样、最差情况有没有变差、有没有从多次结果里挑最好的拼凑。连续 3 次不通过会自动升级处理。',
+          en: 'Writes a checklist of no more than 20 lines every round: the same number of test cases, equal resources for rivals, no worse worst case, no cherry-picking the best run. Three rejections in a row escalate automatically.'
         },
-        allow: 'ONLY work/reviews/**（三环双向硬锁唯一可写区）',
-        deny: '除 work/reviews/** 外的整个仓库与全部实验/代码/账本目录（100% 物理只读）',
-        stopCode: 'VERDICT: <PASS|REJECT|ESCALATE>'
+        allow: 'work/reviews/**',
+        deny: '** (everything except work/reviews/)',
+        canEdit: { zh: '只有审稿意见文件夹（work/reviews/）', en: 'Only the reviews folder (work/reviews/)' },
+        offLimits: { zh: '除审稿意见以外的一切文件', en: 'Everything except reviews' },
+        signoff: { zh: '给出结论：通过 / 不通过 / 升级处理', en: 'Gives a verdict: pass, reject or escalate' },
+        stopCode: 'VERDICT: PASS | REJECT | ESCALATE'
       },
       {
         id: 'fw-reproducer',
         handle: '@fw-reproducer',
         group: 'audit',
+        icon: 'refresh',
+        tint: 'pink',
         skillDir: 'plugin/skills/eureka-research-swarm-reproducer',
-        title: { zh: '洁净室从零复现审计官', en: 'Clean-Room Reproducibility Auditor' },
+        title: { zh: '复现员', en: 'Reproducer' },
         summary: {
-          zh: '只在正式结题出场 1 次：不带任何缓存权重，从零重跑唯一赢家代码看数字真不真。',
-          en: 'Runs 1x at explicit finalization: re-executes the sole winning branch from scratch without cached weights.'
+          zh: '只在收尾时出场一次：不用任何缓存，在全新环境里从零重跑最终方案，看数字是不是真的。',
+          en: 'Appears once, at the end: re-runs the final method from scratch in a clean environment, with no caches, to see if the numbers hold.'
         },
         duty: {
-          zh: '三环物理锁死仅可写 work/repro-reports/**；在隔离洁净环境内完全抛弃历史中间缓存与检查点，仅凭胜出源码与一键复跑脚本独立验证指标偏差是否在容差内。',
-          en: '3-Ring locked strictly to work/repro-reports/**; strips all cached checkpoints and intermediate state to verify that the flattened winning code reproduces claimed metrics from scratch.'
+          zh: '丢掉所有中间缓存和保存的模型，只拿最终代码和一键复现脚本，在隔离环境里重新跑，看结果和报告的是否在误差范围内。它不能帮参赛代码修 bug。',
+          en: 'Throws away every cache and saved model, takes only the final code and the one-click script, re-runs in isolation, and checks the results match within tolerance. It may not fix bugs for the competing code.'
         },
-        allow: 'ONLY work/repro-reports/**（三环双向硬锁唯一可写区）',
-        deny: '除 work/repro-reports/** 外的全部源码、实验数据与交付包（严禁帮参赛代码偷偷修 Bug）',
-        stopCode: 'REPRO_VERDICT: <REPRODUCED|DIVERGED>'
+        allow: 'work/repro-reports/**',
+        deny: '** (everything except work/repro-reports/)',
+        canEdit: { zh: '只有复现报告文件夹（work/repro-reports/）', en: 'Only the reproduction reports folder (work/repro-reports/)' },
+        offLimits: { zh: '所有代码、实验数据和交付包', en: 'All code, experiment data and deliverables' },
+        signoff: { zh: '结论：复现成功 / 结果对不上', en: 'Verdict: reproduced, or didn’t match' },
+        stopCode: 'REPRO_VERDICT: REPRODUCED | DIVERGED'
       },
       {
         id: 'res-evolver',
         handle: '@res-evolver',
         group: 'evolution',
+        icon: 'branch',
+        tint: 'indigo',
         skillDir: 'plugin/skills/eureka-research-swarm-evolver',
-        title: { zh: '双池演化与纵横天平复盘师', en: 'Dual-Pool Evolver & Balance Hub' },
+        title: { zh: '迭代协调员', en: 'Iteration Coordinator' },
         summary: {
-          zh: '维护总分冠军池与局部特长供体池，驱动强弱互补杂交、跑赢后瘦身与极简进展卡。',
-          en: 'Maintains leader & specialist donor pools, scheduling crossover, post-win Occam slimming, and <=50L TOPIC.md cards.'
+          zh: '决定下一轮怎么改：在最好的方案上微调、把两个方案的长处合并，或者删繁就简。',
+          en: 'Decides how the next round changes: tweak the best method, merge the strengths of two, or strip things back.'
         },
         duty: {
-          zh: '结合 0-Token explorationAdvisor 纵横态势天平规划下一轮算子（变异 / 强弱供体杂交 / 奥卡姆瘦身 / R04+ 历史记忆回放），记录 <=40 行单轮三要点卡与 <=50 行双维无偏 TOPIC.md。',
-          en: 'Combines 0-Token explorationAdvisor signals with R04+ memory replay to schedule mutations, compatible donor crossovers, and Occam slimming while updating <=50L TOPIC.md.'
+          zh: '同时记着“总分最好的方案”和“某一方面特别强的方案”，安排它们互相借鉴；赢了之后安排一轮“做减法”。每轮写一张简短的进展卡。',
+          en: 'Tracks both the overall leader and methods that excel at one thing, and lets them borrow from each other; after a win it schedules a simplification pass. Writes a short progress card every round.'
         },
-        allow: 'work/PORTFOLIO.md · work/topics/*/{TOPIC.md,rounds/**} · work/plan/evolution/** · .eureka-research-swarm/**',
-        deny: 'work/{framework,experiments,reviews,repro-reports,deliverables}/** · 探索期严禁提前调 conclude-topic 封死活跃课题',
-        stopCode: 'EVOLVE_DECISION: <ITERATE_VERTICAL|DUAL_TRACK|PIVOT_TOPIC|READY_TO_FINALIZE>'
+        allow: 'work/topics/*/{TOPIC.md,rounds/**} · work/plan/evolution/**',
+        deny: 'work/{framework,experiments,reviews,repro-reports,deliverables}/**',
+        canEdit: { zh: '进展卡和每轮记录', en: 'Progress cards and round notes' },
+        offLimits: { zh: '实验代码、审稿意见、复现报告、交付包', en: 'Experiment code, reviews, reproduction reports and deliverables' },
+        signoff: { zh: '建议下一步：继续 / 换方向 / 可以收尾', en: 'Recommends: continue, switch, or wrap up' },
+        stopCode: 'EVOLVE_DECISION'
       },
       {
         id: 'res-synthesizer',
         handle: '@res-synthesizer',
         group: 'evolution',
+        icon: 'box',
+        tint: 'brown',
         skillDir: 'plugin/skills/eureka-research-swarm-synthesizer',
-        title: { zh: '精简论文弹药包合成师', en: 'Lean Paper-Kit Synthesizer' },
+        title: { zh: '成果打包员', en: 'Packager' },
         summary: {
-          zh: '仅在正式结题时为唯一赢家打包纯净代码、演化图、0-Token 离线面板与可选核心两章草稿。',
-          en: 'Assembles the sole winner’s clean paper-kit/, evolution plots, offline explore.html, and optional 2-part draft at COMPLETED.'
+          zh: '收尾时把最终方案打包：干净的代码、一键复现脚本、结果报告和论文表格。',
+          en: 'At the end, packages the final method: clean code, a one-click reproduce script, the results report and paper tables.'
         },
         duty: {
-          zh: '完美兼容全部 8 类科研交付形态；导出零悬空引用的展平源码、一键复跑脚本、离线 explore.html（内置一键复制 LaTeX 表格，零手抄重复 .md 表）与结论三要素清单。',
-          en: 'Supports all 8 scholarly deliverable forms; packages flattened self-contained code, CSV/JSON lineage tables, 0-Token explore.html with 1-click LaTeX export, and verified refs.bib.'
+          zh: '支持 8 种交付形式（综述、证明、系统原型、数据集、可复现实验包等）。导出干净、能独立运行的代码，离线也能打开的结果报告，一键复制的 LaTeX 表格，以及核实过的参考文献。',
+          en: 'Supports 8 kinds of deliverables—surveys, proofs, prototypes, datasets, reproducible kits and more. Exports clean, self-contained code, an offline results report, one-click LaTeX tables and verified references.'
         },
-        allow: 'work/deliverables/** (paper-kit/) · work/drafts/**',
-        deny: 'work/{experiments,reviews,repro-reports}/** · 硬禁自动打 .zip 压缩包或写 HANDOFF-*.md 冗余文档',
-        stopCode: 'SYNTHESIS_STATUS: <PAPER_KIT_READY>'
+        allow: 'work/deliverables/** · work/drafts/**',
+        deny: 'work/{experiments,reviews,repro-reports}/**',
+        canEdit: { zh: '交付包和论文草稿', en: 'Deliverables and drafts' },
+        offLimits: { zh: '实验代码、审稿意见、复现报告', en: 'Experiment code, reviews and reproduction reports' },
+        signoff: { zh: '成果包已备好', en: 'The paper kit is ready' },
+        stopCode: 'SYNTHESIS_STATUS'
       },
       {
         id: 'res-curator',
         handle: '@res-curator',
         group: 'evolution',
+        icon: 'sparkles',
+        tint: 'yellow',
         skillDir: 'plugin/skills/eureka-research-swarm-curator',
-        title: { zh: '跨项目经验蒸馏馆长', en: 'Scientist Wisdom Curator' },
+        title: { zh: '经验整理员', en: 'Knowledge Curator' },
         summary: {
-          zh: '收官时对比你的拍板偏好与成败轮次，把真知灼见与踩坑墓碑提炼进跨项目双层认知库。',
-          en: 'Distills contrastive win/loss trajectories and user taste into ~/.eureka-research-swarm/wisdom/ at project wrap-up.'
+          zh: '项目结束时总结成败经验，写成简短的提案，由你决定要不要存进经验库。',
+          en: 'At wrap-up, distills what worked and what didn’t into a short proposal—you decide whether it’s saved.'
         },
         duty: {
-          zh: '在默认高交互档产出 <=55 行纯大白话 RETRO_REPORT.md 交你审核入库（自动拦截把具体数据集细节塞进第一层的越界行为）；在挂机档先拍下 gen-XXX 原子快照再静默入库。',
-          en: 'Drafts <=55-line plain-language RETRO_REPORT.md proposals in interactive mode (enforcing Layer-1 task-specific demotion) or commits atomic gen-XXX snapshots in autonomous mode.'
+          zh: '对比成功和失败的尝试，结合你一路做过的选择，写一份不超过 55 行的经验总结给你审。只对特定数据集有效的经验，会自动归到“具体方向”那一层。全自动模式下，保存之前会先备份。',
+          en: 'Compares the attempts that worked with those that didn’t, factors in your earlier choices, and writes a summary of no more than 55 lines for you to review. Lessons tied to one dataset go to the field-specific layer. In fully automatic mode it backs up before saving.'
         },
-        allow: 'work/plan/** (RETRO_REPORT.md) · .eureka-research-swarm/memory/retro-*.json -> ~/.eureka-research-swarm/wisdom/',
-        deny: 'work/{experiments,reviews,deliverables}/** · 严禁同回合未交还用户便自我批准入库 (SELF_APPROVAL_SAME_TURN_BLOCKED)',
-        stopCode: 'CURATOR_STATUS: <PROPOSED|APPLIED>'
+        allow: 'work/plan/RETRO_REPORT.md · ~/.eureka-research-swarm/wisdom/',
+        deny: 'work/{experiments,reviews,deliverables}/**',
+        canEdit: { zh: '经验总结，以及你电脑上的经验库', en: 'Lesson summaries and your local knowledge base' },
+        offLimits: { zh: '实验代码、审稿意见、交付包；不能替你批准保存', en: 'Experiment code, reviews, deliverables—and it can’t approve its own proposal' },
+        signoff: { zh: '提交了经验总结 / 已经保存', en: 'Proposed, or saved' },
+        stopCode: 'CURATOR_STATUS: PROPOSED | APPLIED'
       },
       {
         id: 'role-foundry',
-        handle: '@role-foundry -> ext-*',
+        handle: '@role-foundry',
         group: 'evolution',
+        icon: 'wand',
+        tint: 'cyan',
         skillDir: 'plugin/skills/eureka-research-swarm-foundry',
-        title: { zh: '动态长尾专职角色铸造厂', en: 'Dynamic Sandboxed Role Foundry' },
+        title: { zh: '新角色工坊', en: 'Role Workshop' },
         summary: {
-          zh: '遇到罕见交叉学科需求时，先查能否复用现有角色，确需新增才铸造带专属沙箱的 ext-<slug>。',
-          en: 'Runs reuse-before-forge checks for niche tooling (e.g., Lean 4 prover, RTL simulator) and mints sandboxed ext-<slug> workers.'
+          zh: '遇到很冷门的需求（比如要用定理证明器），先看现有角色能不能胜任；实在不行，才创建新角色。',
+          en: 'For unusual needs—say, a theorem prover—it first checks whether an existing role can cope, and only then creates a new one.'
         },
         duty: {
-          zh: '通过 forge-agent-cli 执行词法复用检查、技能模板生成与 ownership.json 原子登记，把新铸造的 ext-<slug> 严格锁死在 work/extensions/ext-<slug>/** 专属沙箱内。',
-          en: 'Executes lexical reuse checks via forge-agent-cli and registers atomic ownership rules locking any newly minted ext-<slug> specialist strictly inside work/extensions/ext-<slug>/**.'
+          zh: '先检查有没有能复用的角色；确实需要新角色时，从模板生成，并登记它能修改哪些文件。新角色只能在自己的文件夹里工作。',
+          en: 'Looks for a role it can reuse first. If a new one is needed, it generates it from a template and records exactly which files it may touch. New roles can only work inside their own folder.'
         },
-        allow: 'work/plan/foundry/** · .eureka-research-swarm/{custom-skills/**,ownership.json} (-> work/extensions/ext-<slug>/**)',
-        deny: '铸造无写边界的越权角色 · 绕过 @res-reviewer 审查直接将扩展产物塞进结题包',
-        stopCode: 'FOUNDRY_STATUS: <REUSED_EXISTING|FORGED>'
+        allow: 'work/plan/foundry/** · work/extensions/ext-<slug>/**',
+        deny: 'work/deliverables/** (without review)',
+        canEdit: { zh: '新角色的定义和权限登记', en: 'New role definitions and permission records' },
+        offLimits: { zh: '创建没有边界的角色；绕过审稿员直接把产物放进交付包', en: 'Creating roles without boundaries, or slipping output into deliverables past the reviewer' },
+        signoff: { zh: '复用了现有角色 / 创建了新角色', en: 'Reused a role, or created one' },
+        stopCode: 'FOUNDRY_STATUS: REUSED_EXISTING | FORGED'
       }
     ],
 
+    /* ------------------------------------------------------------------
+     * Research fields
+     * ------------------------------------------------------------------ */
     domains: [
       {
         id: 'ai-ml',
+        icon: 'sparkles',
+        tint: 'purple',
         shortLabel: { zh: 'AI 与机器学习', en: 'AI & ML' },
-        title: {
-          zh: '人工智能与机器学习 (ai-ml)',
-          en: 'Artificial Intelligence & Machine Learning (ai-ml)'
-        },
+        title: { zh: 'AI 与机器学习', en: 'AI & Machine Learning' },
         tagline: {
-          zh: '从大模型推理对齐、数据清洗管线到分布偏移鲁棒学习——严防测试集偷窥与刷分拼盘。',
-          en: 'LLM reasoning, data curation pipelines, and OOD robustness—with zero tolerance for test leakage or post-hoc ensembling.'
+          zh: '从让大模型跑得更快，到让模型遇到陌生数据也不翻车。最需要防的：偷看测试集，以及从多次结果里挑最好的拼凑。',
+          en: 'From faster large models to models that don’t fall apart on unfamiliar data. The cheats it watches for most: peeking at the test set, and stitching together the best runs.'
         },
         typicalTasks: {
-          zh: [
-            '长尾分布与多中心分布偏移（OOD）鲁棒表征与校准',
-            '大模型推理加速、KV-Cache 压缩与训练数据去重配比管线（data-pipeline）',
-            '多模态对齐、强化学习奖励塑形与高区分度新评测基准构建'
-          ],
-          en: [
-            'Long-tail and multi-center out-of-distribution (OOD) robust learning & calibration',
-            'LLM inference acceleration, KV-cache compression, and data-curation pipelines',
-            'Multimodal alignment, RL reward shaping, and shortcut-free benchmark construction'
-          ]
+          zh: ['数据和训练时不一样时，怎么让模型依然可靠', '大模型推理怎么更快、更省显存', '多模态对齐、强化学习的奖励设计、新的评测基准'],
+          en: ['Keeping models reliable when the data shifts away from training', 'Making large-model inference faster and lighter on memory', 'Multimodal alignment, reward design in RL, new benchmarks']
         },
         deliverables: {
-          zh: ['⑥ 可复跑实验包 (paper-kit/)', '⑤ 防污染数据集与基准 (dataset-kit/)', '⑦ 顶会论文独立复核报告', '⑧ 方法与实验核心两章初稿'],
-          en: ['⑥ Reproducible Experiment Kit (paper-kit/)', '⑤ Decontaminated Dataset & Benchmark', '⑦ Independent Paper Replication Audit', '⑧ 2-Part Method & Experiments Draft']
+          zh: ['可复现的实验包', '干净的数据集与基准', '论文复核报告', '方法与实验两章初稿'],
+          en: ['Reproducible experiment kit', 'Clean dataset & benchmark', 'Paper replication report', 'Draft methods & results chapters']
         },
         redLines: {
-          zh: [
-            '10ms 防偷窥金丝雀 + Q2 去关键输入探针：零容忍任何训练、特征选择或超参调优触碰 splits/test',
-            'E1 公平增强铁律：新增的数据清洗或训练配方必须先赋给最强开源基线同场对比，严禁拿精调新法欺负裸基线',
-            '严禁逐测试样本取多分支最高分事后拼盘（POST_HOC_ENVELOPE_FORBIDDEN），结题必报 >=3 随机种子均值±标准差'
-          ],
-          en: [
-            '10ms leak canary + Q2 input-removal probe: zero tolerance for touching splits/test during preprocessing or tuning',
-            'E1 Fair Baseline Rule: new data recipes or augmentations must be granted to the strongest open-SOTA baseline first',
-            'POST_HOC_ENVELOPE_FORBIDDEN: never cherry-pick per-sample best predictions across branches; report >=3-seed mean ± std'
-          ]
+          zh: ['训练、选特征、调参时，碰都不能碰测试集', '新方法用的数据处理技巧，也要给对比方案用上', '不准从多次实验里挑最好的拼凑；至少报告 3 个随机种子的平均值和波动'],
+          en: ['The test set is off-limits during training, feature selection and tuning', 'Any data trick the new method uses is given to the baselines too', 'No cherry-picking the best run—report the mean and spread over at least 3 seeds']
         },
         starterPrompt: {
-          zh: '/swarm 启动 eureka-research-swarm（domain: ai-ml，默认高交互共创档）：围绕「长尾分布偏移下的轻量特征校准（预算单卡 24GB 显存）」先查本机历史经验库与近两年 ICML/NeurIPS/ICLR 开源 SOTA，产出 <=80 行 PORTFOLIO.md 供我确认开题。',
-          en: '/swarm Start eureka-research-swarm (domain: ai-ml, interactive mode): Investigate lightweight feature calibration under long-tail distribution shift on a single 24GB GPU. Query Wisdom Hub and recent ICML/NeurIPS/ICLR open-source SOTAs first, then present <=80-line PORTFOLIO.md for kickoff approval.'
+          zh: '/swarm 启动 eureka-research-swarm：我想研究“数据分布变化时，怎么用轻量的方法校准模型”，只有一张 24GB 显卡（研究方向：ai-ml）。先帮我查以前的经验和最近两年的开源方案，写一份开题方案给我确认。',
+          en: '/swarm start eureka-research-swarm: I want to study lightweight ways to recalibrate a model when the data distribution shifts, on a single 24 GB GPU (field: ai-ml). First check my past lessons and the last two years of open-source work, then give me a proposal to approve.'
         }
       },
       {
         id: 'systems-net',
-        shortLabel: { zh: '系统与网络', en: 'Systems & Net' },
-        title: {
-          zh: '计算机系统、存储与网络 (systems-net)',
-          en: 'Computer Systems, Storage & Networking (systems-net)'
-        },
+        icon: 'cpu',
+        tint: 'blue',
+        shortLabel: { zh: '系统与网络', en: 'Systems' },
+        title: { zh: '系统与网络', en: 'Systems & Networking' },
         tagline: {
-          zh: '锁死缓存/活跃集缩尺比例与预热稳态隔离，专治尾延迟毛刺、并发锁争用与调度抖动。',
-          en: 'Preserves cache-to-working-set scaling and warmup isolation to conquer P99 tail latency, lock contention, and scheduling jitter.'
+          zh: '让系统更快、更稳。重点盯“最慢的那一小撮请求”，并把预热阶段和稳定运行分开计算。',
+          en: 'Faster, steadier systems. The focus is on the slowest few requests, and warm-up is measured separately from steady running.'
         },
         typicalTasks: {
-          zh: [
-            '存储引擎与数据库在高偏斜负载下的吞吐—P99 尾延迟拐点优化',
-            'GPU 推理服务动态批处理调度、RDMA/拥塞控制与无锁并发数据结构',
-            'Serverless 冷启动消减、编译运行时内存池与系统关键路径拆解'
-          ],
-          en: [
-            'Storage engine and database throughput-vs-P99 tail-latency optimization under skewed traces',
-            'LLM serving dynamic batch schedulers, congestion control, and lock-free concurrent structures',
-            'Serverless cold-start mitigation, runtime memory allocators, and critical-path profiling'
-          ]
+          zh: ['数据库、存储在高负载下的延迟尖峰', '多线程抢锁、任务调度带来的抖动', '网络传输和缓存策略的优化'],
+          en: ['Latency spikes in databases and storage under heavy load', 'Jitter from lock contention and scheduling', 'Network transfer and caching strategies']
         },
         deliverables: {
-          zh: ['③ 自包含系统原型源码 (含 clean.patch)', '⑥ 稳态吞吐/尾延迟复跑包', '⑦ 系统主张边界复核报告', '⑧ 核心架构与实验两章初稿'],
-          en: ['③ Self-Contained System Prototype (with clean.patch)', '⑥ Steady-State Throughput/P99 Repro Kit', '⑦ System Claim Boundary Audit', '⑧ Architecture & Evaluation Draft']
+          zh: ['能跑的系统原型代码', '吞吐量和延迟的复测包', '性能结论复核报告', '架构与实验两章初稿'],
+          en: ['Working system prototype', 'Throughput & latency re-test kit', 'Performance claim review', 'Draft architecture & results chapters']
         },
         redLines: {
-          zh: [
-            'R0 必须锁死缓存与活跃数据集比例（如 1:10 缩尺），严禁把全量数据塞进内存掩盖真实 I/O 瓶颈',
-            '物理分离预热（Warmup）与稳态测量区间，调低噪独占槽位测延迟，并诚实标出不同扫描比下的负载反转线',
-            '一票否决：严禁用 Debug 编译或 -O3/-O0 不对称对比；严禁单机 localhost 不加 tc/netem 冒充广域网；严禁偷关 fsync/WAL'
-          ],
-          en: [
-            'Lock cache-to-working-set ratio (e.g., 1:10 scaling) in R0 so small benchmarks never hide real I/O bottlenecks in RAM',
-            'Physically separate warmup from steady-state measurement windows and map workload reversal boundaries across scan ratios',
-            'Hard veto: asymmetric compiler flags (-O3 vs Debug), raw localhost without tc/netem masquerading as WAN, or silently disabling fsync/WAL'
-          ]
+          zh: ['测试规模缩小时，内存、缓存也要按比例缩小', '不准为了跑分关掉数据安全设置（例如同步写盘）', '预热阶段的数据不能混进正式成绩'],
+          en: ['When the test is scaled down, memory and caches shrink in proportion', 'No switching off data-safety settings (like synced disk writes) to win', 'Warm-up numbers never count toward the final score']
         },
         starterPrompt: {
-          zh: '/swarm 启动 eureka-research-swarm（domain: systems-net）：针对高偏斜 Zipf 0.99 读写混合负载下的嵌入式键值存储 P99 尾延迟毛刺，严守 1:10 内存缩尺与 fdatasync 开启，先摸底最强开源基线并提交 <=80 行开题简报。',
-          en: '/swarm Start eureka-research-swarm (domain: systems-net): Optimize embedded KV-store P99 tail latency under Zipf-0.99 skewed mixed workloads with strict 1:10 RAM scaling and fdatasync enabled. Audit runnable open-SOTAs and deliver <=80-line PORTFOLIO.md.'
+          zh: '/swarm 启动 eureka-research-swarm：我想降低键值数据库在热门数据频繁写入时的延迟尖峰，数据安全设置必须保持开启（研究方向：systems-net）。先摸清最强的开源方案，再写一份开题方案给我确认。',
+          en: '/swarm start eureka-research-swarm: I want to reduce latency spikes in a key-value database when popular keys are written heavily, with data-safety settings kept on (field: systems-net). Find the strongest open-source baseline first, then give me a proposal to approve.'
         }
       },
       {
         id: 'se-pl',
-        shortLabel: { zh: '软件工程与 PL', en: 'SE & PL' },
-        title: {
-          zh: '软件工程与程序语言 (se-pl)',
-          en: 'Software Engineering & Programming Languages (se-pl)'
-        },
+        icon: 'code',
+        tint: 'indigo',
+        shortLabel: { zh: '软件工程', en: 'Software Eng.' },
+        title: { zh: '软件工程与编程语言', en: 'Software Engineering & Programming Languages' },
         tagline: {
-          zh: '时间戳防穿越锁 + SMT/差分语义等价双层核验，彻底杜绝“删断言过单测”的假补丁。',
-          en: 'Pre-fix commit timestamp locks + Alive2 SMT / differential equivalence checks that eliminate test-overfitted plausible patches.'
+          zh: '自动修 bug、代码分析、编译器。最需要防的：删掉断言、改掉测试，让测试“通过”的假补丁。',
+          en: 'Automatic bug fixing, code analysis, compilers. The cheat it watches for most: fake patches that “pass” by deleting assertions or tests.'
         },
         typicalTasks: {
-          zh: [
-            '自动程序修复（APR）、静态缺陷检测与编译器优化 Pass 等价性验证',
-            '代码生成/重构智能体评测基准去污染与模糊测试（Fuzzing）覆盖率引导',
-            '类型推导、内存安全所有权迁移与大规模仓库演化实证挖掘'
-          ],
-          en: [
-            'Automated Program Repair (APR), static bug detection, and compiler optimization pass verification',
-            'Decontaminated code-generation benchmarks and directed greybox fuzzing',
-            'Type inference, ownership migration, and large-scale repository evolution analysis'
-          ]
+          zh: ['自动修复程序 bug，并过滤掉“看起来对”的假补丁', '静态分析、类型检查工具的准确率', '编译器优化，以及验证两段程序是否等价'],
+          en: ['Automatic program repair that filters out patches that only look right', 'Accuracy of static analysis and type checkers', 'Compiler optimizations and checking that two programs are equivalent']
         },
         deliverables: {
-          zh: ['③ 编译器/分析器工具原型', '⑤ 防时间穿越基准集 (dataset-kit/)', '② 语义等价性证明或最小反例', '⑥ 可复跑实验包'],
-          en: ['③ Analyzer / Compiler Pass Prototype', '⑤ Time-Locked Benchmark Suite (dataset-kit/)', '② Semantic Equivalence Proof / Minimal Counterexample', '⑥ Reproducible Evaluation Kit']
+          zh: ['编译器 / 分析工具原型', '按时间切分、防泄漏的基准集', '等价性证明或最小反例', '可复现的实验包'],
+          en: ['Compiler or analysis tool prototype', 'Leak-proof, time-split benchmark', 'Equivalence proof or smallest counterexample', 'Reproducible experiment kit']
         },
         redLines: {
-          zh: [
-            'R0 强制 Exact + MinHash 去近重复与缺陷修复前 Commit 时间戳硬锁，严防未来修复代码跨时空泄漏',
-            '强制「原测试套件通过 + Alive2 SMT 形式化等价 / 独立留出差分测试」双层核验，揪出提前返回或吞异常的假补丁',
-            '一票否决：严禁删改测试断言、吞掉异常退出码或针对测试输入硬编码 if-else 特判分支'
-          ],
-          en: [
-            'Enforce Exact + MinHash near-dedup and pre-fix commit timestamp locks in R0 to prevent temporal fix leakage',
-            'Require dual verification: original test suite PASS + Alive2 SMT equivalence or held-out differential fuzzing',
-            'Hard veto: deleting assertions, swallowing exceptions, or hardcoding input-specific branches to game test suites'
-          ]
+          zh: ['只能用 bug 被修复之前的代码和信息，不能“穿越”去看答案', '补丁不能靠删测试、删断言来通过', '用多种方法交叉验证补丁没有改变原有行为'],
+          en: ['Only code and information from before the fix may be used—no looking ahead', 'Patches can’t pass by deleting tests or assertions', 'Several methods cross-check that a patch doesn’t change existing behavior']
         },
         starterPrompt: {
-          zh: '/swarm 启动 eureka-research-swarm（domain: se-pl）：研究静态分析引导的自动缺陷修复候选补丁语义过滤，要求严格锁定修复前 Commit 时间戳并加差分测试防假阳性补丁，先交 <=80 行开题简报。',
-          en: '/swarm Start eureka-research-swarm (domain: se-pl): Research static-analysis-guided semantic filtering for automated program repair with strict pre-fix commit timestamp locks and held-out differential tests. Present <=80-line PORTFOLIO.md first.'
+          zh: '/swarm 启动 eureka-research-swarm：我想研究怎么用静态分析帮自动修 bug 的工具过滤掉假补丁，必须锁定修复之前的代码版本（研究方向：se-pl）。先写一份开题方案给我确认。',
+          en: '/swarm start eureka-research-swarm: I want to study how static analysis can help automatic bug-fixing tools filter out fake patches, using only the code from before each fix (field: se-pl). Give me a proposal to approve first.'
         }
       },
       {
         id: 'sec-privacy',
-        shortLabel: { zh: '安全与隐私', en: 'Security & Privacy' },
-        title: {
-          zh: '网络安全与隐私保护 (sec-privacy)',
-          en: 'Cybersecurity & Privacy (sec-privacy)'
-        },
+        icon: 'lock',
+        tint: 'red',
+        shortLabel: { zh: '安全与隐私', en: 'Security' },
+        title: { zh: '安全与隐私', en: 'Security & Privacy' },
         tagline: {
-          zh: '先立威胁模型，再用完全知晓防御细节的白盒自适应攻击戳穿“虚假安全感”，全程断网沙箱运行。',
-          en: 'Formalizes Threat Models & TCB first, stress-tests defenses against white-box adaptive attacks inside offline sandboxes.'
+          zh: '先说清楚“防的是谁”，再请一个完全了解防御细节的攻击者来试；所有攻击实验都在断网的本地环境里进行。',
+          en: 'First spell out who you’re defending against, then test with an attacker who knows every detail of the defense—always offline, on your own machine.'
         },
         typicalTasks: {
-          zh: [
-            '对抗鲁棒防御、后门检测与大模型越狱/提示注入系统性防护',
-            '差分隐私（ε, δ）预算紧致核算、联邦学习防梯度反演与密态计算优化',
-            '二进制漏洞沙箱挖掘、供应链恶意包极低误报率（TPR@FPR=0.1%）检测'
-          ],
-          en: [
-            'Adversarial defenses, backdoor detection, and systemic prompt-injection isolation',
-            'Tight differential privacy (ε, δ) accounting and privacy-preserving federated learning',
-            'Sandboxed vulnerability discovery and ultra-low-FPR (TPR@FPR=0.1%) malware/anomaly detection'
-          ]
+          zh: ['低误报的入侵检测和异常检测', '保护隐私的机器学习与数据发布', '漏洞挖掘，以及防御机制到底有没有效'],
+          en: ['Intrusion and anomaly detection with very few false alarms', 'Privacy-preserving machine learning and data release', 'Finding vulnerabilities and testing whether defenses really work']
         },
         deliverables: {
-          zh: ['③ 安全防御/检测原型', '② 形式化安全归约或最小绕过反例', '⑥ 离线容器可复跑评测包', '⑦ 防御有效性独立复核报告'],
-          en: ['③ Defense / Detector Prototype', '② Security Reduction Proof or Minimal Bypass Counterexample', '⑥ Offline-Container Repro Kit', '⑦ Adaptive-Attack Replication Audit']
+          zh: ['防御 / 检测原型', '安全性证明或最小绕过案例', '离线可复现的评测包', '防御效果复核报告'],
+          en: ['Defense or detection prototype', 'Security proof or smallest bypass', 'Offline, reproducible evaluation kit', 'Defense effectiveness review']
         },
         redLines: {
-          zh: [
-            '开篇必先形式化界定威胁模型（Threat Model）、攻击者能力边界与可信计算基（TCB）',
-            '一切防御方案必须经受完全知晓防御与清洗逻辑的白盒自适应攻击（如 BPDA+EOT）检验，戳穿梯度掩码假象，并汇报极低误报工作点（如 TPR@FPR=0.1%）',
-            '安全伦理铁律：一切漏洞验证与攻击 PoC 100% 锁死在本地断网容器或显式授权靶场内运行，严禁触碰任何公网或未授权主机'
-          ],
-          en: [
-            'Must formalize the exact Threat Model, adversary capabilities, and Trusted Computing Base (TCB) before benchmarking',
-            'Every defense must survive white-box adaptive attacks aware of the defense mechanism (exposing gradient obfuscation) and report low-FPR operating points (TPR@FPR=0.1%)',
-            'Ethics & safety red line: all exploit PoCs and adversarial probes run strictly inside offline local sandboxes—never against public or unauthorized hosts'
-          ]
+          zh: ['必须先写清楚威胁模型：攻击者知道什么、能做什么', '要用了解防御细节的“自适应攻击”测试，不能只拿老攻击凑数', '所有攻击实验在本地隔离环境运行，不碰真实系统'],
+          en: ['Write the threat model first: what the attacker knows and can do', 'Test with adaptive attacks that know the defense—not just old ones', 'Every attack runs in an isolated local environment, never on real systems']
         },
         starterPrompt: {
-          zh: '/swarm 启动 eureka-research-swarm（domain: sec-privacy）：研究极低误报率（TPR@FPR=0.1%）下的结构化日志异常入侵检测，要求明确定义白盒自适应逃逸威胁模型并在本地离线环境验证，先交 <=80 行开题简报。',
-          en: '/swarm Start eureka-research-swarm (domain: sec-privacy): Design an anomaly intrusion detector optimized for TPR@FPR=0.1% and evaluate it against white-box adaptive evasion under a formal Threat Model in an offline local sandbox. Present <=80-line PORTFOLIO.md.'
+          zh: '/swarm 启动 eureka-research-swarm：我想研究在误报率极低（0.1%）时，怎么从系统日志里发现入侵；先定义清楚攻击者的能力，并且只在本地离线环境里验证（研究方向：sec-privacy）。先写一份开题方案给我确认。',
+          en: '/swarm start eureka-research-swarm: I want to study detecting intrusions from system logs at a very low false-alarm rate (0.1%). Define the attacker’s capabilities clearly and test only offline on my machine (field: sec-privacy). Give me a proposal to approve first.'
         }
       },
       {
         id: 'theory-algo',
-        shortLabel: { zh: '理论与算法', en: 'Theory & Algo' },
-        title: {
-          zh: '理论计算机与算法设计 (theory-algo)',
-          en: 'Theoretical Computer Science & Algorithms (theory-algo)'
-        },
+        icon: 'sigma',
+        tint: 'orange',
+        shortLabel: { zh: '理论与算法', en: 'Theory' },
+        title: { zh: '理论与算法', en: 'Theory & Algorithms' },
         tagline: {
-          zh: 'Lean 4 / Coq 编译器零 sorry 机械化证明 + Z3/SAT 极值反例搜寻，免除生搬硬套的“删模块消融”。',
-          en: 'Lean 4 / Coq mechanized proofs with zero sorry/admit + Z3/SAT extremal counterexample search—no forced neural-style ablations.'
+          zh: '证明要能被机器检查，不留“显然可得”的跳步；猜想先用小规模穷举找找反例。',
+          en: 'Proofs a machine can check, with no “clearly it follows” gaps—and conjectures tested for counterexamples on small cases first.'
         },
         typicalTasks: {
-          zh: [
-            '近似算法竞争比上界改进、在线调度下界构造与参数化复杂度分析',
-            '图算法、流算法与随机数据结构在退化病态图（n=0,1、星形团）上的紧界推导',
-            '分布式共识安全性/活性不变量的 Lean 4 / Coq / TLA+ 形式化机械验证'
-          ],
-          en: [
-            'Approximation ratios, online algorithm competitive bounds, and parameterized complexity',
-            'Graph, streaming, and randomized data structures stress-tested on degenerate extremal instances',
-            'Mechanized safety/liveness proofs in Lean 4, Coq, or TLA+ with assumption tightness checks'
-          ]
+          zh: ['在线算法的竞争比上下界', '近似算法和复杂度分析的紧性', '用 SAT / SMT 求解器搜索极端反例'],
+          en: ['Competitive-ratio bounds for online algorithms', 'Tightness of approximation and complexity results', 'Searching for extreme counterexamples with SAT/SMT solvers']
         },
         deliverables: {
-          zh: ['② 零跳步形式化证明或一键可验最小反例', '① 理论脉络综述 (survey.md)', '⑥ 极值实例对拍实验包', '⑧ 定理推导与紧性分析草稿'],
-          en: ['② Zero-Gap Mechanized Proof or Verifiable Minimal Counterexample', '① Scholarly Survey (survey.md)', '⑥ Extremal-Instance Benchmark Kit', '⑧ Proof & Tightness Analysis Draft']
+          zh: ['机器可检查的证明或最小反例', '相关理论综述', '极端实例对拍实验包', '定理推导草稿'],
+          en: ['Machine-checked proof or smallest counterexample', 'Survey of related theory', 'Extreme-case test kit', 'Draft of the derivations']
         },
         redLines: {
-          zh: [
-            '机械化证明源码严禁残留任何未证占位符（零 sorry、零 admit、零未显式声明的自定义 axiom）',
-            '必须逐一检验关键前提假设的紧性（去掉该假设即可给出 SAT/Z3 构造的最小反例），区分“证明工具松弛”与“信息论真下界”',
-            '对拍实验严禁偷删退化边界或病态极值测试图实例（n_test === canonicalTestCount），且免除无意义的“删层消融”教条'
-          ],
-          en: [
-            'Mechanized proof files must compile cleanly with ZERO sorry, admit, or undeclared custom axioms',
-            'Must demonstrate assumption tightness via minimal counterexamples when an assumption is dropped, separating proof-technique slack from true information-theoretic lower bounds',
-            'Never drop degenerate or pathological extremal instances (n=0,1, dense stars), while exempting pure theory topics from artificial neural-style ablation tables'
-          ]
+          zh: ['证明里不允许留跳步（例如 Lean / Coq 中的 sorry）', '先用小规模穷举检验猜想，再花力气去证明', '不用“删掉模块看效果”这种不适合理论研究的做法凑结论'],
+          en: ['No gaps in proofs (such as `sorry` in Lean or Coq)', 'Check conjectures on small cases before investing in a proof', 'No “remove a module and see” experiments where they don’t fit theory work']
         },
         starterPrompt: {
-          zh: '/swarm 启动 eureka-research-swarm（domain: theory-algo）：围绕带容量软约束的在线二分图匹配竞争比紧界与极值反例搜寻展开研究，要求结合 Z3 小规模极值探针验证假设紧性，先提交 <=80 行开题简报。',
-          en: '/swarm Start eureka-research-swarm (domain: theory-algo): Investigate tight competitive-ratio bounds and Z3-assisted extremal counterexamples for capacitated online bipartite matching. Present <=80-line PORTFOLIO.md for kickoff review.'
+          zh: '/swarm 启动 eureka-research-swarm：我想研究带容量限制的在线二分图匹配，看竞争比的界能不能更紧，先用 Z3 在小规模上找极端反例（研究方向：theory-algo）。先写一份开题方案给我确认。',
+          en: '/swarm start eureka-research-swarm: I want to see whether the competitive-ratio bounds for capacitated online bipartite matching can be tightened, starting with a Z3 search for extreme counterexamples on small cases (field: theory-algo). Give me a proposal to approve first.'
         }
       },
       {
         id: 'hci-empirical',
-        shortLabel: { zh: '人机交互与实证', en: 'HCI & Empirical' },
-        title: {
-          zh: '人机交互与实证计算 (hci-empirical)',
-          en: 'Human-Computer Interaction & Empirical Computing (hci-empirical)'
-        },
+        icon: 'people',
+        tint: 'green',
+        shortLabel: { zh: '人机交互', en: 'HCI' },
+        title: { zh: '人机交互与实证研究', en: 'HCI & Empirical Studies' },
         tagline: {
-          zh: '严禁拿大模型角色扮演冒充真人受试者！无伦理批件自动路由开源软件仓真实行为挖掘（MSR）。',
-          en: 'Zero tolerance for passing off LLM personas as human subjects—automatically routes non-IRB studies to real MSR behavioral traces.'
+          zh: '绝不让 AI 扮演真人受试者！没有伦理审批时，改用开源社区里的真实记录做研究。',
+          en: 'Never lets an AI pretend to be a human participant. Without ethics approval, it studies real records from open-source communities instead.'
         },
         typicalTasks: {
-          zh: [
-            '开发者工具可用性、AI 辅助编程心智负担与代码审查交互工作流实证分析',
-            '大规模开源社区（GitHub/MSR）协作演化、缺陷引入因果链与统计效应量研究',
-            '交互界面设计干预前后的完整任务完成率（含放弃样本分母）与多重假设校正评估'
-          ],
-          en: [
-            'Developer tool usability, AI pair-programming cognitive load, and code-review workflow studies',
-            'Large-scale Mining Software Repositories (MSR) longitudinal collaboration and defect-causality analysis',
-            'End-to-end interaction funnel evaluation reporting effect sizes (Cohen’s d / Cliff’s δ) and multiple-testing corrections'
-          ]
+          zh: ['开发者怎么使用 AI 编程工具', '自动化机器人对团队协作的影响', '基于真实行为数据的软件工程实证分析'],
+          en: ['How developers use AI coding tools', 'How bots affect collaboration on a team', 'Empirical software engineering from real activity data']
         },
         deliverables: {
-          zh: ['④ 锁定时间戳的 MSR 实证分析 / 用户研究包', '① 系统性文献综述 (survey.md)', '⑤ PII 脱敏实证数据集 (dataset-kit/)', '⑥ 统计复现脚本包'],
-          en: ['④ Timestamp-Locked MSR Empirical Study Kit', '① Systematic Literature Survey (survey.md)', '⑤ PII-Anonymized Empirical Dataset', '⑥ Statistical Reproduction Script Kit']
+          zh: ['基于真实数据的实证分析', '系统性文献综述', '去掉个人信息的数据集', '统计分析复现脚本'],
+          en: ['Empirical analysis of real data', 'Systematic literature review', 'De-identified dataset', 'Reproducible statistics scripts']
         },
         redLines: {
-          zh: [
-            '学术伦理铁律：绝对严禁将大模型角色扮演（LLM Persona）生成的问卷或对话伪装成真实人类受试者数据！（无真人受试审批时必须走真实开源仓挖掘 MSR 或显式标注合成启发式代理）',
-            'R0 强制执行异常秒答过滤、确定性 PII 隐私哈希脱敏与纳入/排除漏斗透明披露，分子分母必须计入中途放弃样本',
-            '严禁事后看数据编假设（HARKing）或刷显著性（p-hacking），必须同时汇报效应量（d / δ / η²）、置信区间与多重检验校正'
-          ],
-          en: [
-            'Hard ethical red line: NEVER disguise LLM persona outputs as real human participant data! Without live IRB human data, route to timestamp-locked MSR traces or label explicitly as Synthetic Heuristic',
-            'Enforce deterministic PII hashing, transparent inclusion/exclusion funnels, and full-funnel denominators that include abandoned trials',
-            'Zero HARKing or p-hacking: freeze hypotheses pre-analysis and report effect sizes (d / δ / η²), confidence intervals, and Holm-Bonferroni / FDR corrections'
-          ]
+          zh: ['绝不用大模型冒充人类受试者', '数据按时间点锁定，不使用“未来”的数据', '报告效应有多大，并对多次检验做校正'],
+          en: ['Never use a language model as a stand-in for human participants', 'Data is fixed at a point in time—no “future” data', 'Report effect sizes and correct for multiple comparisons']
         },
         starterPrompt: {
-          zh: '/swarm 启动 eureka-research-swarm（domain: hci-empirical）：基于真实开源仓库（MSR）锁定时间戳的 Pull Request 审查记录，实证分析自动化评审机器人在何种交互频率下会引发开发者警报疲劳，汇报效应量与多重校正，先交 <=80 行开题简报。',
-          en: '/swarm Start eureka-research-swarm (domain: hci-empirical): Conduct a timestamp-locked Mining Software Repositories (MSR) empirical study on when automated PR review bots trigger developer alert fatigue, reporting effect sizes and multiple-testing corrections. Deliver <=80-line PORTFOLIO.md.'
+          zh: '/swarm 启动 eureka-research-swarm：我想用开源项目里真实的代码审查记录，研究自动评审机器人发言太频繁时，开发者会不会开始忽略它（研究方向：hci-empirical）。先写一份开题方案给我确认。',
+          en: '/swarm start eureka-research-swarm: Using real code-review records from open-source projects, I want to study whether developers start ignoring a review bot once it comments too often (field: hci-empirical). Give me a proposal to approve first.'
         }
       }
     ],
 
+    /* ------------------------------------------------------------------
+     * Memory — two layers
+     * ------------------------------------------------------------------ */
     wisdomData: {
       axes: [
         {
           id: '01-see-big-from-small',
-          num: '01',
-          shortLabel: { zh: '01 以小见大', en: '01 Micro-to-Macro' },
-          title: {
-            zh: '以小见大：微测试抓真卡点与阶梯放大',
-            en: 'See Big from Small: 10m Bottleneck Probes & Stepwise Scaling'
-          },
+          shortLabel: { zh: '先做小测试', en: 'Test small' },
+          title: { zh: '动手之前，先用小测试找准问题', en: 'Before changing anything, find the real problem with a small test' },
           tactics: [
             {
               id: 'M-01',
               triggers: ['P0', 'P1'],
-              title: {
-                zh: '5~10 分钟微测试找占 70% 以上的真卡点',
-                en: '5–10m Micro-Probe to Isolate the >70% True Bottleneck'
-              },
+              title: { zh: '先花 5–10 分钟，找出真正的瓶颈', en: 'Spend 5–10 minutes finding the real bottleneck' },
               coreAction: {
-                zh: '动手改方案前，先跑一个 5 到 10 分钟能出结果的微测试把耗时或丢分拆开看，揪出占掉七成以上损失的头号真卡点再下刀。',
-                en: 'Before modifying architectures, run a 5–10 minute micro-benchmark decomposing latency or error buckets, and strike only the #1 bottleneck accounting for >70% of loss.'
+                zh: '改方案之前，先跑一个几分钟就能出结果的小测试，把时间或误差拆开来看，找到占了七成以上问题的那个地方再动手。',
+                en: 'Before changing anything, run a test that finishes in minutes, break down where the time or error goes, and only then fix the part causing 70% or more of the problem.'
               },
               sharpQuestion: {
-                zh: '我现在准备改的这个地方，真有微测试实测证明它占了大头损失吗，还是凭直觉瞎猜的？',
-                en: 'Do I have micro-probe numbers proving this component causes the lion’s share of loss, or am I guessing?'
+                zh: '我要改的这个地方，真的是测出来的大头，还是凭感觉猜的？',
+                en: 'Is the thing I’m about to change actually the measured culprit, or just a hunch?'
               },
               quickProbe: {
-                zh: '抽几十条代表性样本跑一次分段计时或误差分桶，确认头号瓶颈占比超过 70%。',
-                en: 'Run stage-by-stage timing or error bucketing on 50 representative samples to verify >70% share.'
+                zh: '抽几十个典型样本，分段计时或者按误差分组，看最大的那个问题是不是占了七成以上。',
+                en: 'Take a few dozen typical samples, time each stage or group the errors, and check the biggest cause is over 70%.'
               },
               antiDogma: {
-                zh: '如果总流程本身只要几秒钟就能跑完，直接看全量分布，不必额外折腾缩微代理。',
-                en: 'If the full benchmark already finishes in seconds, inspect the full distribution directly without proxy subsampling.'
+                zh: '如果整个流程几秒钟就能跑完，直接看全量数据就行，不用专门做一个缩小版。',
+                en: 'If the whole thing runs in seconds, just look at all the data—no need for a miniature version.'
               }
             },
             {
               id: 'M-02',
               triggers: ['P0', 'P1', 'P2'],
-              title: {
-                zh: '别光看平均分，专门撬开最惨 5% 极端错例看死因',
-                en: 'Autopsy the Worst 5% Failure Cases Instead of Staring at Means'
-              },
+              title: { zh: '别只看平均分，去看最差的那 5%', en: 'Don’t just read the average—study the worst 5%' },
               coreAction: {
-                zh: '平均分往往把真毛病掩盖掉，专门把表现最惨的那 5% 极端坏样本拎出来逐条盯输入输出和中间状态，直接看清真正死因。',
-                en: 'Averages hide structural flaws—pull out the worst 5% tail failures and inspect intermediate states line by line to see how they actually break.'
+                zh: '平均分会把真正的毛病藏起来。把表现最差的 5% 样本拎出来，逐个看输入、输出和中间过程，找到真正的原因。',
+                en: 'Averages hide real problems. Pull out the worst 5% of cases and look at their inputs, outputs and intermediate steps one by one.'
               },
               sharpQuestion: {
-                zh: '最惨的那几个坏例子到底是死在数据脏、边界溢出，还是核心机制根本处理不了这类输入？',
-                en: 'Are the worst failures dying from corrupted labels, boundary overflow, or a core mechanism blind spot?'
+                zh: '最差的那几个例子，是数据脏了、碰到了边界情况，还是方法本身就处理不了？',
+                en: 'Are the worst cases bad data, edge cases, or something the method fundamentally can’t handle?'
               },
               quickProbe: {
-                zh: '按误差从大到小排序导出前 10 条最差样本，打印中间变量核对它们有没有共同死法。',
-                en: 'Export the top-10 highest-error dev examples and trace intermediate tensors/logs for a shared failure mode.'
+                zh: '按误差从大到小排序，导出最差的 10 个，看看它们有没有共同点。',
+                en: 'Sort by error, export the worst 10, and look for a common pattern.'
               },
               antiDogma: {
-                zh: '先确认最惨样本不是天然错标的废数据，别为了拟合几条错标脏数据把正常规律改坏了。',
-                en: 'Verify worst cases are not mislabeled noise first—never warp clean decision boundaries to fit broken labels.'
+                zh: '先确认最差的样本不是标错的数据，别为了迁就几条错数据把正常情况改坏了。',
+                en: 'Make sure they aren’t simply mislabeled first—don’t break the normal cases to fit a few bad labels.'
               }
             },
             {
               id: 'M-03',
               triggers: ['P1', 'P2'],
-              title: {
-                zh: '放大前先在 1% 和 5% 两级小台阶连测防收益缩水与耗时爆炸',
-                en: 'Test 1% and 5% Scaling Rungs Before Full-Budget Runs'
-              },
+              title: { zh: '放大之前，先在 1% 和 5% 的规模上试试', en: 'Before scaling up, try 1% and then 5%' },
               coreAction: {
-                zh: '微测试跑通后别一步跳到满额大实验，先过 1% 和 5% 两级小台阶连测，确认收益没随规模缩水、内存和耗时也没超线性爆炸。',
-                en: 'Before launching full runs, step through 1% and 5% scale rungs to confirm gains do not evaporate and memory/time do not blow up superlinearly.'
+                zh: '小测试有效之后，别一下子跳到完整实验。先在 1% 和 5% 两个规模上连着跑，确认效果没有缩水，时间和内存也没有暴涨。',
+                en: 'Once the small test works, don’t jump straight to the full run. Try 1% and 5% first to confirm the gain holds and time and memory don’t explode.'
               },
               sharpQuestion: {
-                zh: '规模从 1% 涨到 5% 时，净收益是稳住了还是掉了一半，额外耗时增长是不是还在可控范围内？',
-                en: 'From 1% to 5% scale, did the net gain hold steady or halve, and is overhead scaling linearly?'
+                zh: '规模从 1% 变成 5% 时，效果稳住了吗？多花的时间还在可以接受的范围吗？',
+                en: 'Going from 1% to 5%, did the gain hold? Is the extra time still acceptable?'
               },
               quickProbe: {
-                zh: '用同一套随机种子连续跑 1% 与 5% 两档规模，画出收益和耗时的斜率变化。',
-                en: 'Run 1% and 5% rungs under identical seeds and check gain-vs-latency slope.'
+                zh: '用同一组随机种子跑两个规模，比较效果和耗时的变化趋势。',
+                en: 'Run both sizes with the same seeds and compare how the gain and the runtime change.'
               },
               antiDogma: {
-                zh: '某些必须靠大批量统计才能涌现的规律在小样本上噪声极大，这时要看方差是否收敛再下结论。',
-                en: 'For emergent large-batch phenomena with high small-sample variance, verify variance convergence before pruning.'
+                zh: '有些规律只有在大规模时才会出现。小规模的结果噪声大，要等波动稳定下来再下结论。',
+                en: 'Some effects only show up at scale. Small runs are noisy—wait for the variation to settle before deciding.'
               }
             }
           ]
         },
         {
           id: '02-cross-domain-transfer',
-          num: '02',
-          shortLabel: { zh: '02 跨界借招', en: '02 Cross-Transfer' },
-          title: {
-            zh: '跨界借招：擦掉黑话按结构病因迁移成熟老招',
-            en: 'Cross-Domain Transfer: Strip Jargon & Migrate Structural Remedies'
-          },
+          shortLabel: { zh: '跨界借招', en: 'Borrow ideas' },
+          title: { zh: '去别的领域找现成的好办法', en: 'Borrow proven fixes from other fields' },
           tactics: [
             {
               id: 'M-04',
               triggers: ['P0', 'P1', 'STALLED'],
-              title: {
-                zh: '擦掉专业黑话写成「受限于 A -> 冒出毛病 B -> 用动作 C 解开」',
-                en: 'Rewrite as Jargon-Free "Constraint A -> Symptom B -> Action C"'
-              },
+              title: { zh: '去掉行话，写成“因为 A → 出现 B → 用 C 解决”', en: 'Drop the jargon: “because A → B happens → C fixes it”' },
               coreAction: {
-                zh: '把本领域的专有名词全擦掉，用大白话写成「受限于条件 A -> 冒出毛病 B -> 靠动作 C 解开」的三段式，再去别的领域找同款治病套路。',
-                en: 'Strip domain buzzwords into a plain 3-part signature ("Under constraint A -> symptom B emerges -> resolved by structural action C") to query isomorphic remedies across CS.'
+                zh: '把专业术语全部去掉，用大白话写出问题的结构，再拿着这个结构，去其他领域找同样的问题是怎么解决的。',
+                en: 'Strip out every field-specific term, write the problem’s structure in plain words, and then look for how other fields solved the same structure.'
               },
               sharpQuestion: {
-                zh: '擦掉所有行话之后，这个难题最底层的资源矛盾和动作结构到底长什么样？',
-                en: 'Once all domain jargon is erased, what is the raw resource conflict underneath?'
+                zh: '去掉所有术语之后，这个问题最根本的矛盾是什么？',
+                en: 'With every term removed, what is the core conflict?'
               },
               quickProbe: {
-                zh: '用不含任何本领域术语的一句话写出三段式结构签名，跑 retro query --transfer 搜跨界同构卡。',
-                en: 'Write a 1-line jargon-free signature and run retro query --transfer against Wisdom Hub.'
+                zh: '写一句不含任何本领域术语的话来描述问题，再用它去经验库里搜索其他领域的类似经验。',
+                en: 'Describe the problem in one sentence with no field terms, and search the knowledge base for similar lessons from other fields.'
               },
               antiDogma: {
-                zh: '跨界借招借的是底层化解矛盾的结构动作，千万别硬搬表面术语做生搬硬套的比喻。',
-                en: 'Transfer concrete structural mechanisms—never superficial terminological metaphors.'
+                zh: '借的是解决问题的思路，而不是生搬硬套别人的名词和比喻。',
+                en: 'Borrow the underlying move, not someone else’s vocabulary or metaphors.'
               }
             },
             {
               id: 'M-05',
               triggers: ['P0', 'P1', 'STALLED'],
-              title: {
-                zh: '把卡脖子症状抽成通用病因，去系统/编译器/算法老本行借成熟老招',
-                en: 'Borrow Battle-Tested Remedies from Classic Systems, PL, or Algorithms'
-              },
+              title: { zh: '把症状归纳成通用病因，去老行当里找现成解法', en: 'Turn the symptom into a general cause and look for old, proven fixes' },
               coreAction: {
-                zh: '同领域论文翻烂还卡住时，把症状抽象成通用病因（如冷热不均、长尾饿死、高频抖动），去系统、编译器或经典算法里找几十年前花极小代价治好同款毛病的现成老招。',
-                en: 'When domain papers stall, abstract the symptom (hot/cold skew, tail starvation, thrashing) and look up how classic OS, compilers, or algorithms solved it cheaply decades ago.'
+                zh: '本领域的论文都看遍了还是卡住，就把症状概括成通用的问题（比如冷热不均、长尾、抖动），去系统、编译器、经典算法里找几十年前就解决过的办法。',
+                en: 'If your own field’s papers don’t help, describe the symptom in general terms—uneven load, long tails, jitter—and look in systems, compilers or classic algorithms for fixes that are decades old.'
               },
               sharpQuestion: {
-                zh: '在完全不相邻的经典工程或算法学科里，前人是怎么花极小代价治好同款毛病的？',
-                en: 'How did classic systems or compiler engineers cure this exact structural pathology at near-zero overhead?'
+                zh: '在完全不相关的工程领域里，前人是怎么用很小的代价解决同样问题的？',
+                en: 'How did people in an unrelated engineering field solve the same problem cheaply?'
               },
               quickProbe: {
-                zh: '挑一个外学科成熟老办法，砍掉复杂外壳只留核心机制，在微测试上试跑 10 分钟看症状缓不缓解。',
-                en: 'Strip an external classic technique down to its bare mechanism and run a 10-minute micro-probe.'
+                zh: '挑一个外领域的经典办法，只保留核心部分，在小测试上试 10 分钟。',
+                en: 'Pick one classic technique from outside, keep only its core, and try it for 10 minutes on a small test.'
               },
               antiDogma: {
-                zh: '如果本领域已有极简直接解法且还没试透，先把本行基本功做扎实再谈跨界。',
-                en: 'Exhaust clean domain fundamentals first before importing cross-disciplinary machinery.'
+                zh: '如果本领域就有简单直接的办法还没试过，先把它试透。',
+                en: 'If there’s a simple fix in your own field you haven’t fully tried, try that first.'
               }
             },
             {
               id: 'M-06',
               triggers: ['P1', 'P2'],
-              title: {
-                zh: '搬过来前先查稀疏度、调度开销比与在线信息可见性 3 个水土不服点',
-                en: 'Audit Sparsity, Scheduling Overhead & Online Visibility Before Importing'
-              },
+              title: { zh: '借过来之前，先检查 3 个“水土不服”的地方', en: 'Before borrowing, check three ways it might not fit' },
               coreAction: {
-                zh: '外领域妙招搬进来前，逐一核对数据稀疏程度、调度额外开销占比、运行时能不能提前看到所需信息这 3 个水土不服高发点。',
-                en: 'Before transplanting an external trick, check three mismatch traps: data sparsity, control overhead ratio, and whether required statistics are actually visible online.'
+                zh: '把别处的好办法搬过来之前，逐一检查：数据够不够密集、办法本身的开销会不会太大、运行的时候能不能提前拿到它需要的信息。',
+                en: 'Before importing a technique, check: is the data dense enough, is the technique’s own overhead too high, and is the information it needs really available while running?'
               },
               sharpQuestion: {
-                zh: '原领域默认白拿的前提条件，搬到我现在的场景里会不会因为看不见未来信息或调度太重当场翻车？',
-                en: 'Does the source domain assume free global lookahead or coarse granularity that breaks in my online setting?'
+                zh: '原来场景里理所当然的条件，在我这里还成立吗？',
+                en: 'Do the conditions it took for granted still hold here?'
               },
               quickProbe: {
-                zh: '单测新机制自身的调度开销占总耗时的比例，以及只给真实在线可见信息时收益还剩多少。',
-                en: 'Measure control-plane overhead % alone and re-score with strictly online-visible inputs.'
+                zh: '单独测一下新办法自身的开销占总时间多少，以及只用运行时能拿到的信息时，还剩多少效果。',
+                en: 'Measure the new technique’s own overhead, and how much benefit remains when it only gets information available at runtime.'
               },
               antiDogma: {
-                zh: '离线批处理天然能看全局统计量，但切记别把离线全局统计偷偷漏进单样本在线评测里。',
-                en: 'Offline batch tasks may use global stats legitimately, but never leak batch-wide test stats into single-sample online eval.'
+                zh: '离线处理能看到全部数据，但千万别把这些全局信息偷偷带进在线评测里。',
+                en: 'Offline processing can see everything—never let that global view leak into an online evaluation.'
               }
             }
           ]
         },
         {
           id: '03-fierce-self-falsification',
-          num: '03',
-          shortLabel: { zh: '03 狠心证伪', en: '03 Self-Falsify' },
-          title: {
-            zh: '狠手自证伪：拉平庸解释同台打擂快速杀错路',
-            en: 'Fierce Self-Falsification: Pit Ideas Against Mundane Explanations'
-          },
+          shortLabel: { zh: '先找反例', en: 'Prove it wrong' },
+          title: { zh: '主动找反例，错路越早放弃越好', en: 'Look for ways you’re wrong—early' },
           tactics: [
             {
               id: 'M-07',
               triggers: ['P0', 'P1', 'P2'],
-              title: {
-                zh: '每次提新想法必须拉一个「最无聊的平庸解释」同台等预算打擂',
-                en: 'Always Pit Your Fancy Idea Against the Most Boring Equal-Budget Baseline'
-              },
+              title: { zh: '每个新想法，都要和“最无聊的解释”比一比', en: 'Pit every new idea against the most boring explanation' },
               coreAction: {
-                zh: '每次觉得新点子涨分了，立刻给自己找一个最无聊的平庸对手（比如只是隐式多用了算力、多平滑了一点噪声或调大了容量）同台等预算打擂。',
-                en: 'Whenever a new mechanism improves scores, immediately pit it against a boring mundane explanation (e.g., extra FLOPs, parameter capacity, or simple smoothing) at equal budget.'
+                zh: '觉得新想法有效时，马上找一个最朴素的对手（比如只是多用了点算力、多做了点平滑），在同样的预算下比一比。',
+                en: 'When a new idea seems to work, immediately find the most boring rival—maybe it just used more compute or a bit more smoothing—and compare them on the same budget.'
               },
               sharpQuestion: {
-                zh: '如果把我的花哨设计全删掉，只给基线补上同等的算力、参数量或简单平滑，它是不是也能涨这么多？',
-                en: 'If I delete my clever module and simply give the baseline equal compute or smoothing, does it match the gain?'
+                zh: '把我花哨的设计全删掉，只给对手同样的资源，它是不是也能提高这么多？',
+                en: 'If I deleted my clever design and just gave the baseline the same resources, would it improve as much?'
               },
               quickProbe: {
-                zh: '构造一个等耗时等容量的朴素对照变体同场跑一遍，看新点子能不能显著赢过平庸解释。',
-                en: 'Run an iso-compute, iso-memory naive control variant side-by-side.'
+                zh: '做一个耗时和容量都一样的朴素版本，看新想法能不能明显赢过它。',
+                en: 'Build a plain version with equal time and capacity, and see whether the idea clearly beats it.'
               },
               antiDogma: {
-                zh: '打擂时双方预算和调优力度必须拉平，别拿精调十遍的新方法去欺负没调过的默认基线。',
-                en: 'Match tuning effort fairly on both sides—never compare a 10x-tuned method against default untuned flags.'
+                zh: '比较时，双方的预算和调参力度要一样，别拿调了十遍的新方法去比用默认参数的对手。',
+                en: 'Give both sides the same budget and tuning effort—don’t compare a heavily tuned method to a default baseline.'
               }
             },
             {
               id: 'M-08',
               triggers: ['P1', 'P2'],
-              title: {
-                zh: '优先跑一锤定音的找茬小实验，错路越早亲手杀死越省钱',
-                en: 'Run Disconfirming Killer Micro-Experiments First to Prune Early'
-              },
+              title: { zh: '先做那个能一锤定音的“找茬实验”', en: 'Run the experiment that could prove you wrong first' },
               coreAction: {
-                zh: '别一上来就跑顺风顺水的验证实验，专门设计一个新理论预测会赢、平庸解释预测会输的刁钻场景先跑，错路越早亲手杀死越省钱。',
-                en: 'Do not start with flattering happy-path runs; design a sharp 10-minute test where your hypothesis and the null explanation predict opposite outcomes—kill dead ends fast.'
+                zh: '不要先跑顺风顺水的验证实验。先设计一个“想法对就会赢、想法错就会输”的刁钻场景，错的路越早放弃越省钱。',
+                en: 'Don’t start with the friendly experiment. Design a tricky case the idea only wins if it’s right—the sooner a wrong path ends, the cheaper.'
               },
               sharpQuestion: {
-                zh: '有没有哪个 10 分钟小实验一旦跑输，就能当场宣判我这个核心假设彻底不成立？',
-                en: 'What single 10-minute experiment, if it fails, immediately falsifies my core hypothesis?'
+                zh: '有没有一个 10 分钟的小实验，一旦失败，就能说明我的核心假设不成立？',
+                en: 'Is there a 10-minute experiment that, if it fails, shows my core assumption is wrong?'
               },
               quickProbe: {
-                zh: '写出预期相反的判别条件并立刻跑最小找茬实验，不达预期当场剪枝换路绝不恋战。',
-                en: 'Pre-commit to the disconfirming threshold, run the probe, and prune immediately if falsified.'
+                zh: '写下和预期相反的判断条件，立刻跑最小的找茬实验；不达预期就换路。',
+                en: 'Write down the opposite prediction, run the smallest test right away, and switch paths if it fails.'
               },
               antiDogma: {
-                zh: '杀错路前先确认代码没写反符号或读错维度，分清假设真错了还是低级笔误。',
-                en: 'Rule out sign flips or tensor shape bugs before declaring a conceptual hypothesis dead.'
+                zh: '放弃之前，先确认不是代码里写反了符号或者读错了维度。',
+                en: 'Before giving up, make sure it isn’t a flipped sign or a misread dimension in the code.'
               }
             },
             {
               id: 'M-09',
               triggers: ['P1', 'P2', 'STALLED'],
-              title: {
-                zh: '玩具数据或公平基线没调通一律算工程失误，绝不准硬吹科学负结果',
-                en: 'Broken Toy Sanity Checks Are Engineering Bugs—Never "Negative Results"'
-              },
+              title: { zh: '连简单例子都跑不通，那是 bug，不能说成“负结果”', en: 'If it fails on a toy example, it’s a bug—not a negative result' },
               coreAction: {
-                zh: '连极简玩具数据都过拟合不了、或者公平基线都没对齐官方分数时，一律定性为工程实现失误打回重查，绝对不准包装成「科学负结果」交差。',
-                en: 'If code cannot overfit a 10-sample toy set or match official baseline scores, classify it strictly as an implementation bug—never package sloppy code as a scientific negative result.'
+                zh: '如果方法在极简的玩具数据上都学不会，或者对比的基线连官方分数都复现不出来，就当作实现错误回去查，不能包装成“这个方向不行”。',
+                en: 'If the method can’t even fit a toy dataset, or the baseline doesn’t match its published score, treat it as an implementation bug—don’t present it as “this direction doesn’t work.”'
               },
               sharpQuestion: {
-                zh: '我的代码在已知必胜的玩具小样本上拿满分了吗？梯度、数值范围和随机种子真的全对齐了吗？',
-                en: 'Did my implementation ace a guaranteed-win 10-sample sanity check and match official baseline numbers?'
+                zh: '我的代码在一定能过的小例子上拿满分了吗？参数、数值范围、随机种子都对齐了吗？',
+                en: 'Does my code ace the toy example it should trivially pass? Are the parameters, value ranges and seeds all lined up?'
               },
               quickProbe: {
-                zh: '用 10 条固定样本做必胜冒烟检查，核对损失下降曲线和基线复现分数是否在正常区间。',
-                en: 'Run a 10-item deterministic sanity test and verify baseline parity before auditing hypotheses.'
+                zh: '用 10 条固定样本做一次“必过测试”，看损失有没有正常下降，基线分数是否正常。',
+                en: 'Run a must-pass test on 10 fixed samples: does the loss go down, and does the baseline score look normal?'
               },
               antiDogma: {
-                zh: '只有当玩具冒烟全绿、等预算基线完全健康且独立复核无误后仍然不涨，才配叫扎实的科学负结果。',
-                en: 'Once sanity checks and fair baselines are rock-solid, a verified negative result becomes a first-class deliverable.'
+                zh: '只有简单测试全通过、基线正常、复核也没问题，结果还是没有提升，才算真正的负结果。',
+                en: 'It’s a real negative result only when toy tests pass, the baseline is healthy, review finds nothing—and there’s still no gain.'
               }
             }
           ]
         },
         {
           id: '04-break-deadlocks',
-          num: '04',
-          shortLabel: { zh: '04 死局换维', en: '04 Break Stalls' },
-          title: {
-            zh: '破局死锁：掀翻隐含死规矩与化毛刺为分流开关',
-            en: 'Break Deadlocks: Invert Hidden Assumptions & Turn Spikes into Routers'
-          },
+          shortLabel: { zh: '卡住换角度', en: 'Get unstuck' },
+          title: { zh: '卡住了，就换个角度', en: 'When stuck, change the angle' },
           tactics: [
             {
               id: 'M-10',
               triggers: ['STALLED', 'P2'],
-              title: {
-                zh: '同一处连卡两轮，就揪出旧论文默认遵守的隐含死规矩反过来试',
-                en: 'Stalled Twice? List Unquestioned Legacy Conventions and Invert One'
-              },
+              title: { zh: '同一个地方卡了两轮，就质疑一条“默认规矩”', en: 'Stuck twice in the same spot? Question an unwritten rule' },
               coreAction: {
-                zh: '在同一个部位连续修补两轮都涨不动时，停下微调，把大家习以为常却没人追问过的默认死规矩列出来，挑最可疑的一条直接反过来试。',
-                en: 'When two consecutive rounds stall on the same component, stop micro-tuning—list implicit assumptions every prior paper took for granted and invert the most suspect one.'
+                zh: '连续两轮修补都没有进展时，停下来，把大家默认遵守、从没人质疑过的规矩列出来，挑最可疑的一条反过来试试。',
+                en: 'After two rounds of patching with no progress, stop. List the rules everyone follows without question, and try reversing the most suspicious one.'
               },
               sharpQuestion: {
-                zh: '所有旧方法都默认不敢动的那条规矩，放在今天的数据和硬件条件下真的还是铁律吗？',
-                en: 'Is that legacy design convention still optimal on modern hardware/workloads, or just historical inertia?'
+                zh: '以前的方法都不敢动的那条规矩，在今天的数据和硬件下还一定成立吗？',
+                en: 'Does the rule every past method respected still hold with today’s data and hardware?'
               },
               quickProbe: {
-                zh: '把默认死规矩取反（如全局共享改按需分桶、同步锁改无锁批聚合）跑一次小规模对照。',
-                en: 'Flip one legacy default (global -> sharded, synchronous -> batched lock-free) in a quick A/B probe.'
+                zh: '把一条默认做法反过来（比如“共享”改成“分组”，“加锁”改成“批量”），做一次小规模对比。',
+                en: 'Flip one default—shared becomes partitioned, locking becomes batching—and run a small comparison.'
               },
               antiDogma: {
-                zh: '只掀翻经验性旧习惯，千万别去违背防测试集泄漏和数学守恒这些科学底线。',
-                en: 'Invert empirical design habits—never violate test isolation or conservation invariants.'
+                zh: '有些规矩是物理或数学上的硬限制，反过来之前先确认它不是。',
+                en: 'Some rules are hard physical or mathematical limits—check that it isn’t one first.'
               }
             },
             {
               id: 'M-11',
               triggers: ['STALLED', 'P2'],
-              title: {
-                zh: '正面硬啃不动就换受力点：洗输入分布、改学残差或离线预计算',
-                en: 'Shift Leverage Point: Clean Inputs, Predict Residuals, or Precompute Invariants'
-              },
+              title: { zh: '正面攻不动，就换一个发力点', en: 'If the head-on approach stalls, push somewhere else' },
               coreAction: {
-                zh: '正面死磕主模块怎么改都不动时，立刻换一个受力点：去洗干净输入分布、改成只预测跟粗略估计之间的差值残差，或者把重复算的不变量挪到离线预计算。',
-                en: 'If modifying the core model plateaus, shift leverage: clean input distributions, predict only residuals over a fast coarse estimator, or hoist invariants offline.'
+                zh: '主模块怎么改都没用的时候，换个发力点：把输入数据清理干净、只预测“和粗略估计之间的差值”，或者把重复的计算挪到离线去做。',
+                en: 'If changing the main module doesn’t help, push elsewhere: clean up the inputs, predict only the difference from a rough estimate, or move repeated work offline.'
               },
               sharpQuestion: {
-                zh: '能不能先把八成容易的确定性部分剥离掉，只让核心模块专心啃最关键的 20% 差值？',
-                en: 'Can we strip away 80% deterministic structure first so the core mechanism handles only the hard 20% residual?'
+                zh: '能不能先把 80% 简单、确定的部分剥离出去，只让核心模块处理最难的那 20%？',
+                en: 'Can the easy, predictable 80% be handled first, leaving the core to focus on the hard 20%?'
               },
               quickProbe: {
-                zh: '固定主模块不动，只把输入换成去噪分桶或把目标换成残差形式，跑一轮对比看上限松不松动。',
-                en: 'Freeze the main module and test residual formulation or input bucketing for ceiling headroom.'
+                zh: '主模块保持不变，只换输入或者预测目标，跑一轮看看上限有没有松动。',
+                en: 'Keep the main module as it is, change only the input or the target, and see if the ceiling moves.'
               },
               antiDogma: {
-                zh: '换到数据或预计算路线时，离线预处理耗时和存储体积也必须如实计入总成本账单。',
-                en: 'Always account honestly for offline preprocessing time and storage footprint in total overhead.'
+                zh: '离线预处理花的时间和存储空间，也要算进总成本里。',
+                en: 'Count the time and storage of offline preprocessing in the total cost.'
               }
             },
             {
               id: 'M-12',
-              triggers: ['STALLED', 'P2'],
-              title: {
-                zh: '怎么压都压不掉的异常毛刺，直接拿来做快慢双车道免费分流开关',
-                en: 'Turn Unsuppressible Spikes into a Free Fast/Slow Dual-Lane Router'
-              },
+              triggers: ['P1', 'P2', 'STALLED'],
+              title: { zh: '压不下去的异常尖峰，干脆拿来当分流开关', en: 'Can’t smooth out the spikes? Use them as a switch' },
               coreAction: {
-                zh: '遇到某种怎么平滑都压不下去的剧烈波动、高熵尖峰或热点毛刺时，别再硬压它，直接拿它当免费报警器：平稳样本走极速轻车道，毛刺样本走专门车道。',
-                en: 'When an entropy spike or hot-key burst refuses to be smoothed away, stop fighting it—use the spike itself as a cheap router separating fast-path traffic from heavy-path handling.'
+                zh: '某种波动怎么都压不下去时，别再硬压了，把它当成免费的信号：平稳的走快速通道，异常的走专门处理的慢通道。',
+                en: 'If a spike won’t go away, stop fighting it and use it as a free signal: steady traffic takes the fast lane, spiky traffic a dedicated slow lane.'
               },
               sharpQuestion: {
-                zh: '这个让我头疼的异常毛刺，是不是恰好精准标出了哪些流量简单、哪些流量难啃？',
-                en: 'Is this annoying spike actually a free real-time signal distinguishing easy vs. pathological cases?'
+                zh: '这个让我头疼的尖峰，是不是正好标出了哪些情况简单、哪些情况难？',
+                en: 'Is the spike that bothers me actually marking which cases are easy and which are hard?'
               },
               quickProbe: {
-                zh: '统计毛刺高低两组样本各自的损耗差距，验证拿它做极轻分流能不能大幅削平长尾延迟或错误。',
-                en: 'Measure error/latency separation across spike threshold buckets and test lightweight dual-lane routing.'
+                zh: '把有尖峰和没尖峰的样本分开统计，看用它来分流，能不能明显削平最差情况。',
+                en: 'Split samples by spike vs. no spike and check whether routing on it clearly flattens the worst case.'
               },
               antiDogma: {
-                zh: '分流开关本身的计算必须极轻极快（如位运算草图），别为了算开关花掉比主路还贵的开销。',
-                en: 'Keep the router ultra-cheap (e.g., 64KB sketch)—never put a heavy predictor on the critical routing path.'
+                zh: '判断走哪条通道的计算本身必须很轻，别让这个开关比主路还贵。',
+                en: 'The switch itself must be cheap—never more expensive than the main path.'
               }
             }
           ]
         },
         {
           id: '05-simplify-and-find-limits',
-          num: '05',
-          shortLabel: { zh: '05 跑赢做减法', en: '05 Occam & Limits' },
-          title: {
-            zh: '极简瘦身与探底：赢后强制拆零件，并诚实标出失效临界线',
-            en: 'Occam Slimming & Limit Mapping: Strip Parts Post-Win & Map Failure Boundaries'
-          },
+          shortLabel: { zh: '赢了做减法', en: 'Simplify' },
+          title: { zh: '赢了之后做减法，并诚实写出边界', en: 'After a win, simplify—and be honest about the limits' },
           tactics: [
             {
               id: 'M-13',
-              triggers: ['POST_WIN', 'P2', 'P3'],
-              title: {
-                zh: '跑赢公平基线后严禁继续叠补丁，必须逐个拆零件只留最小核心一招',
-                en: 'Once Ahead of Fair SOTA, Stop Stacking Patches—Strip Down to Minimal Core'
-              },
+              triggers: ['P2', 'P3'],
+              title: { zh: '赢了之后不再加补丁，而是逐个删零件', en: 'After a win, remove parts instead of adding more' },
               coreAction: {
-                zh: '一旦跑赢最强开源基线，严禁为了刷分继续往上堆新补丁，下一步必须反过来逐个拆掉辅助零件做减法，拆到少任何一个都会大掉分的最小核心为止。',
-                en: 'The moment a branch beats fair open-SOTA, ban adding new bells and whistles—peel off auxiliary knobs one by one until removing anything else causes a major drop.'
+                zh: '一旦超过最强的对手，就不要再往上堆补丁刷分了。反过来，逐个拆掉辅助的部分，直到少了任何一个都会明显变差为止。',
+                en: 'Once you beat the strongest rival, stop stacking patches. Remove helper parts one at a time until taking out anything else clearly hurts.'
               },
               sharpQuestion: {
-                zh: '现在这套赢了的方案里，删掉哪几个顺手加的零件其实效果根本不会掉超过千分之一？',
-                en: 'Which auxiliary knobs in our winning branch contribute <0.1% and can be deleted outright?'
+                zh: '这套赢了的方案里，哪些顺手加上的东西，删掉其实也没影响？',
+                en: 'Which of the bits added along the way could go without any real loss?'
               },
               quickProbe: {
-                zh: '在开发集上逐个关掉非核心开关跑剥离对比，凡是不贡献显著净收益的分支和超参当场砍干净。',
-                en: 'Run leave-one-out knockouts on dev splits and delete every non-essential hyperparameter.'
+                zh: '在开发集上逐个关掉非核心的部分做对比，没有明显贡献的一律删掉。',
+                en: 'On the development set, switch off non-core parts one by one; delete any that don’t clearly help.'
               },
               antiDogma: {
-                zh: '瘦身必须在开发集上做决定，绝对不准看着最终测试集分数来挑留哪个零件。',
-                en: 'Make all slimming decisions on dev/validation splits—never peek at locked test scores to pick ablations.'
+                zh: '删什么，必须在开发集上决定，绝不能看着最终测试集的分数来挑。',
+                en: 'Decide on the development set—never by looking at final test-set scores.'
               }
             },
             {
               id: 'M-14',
-              triggers: ['POST_WIN', 'P2', 'P3'],
-              title: {
-                zh: '主动加噪声、拉偏分布、砍半预算把它逼到失效，诚实画出反转临界线',
-                en: 'Push Your Winner Until It Breaks and Publish the Exact Reversal Boundary'
-              },
+              triggers: ['P2', 'P3'],
+              title: { zh: '主动把方案逼到失效，诚实写出它的边界', en: 'Push the method until it breaks—and say where' },
               coreAction: {
-                zh: '别只报喜不报忧，主动给最优方案灌噪声、拉偏分布、砍半资源预算，一直把它逼到失效，在报告里诚实画出它在哪条临界线内管用、越过哪条线会反转。',
-                en: 'Actively stress-test your champion with distribution skew, noise, and halved budgets until its advantage vanishes—and report that exact crossover threshold.'
+                zh: '别只报喜不报忧。主动加噪声、换数据分布、砍资源，把最好的方案逼到失效，然后在报告里写清楚：在什么条件下有效，超过哪条线就会失效。',
+                en: 'Don’t only report good news. Add noise, shift the data, cut resources until the best method fails—then state clearly where it works and where it stops working.'
               },
               sharpQuestion: {
-                zh: '外人把我的方法用到什么极端条件下会失灵甚至不如老基线？这条临界线具体在哪个数值？',
-                en: 'At what exact parameter or workload threshold does our method lose its edge over the classic baseline?'
+                zh: '别人在什么极端条件下用我的方法会失灵，甚至不如旧方法？临界点在哪里？',
+                en: 'Under what extreme conditions would my method fail, or lose to the old one? Where’s the tipping point?'
               },
               quickProbe: {
-                zh: '设轻度、中度、极端三档退化压力连跑一轮，精确记下优势归零或排名反转的拐点指标。',
-                en: 'Sweep mild/medium/extreme stress levels to record the precise crossover point for Conclusion Element #2.'
+                zh: '设轻、中、重三档压力各跑一轮，记下优势消失或者排名反转的那个点。',
+                en: 'Run light, medium and heavy stress, and note the point where the advantage disappears or flips.'
               },
               antiDogma: {
-                zh: '标出诚实的失效边界不是自曝短处，而是顶级科研最受审稿人信任的硬核护城河。',
-                en: 'Honest failure boundaries do not weaken papers—they earn immediate reviewer trust.'
+                zh: '写清楚失效边界不是自曝其短，反而是审稿人最信任的部分。',
+                en: 'Stating the limits isn’t a weakness—it’s the part reviewers trust most.'
               }
             },
             {
               id: 'M-15',
-              triggers: ['P1', 'P2', 'POST_WIN'],
-              title: {
-                zh: '能用几行透明确定性算式算清的子问题，绝不往里塞黑盒重模块',
-                en: 'Never Insert a Heavy Black-Box Where 3 Lines of Deterministic Math Suffice'
-              },
+              triggers: ['P1', 'P2'],
+              title: { zh: '几行公式能算清的，就别塞一个黑盒模型', en: 'If a few lines of math can do it, skip the black box' },
               coreAction: {
-                zh: '只要一个子问题能用几行透明的统计量、位运算阈值或确定性闭式算式直接算清，就绝不往里塞难调又耗资源的黑盒重模块。',
-                en: 'Whenever a sub-decision can be solved by closed-form statistics or bitwise thresholds, refuse to insert a fragile, latency-heavy black-box subnetwork.'
+                zh: '只要一个子问题能用简单的统计量、阈值或者公式直接算出来，就不要塞进一个难调、又耗资源的复杂模型。',
+                en: 'If a sub-problem can be solved with a simple statistic, threshold or formula, don’t plug in a complex model that’s hard to tune and costly to run.'
               },
               sharpQuestion: {
-                zh: '把这块复杂黑盒替换成三行可解释的确定性算式，精度会差多少，速度能快多少倍？',
-                en: 'If I replace this learned submodule with a 3-line deterministic formula, how much latency do we save?'
+                zh: '把这个复杂模块换成三行能解释清楚的公式，精度差多少，速度能快多少？',
+                en: 'If this complex module were three lines of explainable math, how much accuracy would be lost—and how much speed gained?'
               },
               quickProbe: {
-                zh: '写一个零训练参数的确定性算式替代该子模块，同场对比精度与尾延迟。',
-                en: 'Benchmark a zero-parameter deterministic rule head-to-head on accuracy and P99 latency.'
+                zh: '写一个不需要训练的简单公式替代它，同场比较精度和最差情况下的表现。',
+                en: 'Replace it with a simple, training-free formula and compare accuracy and worst-case behavior side by side.'
               },
               antiDogma: {
-                zh: '当问题确实存在高度非线性耦合且确定性算式已被实测证伪封顶时，再果断上自适应学习模块。',
-                en: 'Escalate to learned adaptive modules only after deterministic rules are empirically proven ceiling-locked.'
+                zh: '问题确实很复杂、简单公式已经被证明不够用时，再上学习型的模块。',
+                en: 'Reach for a learned module when the problem really is complex and simple formulas have been shown to fall short.'
               }
             }
           ]
         },
         {
           id: '06-research-taste-and-alignment',
-          num: '06',
-          shortLabel: { zh: '06 品味与对齐', en: '06 Taste & Align' },
-          title: {
-            zh: '科研品味与对齐：内部互怼筛掉伪创新，贴合研究者拍板审美',
-            en: 'Research Taste & Alignment: Pre-Run Red-Teaming & User Taste Priority'
-          },
+          shortLabel: { zh: '品味与取舍', en: 'Taste' },
+          title: { zh: '筛掉伪创新，尊重研究者的取舍', en: 'Filter out fake novelty; respect the researcher’s taste' },
           tactics: [
             {
               id: 'M-16',
-              triggers: ['P0', 'P1', 'P2'],
-              title: {
-                zh: '烧大算力前先分饰「理论挑刺官 × 算力精算师 × 作弊侦探」内部互怼',
-                en: 'Role-Play Theory Critic × Compute Accountant × Leak Detective Before Heavy Runs'
-              },
+              triggers: ['P0', 'P1'],
+              title: { zh: '花大钱之前，先扮演三个挑刺的角色', en: 'Before spending big, play three critics' },
               coreAction: {
-                zh: '正式烧大算力开跑前，先轮流扮演三个狠角色互怼一遍：理论挑刺官查原理空洞、算力精算师查隐性涨开销、作弊侦探查未来信息偷看。',
-                en: 'Before committing GPU hours, challenge every proposal from three angles: conceptual vacuity, hidden memory/FLOP inflation, and subtle future-information leakage.'
+                zh: '正式开跑之前，先轮流扮演三个角色挑毛病：一个挑理论漏洞，一个算隐藏成本，一个专门抓作弊。',
+                en: 'Before the expensive run, take turns as three critics: one hunting for theory gaps, one for hidden costs, one for cheating.'
               },
               sharpQuestion: {
-                zh: '如果我是最苛刻的顶会审稿人，一眼就能戳穿这个方案哪处不公平对比或哪处隐性泄漏？',
-                en: 'What unfair comparison or hidden overhead would a tough venue reviewer spot in 30 seconds?'
+                zh: '如果我是最挑剔的审稿人，一眼能看出哪里对比不公平、哪里偷看了信息？',
+                en: 'If I were the harshest reviewer, where would I spot an unfair comparison or leaked information?'
               },
               quickProbe: {
-                zh: '逐项核对单样本在线防泄漏金丝雀、等资源账单和与最相近开源代码的机制差异表。',
-                en: 'Verify online single-sample canary, iso-budget accounting, and 3-line diff against closest open-SOTA.'
+                zh: '逐项检查：有没有信息泄漏、双方资源是否一样、和最相近的开源方法到底差在哪里。',
+                en: 'Check each item: any information leaks, equal resources on both sides, and how it truly differs from the closest open-source method.'
               },
               antiDogma: {
-                zh: '内部互怼是为了提前堵死硬伤筛掉伪创新，一旦三关全过就果断跑实测，别陷入纯空谈。',
-                en: 'Pre-run critique filters fatal flaws quickly—once cleared, execute empirical runs rather than debating endlessly.'
+                zh: '挑刺是为了提前堵漏洞。三关都过了就去跑实验，别陷入空谈。',
+                en: 'Critique is for plugging holes early. Once all three pass, go run it—don’t get stuck talking.'
               }
             },
             {
               id: 'M-17',
-              triggers: ['P0', 'P1', 'STALLED'],
-              title: {
-                zh: '发现点子只是把老常识换个新包装，立刻止损枪毙绝不凑数',
-                en: 'Kill Rebranded Folklore Immediately—Zero Tolerance for Buzzword Repackaging'
-              },
+              triggers: ['P0', 'P2'],
+              title: { zh: '发现只是老办法换了个名字，立刻放弃', en: 'If it’s an old idea with a new name, drop it' },
               coreAction: {
-                zh: '查重或剥离黑话后，只要发现手头的点子跟已有开源方法底层算的是同一个量、改的是同一个位置，只是换了个时髦新名字，立刻止损枪毙绝不凑数。',
-                en: 'If stripping buzzwords reveals a candidate computes the exact same quantity at the same site as existing open-source work under a flashier name, kill it immediately.'
+                zh: '查重之后，如果发现自己的想法和已有方法算的是同一个东西、改的是同一个位置，只是名字不一样，就果断放弃，不凑数。',
+                en: 'If, after checking, your idea computes the same thing in the same place as an existing method under a different name, drop it—don’t pad the paper.'
               },
               sharpQuestion: {
-                zh: '把名字和公式符号全统一成大白话后，我的做法跟前人现成代码到底有没有实质机制差别？',
-                en: 'After normalizing notation into plain language, does our operator actually differ from prior code?'
+                zh: '把名字和符号都换成大白话，我的做法和前人的代码有没有实质区别？',
+                en: 'In plain words, with names and symbols removed, is my approach really different from existing code?'
               },
               quickProbe: {
-                zh: '对照最相近开源代码的输入统计量、核心算子与作用位点做三行逐项比对。',
-                en: 'Write a 3-row input / operator / locus comparison against the nearest open-source repository.'
+                zh: '和最相近的开源代码对照：用到的输入、核心计算、作用的位置，逐项比一比。',
+                en: 'Compare with the closest open-source code: inputs, core computation and where it applies, item by item.'
               },
               antiDogma: {
-                zh: '如果只是借用经典基础积木去化解一个全新结构瓶颈且实测跃升显著，坦诚归功原作者即可。',
-                en: 'Reusing a classic primitive to solve a genuinely new bottleneck is great science—just credit the primitive plainly.'
+                zh: '如果是借用经典方法解决了一个全新的瓶颈、而且提升明显，如实注明出处就好。',
+                en: 'If a classic method solves a genuinely new bottleneck with a clear gain, just credit the source.'
               }
             },
             {
               id: 'M-18',
-              triggers: ['P0', 'P1', 'P2', 'P3'],
-              title: {
-                zh: '把研究者历次拍板体现的科研审美偏好作为方案排序最高权重',
-                en: 'Rank Candidate Routes by the Researcher’s Demonstrated Decision Taste'
-              },
+              triggers: ['P0', 'P2', 'P3'],
+              title: { zh: '排序方案时，把研究者的偏好放在第一位', en: 'When ranking options, put the researcher’s preferences first' },
               coreAction: {
-                zh: '认真复盘研究者在开题和历次 A/B/C 决策卡里的拍板选择与批注：偏爱极简快跑、硬核理论保证还是工程落地吞吐，方案排序时一律按研究者品味优先。',
-                en: 'Learn from the user’s past kickoff notes and A/B/C choices—whether they prize minimal elegance, formal guarantees, or systems throughput—and rank next branches accordingly.'
+                zh: '回顾研究者在开题和每次选择时表现出来的偏好：喜欢简单快速、理论保证，还是工程落地？排序方案时优先照顾这些偏好。',
+                en: 'Look back at the researcher’s choices at kickoff and at every decision: simple and fast, strong theory, or real-world throughput? Rank options with that in mind.'
               },
               sharpQuestion: {
-                zh: '当前排第一的候选方案，真的符合研究者之前拍板表达过的取舍品味吗？',
-                en: 'Does our top-ranked next branch honor the trade-off preferences the researcher chose in earlier gates?'
+                zh: '现在排第一的方案，真的符合研究者以前表达过的取舍吗？',
+                en: 'Does the top option really match the trade-offs the researcher has shown before?'
               },
               quickProbe: {
-                zh: '翻看 decisions.jsonl 历史批注，核对新方案的利弊取舍是否跟研究者过往偏好一致。',
-                en: 'Check decisions.jsonl history before ranking candidate branches or drafting decision recommendations.'
+                zh: '翻看历史决策记录，核对新方案的取舍和过去的偏好是否一致。',
+                en: 'Check the decision history to see whether the new option’s trade-offs match past choices.'
               },
               antiDogma: {
-                zh: '顺应审美偏好不等于迎合错误假设；若实测数据表明某方向走不通，必须拿干净证据诚实汇报。',
-                en: 'Aligning with taste never means hiding inconvenient data—always report falsified assumptions honestly.'
+                zh: '照顾偏好不等于迎合错误的假设。数据说走不通，就要如实汇报。',
+                en: 'Respecting taste doesn’t mean going along with a wrong assumption. If the data says no, say so.'
               }
             }
           ]
@@ -2225,323 +1978,328 @@
         pyramid: [
           {
             tier: 'L1',
-            path: 'MANIFEST.md (<=60L) + index.json',
-            zh: '<1ms 内存结构签名与倒排索引（支持离线零依赖毫秒级跨界检索）',
-            en: '<1ms in-memory structural signature & inverted index (zero external DB dependencies)'
+            path: 'MANIFEST.md + index.json',
+            title: { zh: '总目录', en: 'Index' },
+            zh: '几毫秒内就能找到和当前问题相关的经验，不需要联网。',
+            en: 'Finds relevant lessons in milliseconds, offline.'
           },
           {
             tier: 'L2',
-            path: '02-knowledge-base/<cs-domain>/_domain-map.md (<=30L)',
-            zh: 'CS 六大方向问题版图与高频课题族快速导航',
-            en: 'Domain map across 6 CS areas indexing active topic families'
+            path: '02-knowledge-base/<field>/_domain-map.md',
+            title: { zh: '方向地图', en: 'Field map' },
+            zh: '每个研究方向有哪些常见问题、常见课题。',
+            en: 'The common problems and topics in each field.'
           },
           {
             tier: 'L3',
-            path: '<cs-domain>/<topic-family>/_overview.md (<=20L)',
-            zh: '同族课题已验证主干、开源基线水位与高频陷阱速览',
-            en: 'Topic-family overview summarizing verified baselines and recurring traps'
+            path: '<field>/<topic>/_overview.md',
+            title: { zh: '课题概览', en: 'Topic overview' },
+            zh: '同类课题里哪些做法被验证过、对手水平如何、常见的坑在哪里。',
+            en: 'What has worked on similar topics, how strong the baselines are, and where people trip up.'
           },
           {
             tier: 'L4',
-            path: 'KB-xxxx Zettelkasten Cards (7~10L)',
-            zh: '强制绑定成立前提 validWhen、失效边界 invalidWhen、双向卡片回链与跨界三段式签名',
-            en: 'Atomic 7–10L cards locked with validWhen/invalidWhen preconditions & reciprocal back-links'
+            path: 'KB-xxxx cards',
+            title: { zh: '经验卡片', en: 'Lesson cards' },
+            zh: '每张卡片都写明：在什么条件下成立，什么时候会失效。',
+            en: 'Each card states when the lesson holds and when it stops holding.'
           }
         ],
         deadEndBadges: [
           {
             code: 'THEORETICAL_DEAD_END',
-            badge: { zh: '[原理死路]', en: '[Theoretical Dead-End]' },
+            badge: { zh: '原理上走不通', en: 'Impossible in principle' },
             desc: {
-              zh: '违背信息论下界或守恒律的死胡同，警示后续项目严禁换包装重踩。',
-              en: 'Violates information-theoretic bounds or conservation laws—blocks future re-attempts.'
+              zh: '违背了理论上限或基本规律。以后的项目不要换个说法再试一次。',
+              en: 'Breaks a theoretical limit. Future projects shouldn’t retry it under a new name.'
             }
           },
           {
             code: 'DATA_OR_EVAL_TRAP',
-            badge: { zh: '[数据/评测陷阱]', en: '[Data / Eval Trap]' },
+            badge: { zh: '数据或评测的陷阱', en: 'Data or evaluation trap' },
             desc: {
-              zh: '时间穿越泄漏、近重复样本或指标分母失真导致的虚假涨分陷阱。',
-              en: 'Temporal leakage, near-duplicate splits, or denominator distortion causing illusory gains.'
+              zh: '比如信息“穿越”、重复样本、指标算错，造成了虚假的提升。',
+              en: 'Leaks, duplicate samples or miscomputed metrics that create fake gains.'
             }
           },
           {
             code: 'ENV_OR_CONFIG_PITFALL',
-            badge: { zh: '[环境/配置暗坑]', en: '[Env / Config Pitfall]' },
+            badge: { zh: '环境或配置的坑', en: 'Setup or config pitfall' },
             desc: {
-              zh: '编译优化开关不对称、驱动版本或批大小未缩放引起的工程假故障。',
-              en: 'Asymmetric compiler flags, driver mismatches, or unscaled batch sizes masquerading as method failure.'
+              zh: '比如编译选项不一致、驱动版本不对，造成的“假问题”。',
+              en: 'Fake problems caused by mismatched compiler flags, driver versions and the like.'
             }
           }
         ],
         freshnessAndUpgrade: [
           {
-            badge: '> 180d [⏳ 陈旧待复验]',
-            title: {
-              zh: '双时间戳（createdAt / updatedAt）180 天防过时机制',
-              en: 'Dual-Timestamp 180-Day Staleness & Renewal Lock'
-            },
+            icon: 'clock',
+            tint: 'orange',
+            badge: { zh: '180 天', en: '180 days' },
+            title: { zh: '旧经验会提醒重新验证', en: 'Old lessons get re-checked' },
             desc: {
-              zh: '距上次实测超过 180 天的旧经验卡自动挂上 [⏳ 陈旧待复验] 横幅，强制 Agent 先查近半年新文献或跑 5 分钟微实验核实，仍成立才允许 retro vote --vote renew 续期。',
-              en: 'Cards older than 180 days automatically carry a [⏳ Stale — Verify First] banner, requiring a fresh literature check or 5m probe before renewal.'
+              zh: '超过 180 天没被验证过的经验会被标上“待复查”。AI 用之前要先查查新文献，或者做一个 5 分钟的小实验，确认还成立才继续用。',
+              en: 'Lessons not confirmed for 180 days are marked “needs re-check.” Before using one, the AI checks recent papers or runs a 5-minute test to make sure it still holds.'
             }
           },
           {
-            badge: '<= 1.2s SHA Check',
-            title: {
-              zh: '启用前极速查更 × 一键无损自升级与免重打字接棒',
-              en: '<=1.2s Startup Update Check × 1-Click Self-Upgrade Handoff'
-            },
+            icon: 'refresh',
+            tint: 'blue',
+            badge: { zh: '约 1 秒', en: '~1 second' },
+            title: { zh: '启动时自动检查更新', en: 'Checks for updates on launch' },
             desc: {
-              zh: '比对 40 位 Commit SHA（断网/超时 0 报错静默放行）；选 A 一键升级后：Antigravity 自动拉起新对话接力，eureka claude|codex|gemini 同终端自动重启续跑，常驻 MCP 多模块指纹自检透明热转发，100% 保留 wisdom/ 与 www/。',
-              en: 'Compares 40-char Commit SHA in <=1.2s (silent offline fallback); 1-click upgrade auto-restarts or hot-forwards multi-module stdio MCP while 100% preserving wisdom/ and www/.'
+              zh: '大约 1 秒内检查有没有新版本，没网也不会报错。选择升级之后，会自动接着刚才的任务继续，不用重新输入。',
+              en: 'Checks for a new version in about a second, and stays quiet if you’re offline. After you upgrade, it picks up right where it left off—no retyping.'
             }
           }
         ],
         diagnostics: {
           summary: {
-            zh: '平时 100% 隐身（0 额外输出 · 0 Token · <1ms），严格区分正常科研试错与框架自身 Bug；一旦捕获框架异常，经三道隐私脱敏双写 SWARM_BUG_REPORT.md 并在回复末尾附 <=12 行人话自诊卡：',
-            en: '100% invisible during healthy runs (0 extra tokens, <1ms), strictly separating normal research trial-and-error from framework bugs; writes sanitized SWARM_BUG_REPORT.md on anomaly:'
+            zh: '平时完全安静，不占用任何 AI 额度。如果是插件本身出了问题（而不是实验正常失败），会自动生成一份去掉隐私信息的诊断报告，方便你反馈。',
+            en: 'Silent day to day, using no AI credits. If the plugin itself misbehaves—as opposed to an experiment failing normally—it writes a diagnostic report with private details removed, ready to share.'
           },
           dimensions: [
-            { code: 'D1', zh: '工作树快照与并发归属冲突', en: 'Worktree snapshot & attribution conflicts' },
-            { code: 'D2', zh: '宿主钩子误拦或运行时抛错', en: 'Hook false-positives or runtime exceptions' },
-            { code: 'D3', zh: '提示词与门禁连续 >=2 次拉锯', en: 'Prompt vs. gate >=2x friction loops' },
-            { code: 'D4', zh: '后台 CLI 掉线或连续空谈熔断', en: 'Worker crash or talk-only stall fuse' },
-            { code: 'D5', zh: '<3ms 回合末状态机不变量自愈', en: '<3ms post-turn state invariant self-healing' },
-            { code: 'D6', zh: '四大 CLI/MCP 未知崩溃顶层兜底', en: 'Top-level CLI/MCP crash blackbox capture' },
-            { code: 'D7', zh: '宿主 JSON 骨架漂移与版本撕裂', en: 'Host config schema drift & version skew' },
-            { code: 'D8', zh: 'Agent 主动 [swarm-bug] 吹哨上报', en: 'Agent-initiated [swarm-bug] whistleblowing' }
+            { code: 'D1', zh: '几个角色同时改文件时的冲突', en: 'Conflicts when roles edit at once' },
+            { code: 'D2', zh: '安全拦截出错或误拦', en: 'Guard errors or false blocks' },
+            { code: 'D3', zh: 'AI 和规则反复拉锯', en: 'AI and rules going back and forth' },
+            { code: 'D4', zh: '后台程序掉线，或者光说不做', en: 'Workers crashing or stalling' },
+            { code: 'D5', zh: '每轮结束后自动修正状态', en: 'State auto-repaired after each turn' },
+            { code: 'D6', zh: '工具崩溃时留下兜底记录', en: 'Fallback record when a tool crashes' },
+            { code: 'D7', zh: '配置文件版本对不上', en: 'Config version mismatches' },
+            { code: 'D8', zh: 'AI 主动上报的问题', en: 'Problems the AI reports itself' }
           ]
         }
       }
     },
 
+    /* ------------------------------------------------------------------
+     * Supported tools
+     * ------------------------------------------------------------------ */
     hosts: [
       {
         id: 'antigravity',
         name: 'Google Antigravity',
-        badge: { zh: '原生 /swarm 旗舰支持', en: 'Native /swarm Flagship' },
-        wakeCommand: '/swarm 启动 eureka-research-swarm：<你的科研课题>',
+        badge: { zh: '原生支持 /swarm', en: 'Native /swarm support' },
+        wakeCommand: { zh: '/swarm 启动 eureka-research-swarm：<你的研究课题>', en: '/swarm start eureka-research-swarm: <your research topic>' },
         stickyNote: {
-          zh: '<2ms 同会话自动记忆延续；一键自升级后直接调 CreateConversation 全自动拉起新对话续跑原任务。',
-          en: '<2ms session-sticky auto-recall; 1-click self-upgrade automatically spawns and hands off to a fresh conversation.'
+          zh: '同一个对话里只要启动一次，之后都会记住。升级后会自动开一个新对话接着做。',
+          en: 'Start once per conversation and it remembers. After an upgrade it opens a new conversation and carries on.'
         },
         decisionUx: {
-          zh: '弹出原生 ask_question 单选交互卡片（A / B / C）拍板开题、路线改道或经验入库。',
-          en: 'Renders native ask_question single-select cards (A / B / C) for kickoff, pivot, and wisdom approval.'
+          zh: '需要你决定时，会弹出可以直接点选的 A / B / C 选项卡。',
+          en: 'When it needs you, it shows A / B / C options you can click.'
         },
         zeroTrustArch: {
-          zh: '原生 /swarm 并行 share 工作树 + plugin/hooks.json 写拦截 + <10ms 快照回滚与 Stop 实证门禁。',
-          en: 'Native /swarm isolated share worktrees + plugin/hooks.json pre-write guard + <10ms TCB rollback & Stop-Gate.'
+          zh: '每个角色在独立的工作副本里干活；越权写文件会被拦下，万一漏过去也会自动恢复。',
+          en: 'Each role works in its own copy. Out-of-bounds writes are blocked, and anything that slips through is rolled back.'
         }
       },
       {
         id: 'claude',
-        name: 'Claude Code CLI',
-        badge: { zh: '持久 --resume + 原生菜单', en: 'Persistent --resume + Native Menu' },
-        wakeCommand: '/eureka-research-swarm:swarm <你的科研课题>',
+        name: 'Claude Code',
+        badge: { zh: '后台长期运行', en: 'Long-running background session' },
+        wakeCommand: { zh: '/eureka-research-swarm:swarm <你的研究课题>', en: '/eureka-research-swarm:swarm <your research topic>' },
         stickyNote: {
-          zh: '调过一次后整场会话（含 compact 压缩恢复）无需重敲斜杠命令；搭配 eureka claude 启动器支持升级同终端全自动重启。',
-          en: 'Auto-recalls across turns and context compactions; eureka claude launcher enables seamless same-terminal restart on upgrade.'
+          zh: '调用一次之后，整场对话都会记住（包括上下文被压缩之后）。用 eureka claude 启动的话，升级后能在同一个终端里自动重启。',
+          en: 'Call it once and the whole conversation remembers—even after the context is compacted. Launch with “eureka claude” and upgrades restart in the same terminal.'
         },
         decisionUx: {
-          zh: 'swarm_wait 0ms 瞬时中断，调用原生方向键菜单 AskUserQuestion 停等拍板。',
-          en: '0ms swarm_wait interrupt invoking Claude Code’s native arrow-key AskUserQuestion menu.'
+          zh: '用 Claude Code 自带的方向键菜单让你选。',
+          en: 'Uses Claude Code’s built-in arrow-key menu.'
         },
         zeroTrustArch: {
-          zh: 'claude -p --resume 多轮主控 + <=42 行认知自动注入 + PreToolUse (Write/Edit + Bash 租约硬锁) + Stop 验权。',
-          en: 'claude -p --resume multi-turn controller + <=42L wisdom injection + PreToolUse (write + Bash lease guard) & Stop gate.'
+          zh: '每次写文件、执行命令之前都会检查权限；交差时还会核对是不是真的做完了。',
+          en: 'Checks permissions before every file write and command, and verifies the work is really finished at sign-off.'
         }
       },
       {
         id: 'codex',
         name: 'OpenAI Codex CLI',
-        badge: { zh: 'apply_patch + 五别名租约锁', en: 'apply_patch + 5-Alias Lease Guard' },
-        wakeCommand: '$eureka-research-swarm <你的科研课题>',
+        badge: { zh: '拦截越权补丁和命令', en: 'Guards patches and commands' },
+        wakeCommand: { zh: '$eureka-research-swarm <你的研究课题>', en: '$eureka-research-swarm <your research topic>' },
         stickyNote: {
-          zh: '自动识别 rollout 子代理前言避免误判；整场会话免重复敲 $eureka-research-swarm，支持 eureka codex 自动重启续跑。',
-          en: 'Accurately disambiguates Codex rollout subagents; sticky across turns with automatic restart via eureka codex.'
+          zh: '整场会话只需要输入一次 $eureka-research-swarm。用 eureka codex 启动，可以在升级后自动重启、继续。',
+          en: 'Type $eureka-research-swarm once per session. Launch with “eureka codex” to restart and continue automatically after upgrades.'
         },
         decisionUx: {
-          zh: '0ms 里程碑中断，调用 request_user_input 或打印 <=35 行 A / B / C 决策卡立即交还提示符。',
-          en: '0ms milestone interrupt calling request_user_input or printing <=35L A / B / C cards and yielding prompt.'
+          zh: '用 Codex 自带的提问功能，或者列出 A / B / C 选项后把输入框交还给你。',
+          en: 'Asks through Codex’s own prompt, or lists A / B / C options and hands the input back to you.'
         },
         zeroTrustArch: {
-          zh: 'codex exec resume 多轮 (1800s 长时工具窗口) + .codex/hooks.json 严拦 apply_patch 越权写与五大 Shell 别名抢活。',
-          en: 'codex exec resume (1800s tool timeout) + .codex/hooks.json guarding apply_patch payloads and all 5 shell tool aliases.'
+          zh: 'Codex 修改文件、执行命令的每一种途径都会被检查。',
+          en: 'Every way Codex can edit files or run commands is checked.'
         }
       },
       {
         id: 'gemini',
-        name: 'Google Gemini CLI',
-        badge: { zh: '独立扩展包零配置污染', en: 'Clean Isolated Extension' },
-        wakeCommand: '/eureka-research-swarm <你的科研课题>',
+        name: 'Gemini CLI',
+        badge: { zh: '独立扩展，不改全局设置', en: 'Separate extension, global settings untouched' },
+        wakeCommand: { zh: '/eureka-research-swarm <你的研究课题>', en: '/eureka-research-swarm <your research topic>' },
         stickyNote: {
-          zh: '以独立 Gemini CLI 扩展包安装（零污染全局 settings.json），支持 eureka gemini -i 升级后无缝接棒。',
-          en: 'Installs as a clean standalone Gemini CLI extension (zero settings.json pollution) with eureka gemini auto-restart.'
+          zh: '作为独立扩展安装，不会改你的全局设置。用 eureka gemini 启动，升级后可以接着做。',
+          en: 'Installs as its own extension without touching your global settings. Launch with “eureka gemini” to continue after upgrades.'
         },
         decisionUx: {
-          zh: '输出 <=35 行 / <=55 行 A / B / C 利弊决策卡并立即结束当前回合等待回复。',
-          en: 'Presents <=35L / <=55L A / B / C trade-off cards and cleanly yields the turn for your input.'
+          zh: '列出 A / B / C 选项并说明利弊，然后等你回复。',
+          en: 'Lists A / B / C options with pros and cons, then waits for your reply.'
         },
         zeroTrustArch: {
-          zh: 'BeforeTool 实时路径与命令守卫 + AfterAgent (15000ms) 回合末快照字节校验与跨 CLI 便携看板混编。',
-          en: 'BeforeTool pre-write/command guard + AfterAgent (15000ms) post-turn snapshot verification & cross-CLI board.'
+          zh: '工具执行前检查权限，每轮结束后核对文件有没有被越权修改。',
+          en: 'Checks permissions before tools run, and verifies files after every turn.'
         }
       },
       {
         id: 'cursor',
-        name: 'Cursor IDE',
-        badge: { zh: 'CLI 多进程 / 内置子代理双模', en: 'Dual CLI / Native Subagent' },
-        wakeCommand: '/eureka-research-swarm <你的科研课题>',
+        name: 'Cursor',
+        badge: { zh: '自动选择运行方式', en: 'Picks the right mode for you' },
+        wakeCommand: { zh: '/eureka-research-swarm <你的研究课题>', en: '/eureka-research-swarm <your research topic>' },
         stickyNote: {
-          zh: '面板会话开启一次后全程自动记忆跟进；常驻 stdio MCP 支持磁盘多模块热更新无感转发。',
-          en: 'Session-sticky recall inside Cursor chat; resident stdio MCP hot-forwards automatically across in-place upgrades.'
+          zh: '在聊天面板里启动一次就会一直记住；插件升级后自动生效，不用重启。',
+          en: 'Start once in the chat panel and it remembers; upgrades take effect without a restart.'
         },
         decisionUx: {
-          zh: '聊天面板呈交 A / B / C 决策卡或经验入库提案并暂停交还输入框；下轮直接回“选 A”即可解锁。',
-          en: 'Outputs A / B / C decision or wisdom cards in chat and pauses; simply reply "Option A" on the next turn to unlock.'
+          zh: '在聊天面板里给出 A / B / C 选项并暂停，下一条回复“选 A”就能继续。',
+          en: 'Posts A / B / C options in chat and pauses—reply “A” to continue.'
         },
         zeroTrustArch: {
-          zh: '本机有 CLI 自动跑后台多进程集群，无 CLI 无缝切并行 Subagents + failClosed: true / readonly 硬件写锁。',
-          en: 'Auto-selects background multi-process CLI runners or parallel native Subagents with failClosed: true & readonly locks.'
+          zh: '电脑上装了命令行工具就在后台多进程运行，否则用 Cursor 自带的子代理；两种方式都有写入锁。',
+          en: 'Runs as background processes if the CLI is installed, otherwise uses Cursor’s own subagents—both with write locks.'
         }
       },
       {
         id: 'vscode',
         name: 'VS Code Copilot',
-        badge: { zh: '.vscode/mcp.json 原生集成', en: 'Native .vscode/mcp.json' },
-        wakeCommand: '/eureka-research-swarm <你的科研课题>',
+        badge: { zh: '通过 MCP 集成', en: 'Integrated via MCP' },
+        wakeCommand: { zh: '/eureka-research-swarm <你的研究课题>', en: '/eureka-research-swarm <your research topic>' },
         stickyNote: {
-          zh: '通过 .github/hooks/ 前置钩子自动维持同会话科研参谋身份与待拍板决策单号绑定。',
-          en: '.github/hooks/ pre-prompt hook maintains @user-liaison identity and active pending decision IDs automatically.'
+          zh: '自动保持“研究助理”的身份，并记住正在等你决定的事项。',
+          en: 'Keeps the research assistant’s role and any decisions waiting on you, automatically.'
         },
         decisionUx: {
-          zh: 'Copilot Chat 面板输出结构化 A / B / C 拍板卡并交还输入框，防同回合自批锁全程生效。',
-          en: 'Renders structured A / B / C decision cards in Copilot Chat with hardware turn-yield anti-self-approval.'
+          zh: '在 Copilot Chat 里给出 A / B / C 选项并交还输入框；AI 不能替你选。',
+          en: 'Shows A / B / C options in Copilot Chat and hands the input back—the AI can’t choose for you.'
         },
         zeroTrustArch: {
-          zh: '.vscode/mcp.json (servers) 便携看板挂载 + .github/hooks/ 实时拦写 + 看板合入快照回滚。',
-          en: '.vscode/mcp.json board server + .github/hooks/ pre-write interception + merge-time snapshot rollback.'
+          zh: '写文件之前拦截越权操作，合并结果时再自动检查并恢复。',
+          en: 'Blocks out-of-bounds writes, then checks and restores again when results are merged.'
         }
       },
       {
         id: 'windsurf',
-        name: 'Windsurf IDE',
-        badge: { zh: 'pre_write_code 硬件拦写', en: 'pre_write_code Exit-2 Guard' },
-        wakeCommand: '/eureka-research-swarm <你的科研课题>',
+        name: 'Windsurf',
+        badge: { zh: '写代码前就拦截', en: 'Blocks before code is written' },
+        wakeCommand: { zh: '/eureka-research-swarm <你的研究课题>', en: '/eureka-research-swarm <your research topic>' },
         stickyNote: {
-          zh: '支持 15 分钟 pending-handoff 升级交接单与常驻 MCP 热转发，无需重敲长段科研背景。',
-          en: 'Supports 15-minute pending-handoff tickets and live stdio MCP hot-forwarding without retyping prompts.'
+          zh: '升级时会留一张 15 分钟内有效的交接单，不用重新输入研究背景。',
+          en: 'Upgrades leave a handoff note valid for 15 minutes, so you don’t retype your background.'
         },
         decisionUx: {
-          zh: 'Cascade 面板展示 <=35 行大白话 A / B / C 决策卡等待用户指令解锁。',
-          en: 'Displays <=35-line plain-language A / B / C decision cards in Cascade before unlocking governance gates.'
+          zh: '在 Cascade 面板里给出简短的 A / B / C 选项，等你决定。',
+          en: 'Shows short A / B / C options in the Cascade panel and waits for you.'
         },
         zeroTrustArch: {
-          zh: '.windsurf/hooks.json (pre_write_code exit 2 硬阻断) + 域外 TCB 快照字节级回滚与 Stop 核验。',
-          en: '.windsurf/hooks.json (pre_write_code exit-2 block) + external TCB byte-exact snapshot rollback.'
+          zh: '越权写代码会被直接阻止，交接时还会再核对一遍文件。',
+          en: 'Out-of-bounds code writes are stopped outright, and files are checked again at handoff.'
         }
       },
       {
         id: 'opencode',
         name: 'OpenCode',
-        badge: { zh: '插件守卫 + 便携看板 MCP', en: 'Guard Plugin + Board MCP' },
-        wakeCommand: '调用 eureka-research-swarm：<你的科研课题>',
+        badge: { zh: '守卫插件', en: 'Guard plugin' },
+        wakeCommand: { zh: '调用 eureka-research-swarm：<你的研究课题>', en: 'Use eureka-research-swarm: <your research topic>' },
         stickyNote: {
-          zh: '自然语言点名启用一次后本会话自动贴合科研参谋协议，普通写码对话 0ms 静默不打扰。',
-          en: 'Natural-language invocation activates sticky liaison recall for the session while leaving normal coding chats untouched.'
+          zh: '用自然语言点名启用一次后，整个会话都会记住；平时写代码的对话不受影响。',
+          en: 'Mention it by name once and the session remembers; your regular coding chats aren’t affected.'
         },
         decisionUx: {
-          zh: '终端/面板输出清晰 A / B / C 方案利弊对照卡并交还输入控制权。',
-          en: 'Outputs concise A / B / C trade-off cards and yields prompt control cleanly.'
+          zh: '给出 A / B / C 方案和利弊，然后把输入交还给你。',
+          en: 'Gives A / B / C options with trade-offs and hands the input back.'
         },
         zeroTrustArch: {
-          zh: 'opencode.json (mcp) + .opencode/plugins/eureka-guard.js 实时拦截 apply_patch/写文件越界 + 快照回滚。',
-          en: 'opencode.json MCP + .opencode/plugins/eureka-guard.js live write/patch interception + snapshot rollback.'
+          zh: '专门的守卫插件实时拦截越权修改，并能自动恢复。',
+          en: 'A guard plugin blocks out-of-bounds edits in real time, with automatic rollback.'
         }
       },
       {
         id: 'roo',
         name: 'Roo Code / Cline',
-        badge: { zh: '.roomodes 角色正则写锁', en: '.roomodes Regex Sandbox' },
-        wakeCommand: '调用 eureka-research-swarm：<你的科研课题>',
+        badge: { zh: '按角色限制可改的文件', en: 'Per-role file permissions' },
+        wakeCommand: { zh: '调用 eureka-research-swarm：<你的研究课题>', en: 'Use eureka-research-swarm: <your research topic>' },
         stickyNote: {
-          zh: '共享 .agents/skills 单一事实源技能包与常驻多模块热转发看板，跨工具切换实验进度零丢失。',
-          en: 'Shares the single-source .agents/skills tree and hot-forwarding MCP board—switch tools anytime without losing state.'
+          zh: '和其他工具共用同一套技能包和进度，换工具也不会丢进度。',
+          en: 'Shares the same skills and progress with your other tools—switch tools without losing your place.'
         },
         decisionUx: {
-          zh: '在对话流输出 <=35 行 A / B / C 路线决策卡或 <=55 行经验提案等待拍板。',
-          en: 'Presents <=35L route decision briefs or <=55L wisdom proposals in chat and waits for user confirmation.'
+          zh: '在对话里给出 A / B / C 选项或经验总结，等你确认。',
+          en: 'Posts A / B / C options or lesson summaries in chat and waits for you.'
         },
         zeroTrustArch: {
-          zh: '.roomodes 为 15 个内置角色生成精确路径正则写锁 (fileRegex) + 看板交接合入快照回滚双保险。',
-          en: '.roomodes enforces per-role declarative fileRegex write locks backed by board merge snapshot verification.'
+          zh: '给每个内置角色设定只能改哪些文件，交接时再核对一遍。',
+          en: 'Sets exactly which files each built-in role may change, and checks again at handoff.'
         }
       }
     ],
 
     aiInstallPrompt: {
       zh: [
-        '请帮我安装或升级 Eureka Research Swarm（全自动零信任计算机科研多智能体集群），严格按以下 4 步自动执行并用简明中文汇报：',
+        '请帮我安装（或升级）Eureka Research Swarm。按下面 4 步来做，最后用简单的中文告诉我结果：',
         '',
-        '1. 拉取最新官方源码到独立目录（切勿修改我当前项目的未提交代码）：',
-        '   若 `<HOME>/.eureka-research-swarm-src` 不存在，执行：',
+        '1. 把最新版下载到一个单独的文件夹（不要改动我当前项目里的任何文件）：',
+        '   如果 `~/.eureka-research-swarm-src` 还不存在，运行：',
         '   `git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git ~/.eureka-research-swarm-src`',
-        '   若已存在，执行：',
+        '   如果已经存在，运行：',
         '   `git -C ~/.eureka-research-swarm-src pull --ff-only origin main`',
         '',
-        '2. 动态读取最新能力规范（不要凭旧记忆猜测版本号）：',
-        '   读取 `~/.eureka-research-swarm-src/plugin/plugin.json`、`README.md` 与 `plugin/skills/eureka-research-swarm/SKILL.md`，确认当前最新版本号与核心规则。',
+        '2. 读一下最新的说明（不要凭记忆猜版本）：',
+        '   `~/.eureka-research-swarm-src/plugin/plugin.json`、`README.md` 和 `plugin/skills/eureka-research-swarm/SKILL.md`。',
         '',
-        '3. 一键全平台部署与健康体检：',
-        '   在 `~/.eureka-research-swarm-src` 下运行 `node install.mjs`（若我当前正打开一个科研项目工作区，再顺手运行 `node install.mjs --workspace "<当前工作区绝对路径>"`），随后运行 `node install.mjs --doctor` 确认所有检查项全部 `[PASS]`（已有的 `~/.eureka-research-swarm/wisdom/` 经验库与 `www/` 实验门户会被无损保留）。',
+        '3. 安装并自检：',
+        '   在 `~/.eureka-research-swarm-src` 里运行 `node install.mjs`；如果我当前打开了一个项目，再运行 `node install.mjs --workspace "<当前项目的绝对路径>"`。',
+        '   然后运行 `node install.mjs --doctor`，确认所有检查都是 `[PASS]`。我以前积累的经验库和结果报告都会保留。',
         '',
-        '4. 向我汇报就绪结果：',
-        '   告诉我刚刚装好的精确版本号与 Commit SHA、体检结果，并结合我当前正在使用的这个 AI 工具，给出 1 条「默认高交互共创档」和 1 条「autonomous 低交互挂机档」的开题启动示例命令。'
+        '4. 告诉我：装好的版本号、自检结果，以及在我现在用的这个工具里，怎么用一句话开始一个课题。请各给一个例子：需要我确认的普通模式，和可以挂机过夜的全自动模式。'
       ].join('\n'),
 
       en: [
-        'Please install or upgrade Eureka Research Swarm (the zero-trust autonomous CS research multi-agent cluster) by executing these 4 steps and reporting clearly:',
+        'Please install (or upgrade) Eureka Research Swarm. Follow these 4 steps, then tell me the result in plain English:',
         '',
-        '1. Clone or fast-forward the official source into an isolated directory (do not touch uncommitted files in my current workspace):',
-        '   If `<HOME>/.eureka-research-swarm-src` does not exist, run:',
+        '1. Download the latest version into its own folder (don’t touch any files in my current project):',
+        '   If `~/.eureka-research-swarm-src` doesn’t exist yet, run:',
         '   `git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git ~/.eureka-research-swarm-src`',
-        '   Otherwise run:',
+        '   If it already exists, run:',
         '   `git -C ~/.eureka-research-swarm-src pull --ff-only origin main`',
         '',
-        '2. Read the live specification dynamically (never guess version details from stale training data):',
-        '   Read `~/.eureka-research-swarm-src/plugin/plugin.json`, `README.md`, and `plugin/skills/eureka-research-swarm/SKILL.md`.',
+        '2. Read the current docs (don’t guess the version from memory):',
+        '   `~/.eureka-research-swarm-src/plugin/plugin.json`, `README.md` and `plugin/skills/eureka-research-swarm/SKILL.md`.',
         '',
-        '3. Run multi-host installation & doctor verification:',
-        '   Inside `~/.eureka-research-swarm-src`, run `node install.mjs` (and if I currently have a project workspace open, also run `node install.mjs --workspace "<current-workspace-path>"`), then run `node install.mjs --doctor` to verify every check passes `[PASS]` (`~/.eureka-research-swarm/wisdom/` and `www/` portals are preserved non-destructively).',
+        '3. Install and self-check:',
+        '   Inside `~/.eureka-research-swarm-src`, run `node install.mjs`. If I have a project open, also run `node install.mjs --workspace "<absolute path of the current project>"`.',
+        '   Then run `node install.mjs --doctor` and confirm every check shows `[PASS]`. My existing knowledge base and results reports are kept.',
         '',
-        '4. Report readiness tailored to my current host:',
-        '   Show the installed version, Commit SHA, and doctor status, plus 1 copy-ready starter command for default `interactive` co-pilot mode and 1 for `autonomous` overnight mode in this exact CLI/IDE.'
+        '4. Tell me the installed version, the self-check result, and how to start a project with one sentence in the tool I’m using right now. Give one example for the normal mode where I approve key steps, and one for fully automatic overnight mode.'
       ].join('\n')
     },
 
     cliInstallCommands: {
       zh: [
-        '# 1) 克隆或一键拉取最新官方源码（仅需 Node.js >= 20，零外部 npm 依赖）',
+        '# 1) 下载最新版（只需要 Node.js 20+ 和 Git）',
         'git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git ~/.eureka-research-swarm-src || git -C ~/.eureka-research-swarm-src pull --ff-only origin main',
         '',
-        '# 2) 自动扫描本机已装的 CLI 与 AI 编辑器一键配齐，并初始化持久化经验库与门户目录',
+        '# 2) 安装：自动找到你电脑上的 AI 工具并配置好',
         'cd ~/.eureka-research-swarm-src && node install.mjs',
         '',
-        '# 3) 运行全链路多端健康体检（验证钩子、会话唤醒、经验库与门户底座全部 [PASS]）',
+        '# 3) 自检：确认一切正常',
         'node install.mjs --doctor'
       ].join('\n'),
 
       en: [
-        '# 1) Clone or fast-forward official source (requires only Node.js >= 20, zero external npm packages)',
+        '# 1) Download the latest version (needs only Node.js 20+ and Git)',
         'git clone https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git ~/.eureka-research-swarm-src || git -C ~/.eureka-research-swarm-src pull --ff-only origin main',
         '',
-        '# 2) Auto-detect and configure all installed CLIs & IDEs + initialize persistent Wisdom & Portal hubs',
+        '# 2) Install: finds the AI tools on your computer and sets them up',
         'cd ~/.eureka-research-swarm-src && node install.mjs',
         '',
-        '# 3) Verify multi-host hooks, session-sticky recall, Wisdom Hub & Portal health ([PASS])',
+        '# 3) Self-check: make sure everything works',
         'node install.mjs --doctor'
       ].join('\n')
     }

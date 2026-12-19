@@ -1,11 +1,11 @@
-/* Eureka Research Swarm v2.8.1 — 60fps iOS 26 Liquid-Glass Interactive Showcase Engine (Classic <script defer>, XSS & file:// Safe) */
+/* Eureka Research Swarm v2.8.1 — showcase interactions (classic <script defer>; works from file:// and GitHub Pages; DOM built with textContent only) */
 (function () {
   'use strict';
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var STORAGE_LANG_KEY = 'eureka_showcase_lang';
   var STORAGE_THEME_KEY = 'eureka_showcase_theme';
-  var PHASE_AUTOPLAY_MS = 4500;
+  var PHASE_AUTOPLAY_MS = 6000;
 
   var DATA = typeof window !== 'undefined' ? window.EUREKA_SHOWCASE_DATA : null;
   if (!DATA) {
@@ -13,7 +13,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 1. Sandbox-Safe Storage & Pure XSS-Safe DOM Builders
+   * 1. Storage (never throws, even under a locked-down file:// origin) & DOM helpers
    * -------------------------------------------------------------------------- */
   function safeStorageGet(key, fallback) {
     try {
@@ -28,7 +28,7 @@
     try {
       window.localStorage.setItem(key, val);
     } catch (_err) {
-      /* file:// strict origin sandbox safe */
+      /* storage unavailable: keep the choice for this visit only */
     }
   }
 
@@ -68,138 +68,174 @@
   }
 
   function t(key, lang) {
-    var dict = DATA.i18n[lang] || DATA.i18n.zh;
+    var dict = DATA.i18n[lang || state.lang] || DATA.i18n.zh;
     if (Object.prototype.hasOwnProperty.call(dict, key)) {
       return dict[key];
     }
     return key;
   }
 
-  /* --------------------------------------------------------------------------
-   * 2. Scoped Micro-Widget Styles (.ei-* only — zero collision with liquid-glass.css)
-   * -------------------------------------------------------------------------- */
-  function injectScopedSubgridStyles() {
-    if (document.getElementById('eureka-interactive-subgrid')) return;
-    var style = document.createElement('style');
-    style.id = 'eureka-interactive-subgrid';
-    style.textContent = [
-      '.ei-badges-wrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;min-width:0;max-width:100%}',
-      '.ei-hero-badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:0.84rem;font-weight:600;line-height:1.35;white-space:normal;max-width:100%;background:rgba(255,255,255,0.58);border:1px solid rgba(255,255,255,0.82);box-shadow:0 4px 14px rgba(15,23,42,0.06);color:#0f172a;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}',
-      'html[data-theme="midnight"] .ei-hero-badge{background:rgba(15,28,52,0.68);border-color:rgba(148,163,184,0.24);color:#f1f5f9}',
-      '.ei-badge-icon{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:999px;font-size:0.75rem;font-weight:700;background:rgba(15,118,110,0.13);color:#0f766e;font-variant-numeric:tabular-nums;flex-shrink:0}',
-      'html[data-theme="midnight"] .ei-badge-icon{background:rgba(45,212,191,0.18);color:#5eead4}',
-      '.ei-diagram-shell{display:flex;flex-direction:column;gap:14px}',
-      '.ei-diagram-head{display:flex;flex-direction:column;gap:4px;margin-bottom:2px}',
-      '.ei-diagram-title{font-size:1.02rem;font-weight:700;letter-spacing:-0.01em}',
-      '.ei-diagram-sub{font-size:0.82rem;opacity:0.78;line-height:1.45}',
-      '.ei-loop-stack{display:flex;flex-direction:column;gap:8px}',
-      '.ei-loop-node{padding:12px 14px;border-radius:18px;background:rgba(255,255,255,0.66);border:1px solid rgba(255,255,255,0.84);display:flex;flex-direction:column;gap:4px;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}',
-      'html[data-theme="midnight"] .ei-loop-node{background:rgba(10,18,34,0.72);border-color:rgba(148,163,184,0.2)}',
-      '.ei-loop-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0;max-width:100%}',
-      '.ei-loop-tag{font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0f766e}',
-      'html[data-theme="midnight"] .ei-loop-tag{color:#5eead4}',
-      '.ei-mono-pill{font-family:"SF Mono",ui-monospace,"Cascadia Code",monospace;font-size:0.75rem;font-weight:600;padding:3px 9px;border-radius:999px;background:rgba(29,78,216,0.1);color:#1e40af;font-variant-numeric:tabular-nums;max-width:100%;overflow-wrap:anywhere;word-break:break-word}',
-      'html[data-theme="midnight"] .ei-mono-pill{background:rgba(96,165,250,0.16);color:#93c5fd}',
-      '.ei-loop-name{font-size:0.95rem;font-weight:700}',
-      '.ei-loop-desc{font-size:0.81rem;line-height:1.48;opacity:0.86}',
-      '.ei-loop-edge{display:flex;align-items:center;justify-content:center;gap:6px;font-size:0.74rem;font-weight:600;color:#0369a1;padding:1px 0}',
-      'html[data-theme="midnight"] .ei-loop-edge{color:#7dd3fc}',
-      '.ei-pillars-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:4px}',
-      '.ei-pillar-box{padding:10px 12px;border-radius:16px;background:rgba(15,118,110,0.08);border:1px solid rgba(15,118,110,0.2);display:flex;flex-direction:column;gap:3px;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}',
-      'html[data-theme="midnight"] .ei-pillar-box{background:rgba(45,212,191,0.09);border-color:rgba(45,212,191,0.24)}',
-      '.ei-pillar-title{font-size:0.82rem;font-weight:700}',
-      '.ei-pillar-desc{font-size:0.75rem;line-height:1.42;opacity:0.84}',
-      '.ei-pain-card{padding:22px;display:flex;flex-direction:column;gap:14px}',
-      '.ei-pain-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}',
-      '.ei-pain-num{font-family:"SF Mono",ui-monospace,monospace;font-size:0.8rem;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(15,23,42,0.08)}',
-      'html[data-theme="midnight"] .ei-pain-num{background:rgba(255,255,255,0.1)}',
-      '.ei-pain-title{font-size:1.08rem;font-weight:700;margin:0}',
-      '.ei-pain-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}',
-      '.ei-pain-box{padding:14px 16px;border-radius:18px;display:flex;flex-direction:column;gap:6px;line-height:1.55;font-size:0.87rem;min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}',
-      '.ei-pain-legacy{background:rgba(225,29,72,0.06);border:1px solid rgba(225,29,72,0.18)}',
-      'html[data-theme="midnight"] .ei-pain-legacy{background:rgba(244,63,94,0.1);border-color:rgba(244,63,94,0.26)}',
-      '.ei-pain-eureka{background:rgba(15,118,110,0.08);border:1px solid rgba(15,118,110,0.25)}',
-      'html[data-theme="midnight"] .ei-pain-eureka{background:rgba(20,184,166,0.12);border-color:rgba(45,212,191,0.3)}',
-      '.ei-box-kicker{font-size:0.74rem;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;opacity:0.85}',
-      '.ei-pane-stack{display:flex;flex-direction:column;gap:12px}',
-      '.ei-pane-kicker{font-size:0.76rem;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0f766e}',
-      'html[data-theme="midnight"] .ei-pane-kicker{color:#5eead4}',
-      '.ei-phase-heading{font-size:1.05rem;font-weight:700;margin:0}',
-      '.ei-phase-summary{font-size:0.86rem;line-height:1.55;opacity:0.88;margin:0}',
-      '.ei-chat-bubble{padding:12px 14px;border-radius:16px;font-size:0.85rem;line-height:1.56;white-space:pre-line}',
-      '.ei-chat-user{background:rgba(29,78,216,0.09);border:1px solid rgba(29,78,216,0.2)}',
-      'html[data-theme="midnight"] .ei-chat-user{background:rgba(59,130,246,0.15);border-color:rgba(96,165,250,0.28)}',
-      '.ei-chat-agent{background:rgba(255,255,255,0.72);border:1px solid rgba(15,23,42,0.1)}',
-      'html[data-theme="midnight"] .ei-chat-agent{background:rgba(8,14,28,0.82);border-color:rgba(148,163,184,0.2)}',
-      '.ei-decision-list{display:flex;flex-direction:column;gap:7px;margin-top:4px}',
-      '.ei-decision-btn{text-align:left;white-space:normal;max-width:100%;padding:9px 12px;border-radius:13px;border:1px solid rgba(15,118,110,0.28);background:rgba(255,255,255,0.68);color:inherit;font:inherit;font-size:0.82rem;cursor:pointer;transition:transform 0.2s ease,background 0.2s ease}',
-      'html[data-theme="midnight"] .ei-decision-btn{background:rgba(15,28,50,0.76);border-color:rgba(45,212,191,0.28)}',
-      '.ei-decision-btn:hover,.ei-decision-btn.is-picked{background:rgba(15,118,110,0.14);transform:translateX(2px);font-weight:600}',
-      '.ei-guard-banner{padding:9px 12px;border-radius:12px;background:rgba(15,118,110,0.11);border:1px solid rgba(15,118,110,0.28);font-size:0.8rem;font-weight:700;color:#0f766e}',
-      'html[data-theme="midnight"] .ei-guard-banner{background:rgba(45,212,191,0.13);border-color:rgba(45,212,191,0.3);color:#5eead4}',
-      '.ei-log-list{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:rgba(15,23,42,0.05);font-family:"SF Mono",ui-monospace,monospace;font-size:0.78rem;line-height:1.5}',
-      'html[data-theme="midnight"] .ei-log-list{background:rgba(2,6,18,0.62)}',
-      '.ei-progress-track{height:3px;border-radius:999px;background:rgba(15,118,110,0.15);overflow:hidden;margin-top:4px}',
-      '@keyframes ei-autoplay-fill{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}',
-      '.ei-progress-bar{height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#0f766e,#2563eb);animation:ei-autoplay-fill 4500ms linear forwards}',
-      '.ei-portal-wrap{display:flex;flex-direction:column;gap:18px;padding:4px 0}',
-      '.ei-scoreboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}',
-      '.ei-score-card{padding:16px 18px;border-radius:20px;background:rgba(255,255,255,0.72);border:1px solid rgba(15,23,42,0.1);display:flex;flex-direction:column;gap:5px}',
-      'html[data-theme="midnight"] .ei-score-card{background:rgba(9,16,32,0.78);border-color:rgba(148,163,184,0.2)}',
-      '.ei-score-card.is-winner{background:linear-gradient(135deg,rgba(15,118,110,0.14),rgba(29,78,216,0.12));border-color:rgba(15,118,110,0.42)}',
-      'html[data-theme="midnight"] .ei-score-card.is-winner{background:linear-gradient(135deg,rgba(20,184,166,0.22),rgba(37,99,235,0.2));border-color:rgba(45,212,191,0.48)}',
-      '.ei-score-val{font-size:1.72rem;font-weight:800;letter-spacing:-0.03em;font-variant-numeric:tabular-nums}',
-      '.ei-three-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}',
-      '.ei-seals-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:10px}',
-      '.ei-seal-pill{padding:10px 13px;border-radius:16px;background:rgba(15,118,110,0.09);border:1px solid rgba(15,118,110,0.24);display:flex;flex-direction:column;gap:3px}',
-      'html[data-theme="midnight"] .ei-seal-pill{background:rgba(45,212,191,0.1);border-color:rgba(45,212,191,0.25)}',
-      '.ei-student-top{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px;align-items:stretch}',
-      '@media (max-width:860px){.ei-student-top{grid-template-columns:1fr}}',
-      '.ei-svg-box{padding:14px;border-radius:20px;background:rgba(255,255,255,0.74);border:1px solid rgba(15,23,42,0.1);display:flex;flex-direction:column;gap:8px}',
-      'html[data-theme="midnight"] .ei-svg-box{background:rgba(7,13,26,0.8);border-color:rgba(148,163,184,0.2)}',
-      '.ei-curve-svg{width:100%;height:auto;display:block;overflow:visible}',
-      '.ei-svg-node{cursor:pointer}',
-      '.ei-diff-panel{padding:16px;border-radius:20px;background:rgba(255,255,255,0.72);border:1px solid rgba(15,23,42,0.1);display:flex;flex-direction:column;gap:12px}',
-      'html[data-theme="midnight"] .ei-diff-panel{background:rgba(8,14,28,0.78);border-color:rgba(148,163,184,0.2)}',
-      '.ei-diff-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}',
-      '.ei-select-wrap{display:flex;align-items:center;gap:8px;font-size:0.83rem;font-weight:600}',
-      '.ei-select{padding:6px 12px;border-radius:999px;border:1px solid rgba(15,118,110,0.35);background:rgba(255,255,255,0.85);color:#0f172a;font:inherit;font-size:0.83rem;font-weight:600;cursor:pointer}',
-      'html[data-theme="midnight"] .ei-select{background:rgba(15,28,52,0.92);color:#f8fafc;border-color:rgba(45,212,191,0.38)}',
-      '.ei-diff-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}',
-      '.ei-table-scroll{overflow-x:auto;border-radius:18px;border:1px solid rgba(15,23,42,0.1);background:rgba(255,255,255,0.76)}',
-      'html[data-theme="midnight"] .ei-table-scroll{background:rgba(8,13,26,0.8);border-color:rgba(148,163,184,0.2)}',
-      '.ei-table{width:100%;border-collapse:collapse;font-size:0.84rem;font-variant-numeric:tabular-nums}',
-      '.ei-table th,.ei-table td{padding:10px 13px;text-align:left;border-bottom:1px solid rgba(148,163,184,0.18)}',
-      '.ei-table tr.is-winner{background:rgba(15,118,110,0.11);font-weight:700}',
-      'html[data-theme="midnight"] .ei-table tr.is-winner{background:rgba(45,212,191,0.14)}',
-      '.ei-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}',
-      '.ei-agent-tile{text-align:left;padding:16px 18px;cursor:pointer;display:flex;flex-direction:column;gap:8px;width:100%;color:inherit;font:inherit;transition:transform 0.24s cubic-bezier(0.22,1.28,0.36,1),border-color 0.2s ease}',
-      '.ei-agent-tile.is-selected{outline:2px solid #0f766e;outline-offset:-2px}',
-      'html[data-theme="midnight"] .ei-agent-tile.is-selected{outline-color:#2dd4bf}',
-      '.ei-inspector-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:10px;min-width:0;max-width:100%}',
-      '.ei-domain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0}',
-      '.ei-clean-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:0.85rem;line-height:1.52}',
-      '.ei-tactic-pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}',
-      '.ei-chip-btn{white-space:normal;text-align:left;max-width:100%;padding:6px 13px;border-radius:999px;border:1px solid rgba(15,23,42,0.14);background:rgba(255,255,255,0.62);color:inherit;font:inherit;font-size:0.8rem;font-weight:600;cursor:pointer;transition:all 0.2s ease}',
-      'html[data-theme="midnight"] .ei-chip-btn{background:rgba(15,25,45,0.72);border-color:rgba(148,163,184,0.24)}',
-      '.ei-chip-btn.is-active{background:linear-gradient(135deg,rgba(15,118,110,0.9),rgba(29,78,216,0.88));color:#ffffff;border-color:transparent}',
-      '.ei-diag-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin-top:8px}',
-      '.ei-diag-chip{padding:8px 10px;border-radius:12px;background:rgba(15,23,42,0.05);font-size:0.78rem;line-height:1.4}',
-      'html[data-theme="midnight"] .ei-diag-chip{background:rgba(255,255,255,0.06)}'
-    ].join('\n');
-    document.head.appendChild(style);
+  function findById(list, id) {
+    for (var i = 0; i < list.length; i += 1) {
+      if (list[i].id === id) return list[i];
+    }
+    return null;
   }
 
   /* --------------------------------------------------------------------------
-   * 3. Reactive UI State
+   * 2. SF Symbols–style line icons (drawn as SVG paths) & coloured squircles
    * -------------------------------------------------------------------------- */
-  var initialDocTheme = document.documentElement.getAttribute('data-theme');
-  var storedTheme = safeStorageGet(STORAGE_THEME_KEY, initialDocTheme || 'daylight');
-  var storedLang = safeStorageGet(STORAGE_LANG_KEY, 'zh');
+  var ICONS = {
+    person: [['circle', { cx: 12, cy: 8, r: 4 }], ['path', { d: 'M4 21c0-4.1 3.6-7 8-7s8 2.9 8 7' }]],
+    people: [
+      ['circle', { cx: 9, cy: 8, r: 3.5 }],
+      ['path', { d: 'M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6' }],
+      ['circle', { cx: 17, cy: 9, r: 2.8 }],
+      ['path', { d: 'M17 14.2c2.7.3 4.5 2.4 4.5 5.3' }]
+    ],
+    bubble: [['path', { d: 'M21 11.5c0 4.4-4 8-9 8-1.3 0-2.6-.2-3.7-.7L3 20l1.4-4.1C3.5 14.6 3 13.1 3 11.5c0-4.4 4-8 9-8s9 3.6 9 8z' }]],
+    sitemap: [
+      ['rect', { x: 9, y: 2.5, width: 6, height: 5, rx: 1.2 }],
+      ['rect', { x: 2.5, y: 16.5, width: 6, height: 5, rx: 1.2 }],
+      ['rect', { x: 15.5, y: 16.5, width: 6, height: 5, rx: 1.2 }],
+      ['path', { d: 'M12 7.5V12M5.5 16.5V12h13v4.5' }]
+    ],
+    shield: [
+      ['path', { d: 'M12 2.8 4.5 5.6v6.1c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V5.6z' }],
+      ['path', { d: 'm8.8 12 2.3 2.3 4.3-4.6' }]
+    ],
+    chart: [['path', { d: 'M4 19.5h16' }], ['path', { d: 'm5 15 4.5-5 4 3.5L20 6' }]],
+    sparkles: [
+      ['path', { d: 'M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z' }],
+      ['path', { d: 'M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z' }]
+    ],
+    lock: [['rect', { x: 4.5, y: 10.5, width: 15, height: 10.5, rx: 2.5 }], ['path', { d: 'M8 10.5V7.5a4 4 0 0 1 8 0v3' }]],
+    play: [['path', { d: 'M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L8.7 4.5a.8.8 0 0 0-1.2.7z' }]],
+    pause: [['path', { d: 'M8.5 5v14M15.5 5v14' }]],
+    compass: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'm15.5 8.5-2 5-5 2 2-5z' }]],
+    cpu: [
+      ['rect', { x: 6, y: 6, width: 12, height: 12, rx: 2 }],
+      ['rect', { x: 9.5, y: 9.5, width: 5, height: 5, rx: 0.8 }],
+      ['path', { d: 'M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5' }]
+    ],
+    lightbulb: [
+      ['path', { d: 'M9 18h6M10 21.5h4' }],
+      ['path', { d: 'M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.5.4.8 1 .8 1.6V16h6v-.1c0-.6.3-1.2.8-1.6A6.5 6.5 0 0 0 12 2.5z' }]
+    ],
+    book: [['path', { d: 'M4.5 19V5a2 2 0 0 1 2-2h13v14.5h-13a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13' }]],
+    scale: [
+      ['path', { d: 'M12 3v18M7.5 21h9M5 6.5h14' }],
+      ['path', { d: 'M2.3 13.5a2.7 2.7 0 0 0 5.4 0L5 6.5z' }],
+      ['path', { d: 'M16.3 13.5a2.7 2.7 0 0 0 5.4 0L19 6.5z' }]
+    ],
+    ruler: [['path', { d: 'M3.5 16.5 16.5 3.5l4 4-13 13z' }], ['path', { d: 'M7 13l2 2M10 10l2 2M13 7l2 2' }]],
+    wrench: [['path', { d: 'M14.7 6.3a4.5 4.5 0 0 0-5.9 5.9L3.5 17.5a2.1 2.1 0 0 0 3 3l5.3-5.3a4.5 4.5 0 0 0 5.9-5.9l-2.8 2.8-2.6-.6-.6-2.6z' }]],
+    database: [
+      ['ellipse', { cx: 12, cy: 5.5, rx: 7.5, ry: 3 }],
+      ['path', { d: 'M4.5 5.5v13c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-13' }],
+      ['path', { d: 'M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3' }]
+    ],
+    flask: [['path', { d: 'M9.5 2.5h5M10 2.5v6.2L4.6 18.4a2 2 0 0 0 1.8 3.1h11.2a2 2 0 0 0 1.8-3.1L14 8.7V2.5' }], ['path', { d: 'M7 15h10' }]],
+    refresh: [
+      ['path', { d: 'M20 11a8 8 0 0 0-14.3-4.9L4 8' }],
+      ['path', { d: 'M4 3.5V8h4.5' }],
+      ['path', { d: 'M4 13a8 8 0 0 0 14.3 4.9L20 16' }],
+      ['path', { d: 'M20 20.5V16h-4.5' }]
+    ],
+    branch: [
+      ['circle', { cx: 6, cy: 5.5, r: 2.5 }],
+      ['circle', { cx: 6, cy: 18.5, r: 2.5 }],
+      ['circle', { cx: 18, cy: 7.5, r: 2.5 }],
+      ['path', { d: 'M6 8v8M18 10c0 4-6 3.5-11 7' }]
+    ],
+    box: [['path', { d: 'M21 7.5 12 3 3 7.5v9L12 21l9-4.5z' }], ['path', { d: 'M3 7.5 12 12l9-4.5M12 12v9' }]],
+    wand: [['path', { d: 'M4 20 15 9M13.5 7.5l3 3' }], ['path', { d: 'M18 2.5v3M16.5 4h3M20.5 8.5v2M19.5 9.5h2M10 3v2M9 4h2' }]],
+    code: [['path', { d: 'm8 7-5 5 5 5M16 7l5 5-5 5M13.5 4.5l-3 15' }]],
+    sigma: [['path', { d: 'M18 4.5H6l6.5 7.5L6 19.5h12' }]],
+    check: [['path', { d: 'm5 12.5 4.5 4.5L19 7.5' }]],
+    xmark: [['path', { d: 'M6.5 6.5l11 11M17.5 6.5l-11 11' }]],
+    search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm20.5 20.5-4.5-4.5' }]],
+    clock: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'M12 7v5l3.5 2' }]],
+    doc: [['path', { d: 'M14 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V8z' }], ['path', { d: 'M14 2.5V8h5.5M8.5 13h7M8.5 17h5' }]],
+    copy: [
+      ['rect', { x: 8.5, y: 8.5, width: 12, height: 12, rx: 2.5 }],
+      ['path', { d: 'M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3' }]
+    ],
+    arrowRight: [['path', { d: 'M5 12h14M13 6l6 6-6 6' }]],
+    pencil: [['path', { d: 'M15.5 4.5l4 4L8 20H4v-4z' }], ['path', { d: 'M13 7l4 4' }]],
+    ban: [['circle', { cx: 12, cy: 12, r: 9 }], ['path', { d: 'm5.6 5.6 12.8 12.8' }]],
+    flag: [['path', { d: 'M5 21V4M5 4h12l-2.5 4.5L17 13H5' }]],
+    folder: [['path', { d: 'M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }]],
+    warning: [['path', { d: 'M12 3.5 2.5 20h19z' }], ['path', { d: 'M12 10v4.5M12 17.5v.01' }]],
+    terminal: [['rect', { x: 2.5, y: 4, width: 19, height: 16, rx: 3 }], ['path', { d: 'm7 9.5 3 2.5-3 2.5M12.5 15h4.5' }]],
+    hand: [
+      ['path', { d: 'M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11V4a1.5 1.5 0 0 1 3 0v7M14 11V5.5a1.5 1.5 0 0 1 3 0V14' }],
+      ['path', { d: 'M17 9.5a1.5 1.5 0 0 1 3 0V15a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.2 16a1.6 1.6 0 0 1 2.4-2.1L8 16' }]
+    ]
+  };
+
+  function icon(name, className) {
+    var svg = svgEl('svg', {
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '2',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true',
+      focusable: 'false',
+      class: 'ei-glyph' + (className ? ' ' + className : '')
+    });
+    var parts = ICONS[name] || ICONS.sparkles;
+    for (var i = 0; i < parts.length; i += 1) {
+      svg.appendChild(svgEl(parts[i][0], parts[i][1]));
+    }
+    return svg;
+  }
+
+  function squircle(name, tint, size) {
+    var box = el('span', 'ei-squircle ei-squircle--' + (size || 'md'));
+    box.setAttribute('data-tint', tint || 'blue');
+    box.setAttribute('aria-hidden', 'true');
+    box.appendChild(icon(name));
+    return box;
+  }
+
+  function capsule(text, tone) {
+    return el('span', 'ei-capsule' + (tone ? ' ei-capsule--' + tone : ''), text);
+  }
+
+  function label(text, className) {
+    return el('div', 'ei-label' + (className ? ' ' + className : ''), text);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 3. State
+   * -------------------------------------------------------------------------- */
+  function mediaMatches(query) {
+    try {
+      return typeof window.matchMedia === 'function' && Boolean(window.matchMedia(query).matches);
+    } catch (_err) {
+      return false;
+    }
+  }
+
+  function prefersReducedMotion() {
+    return mediaMatches('(prefers-reduced-motion: reduce)');
+  }
+
+  var storedTheme = safeStorageGet(STORAGE_THEME_KEY, '');
+  var storedLang = safeStorageGet(STORAGE_LANG_KEY, '');
+  var browserLang = (typeof navigator !== 'undefined' && navigator && navigator.language) || '';
 
   var state = {
-    lang: storedLang === 'en' ? 'en' : 'zh',
-    theme: storedTheme === 'midnight' ? 'midnight' : 'daylight',
+    lang: storedLang === 'en' || storedLang === 'zh' ? storedLang : /^en\b/i.test(browserLang) ? 'en' : 'zh',
+    theme:
+      storedTheme === 'midnight' || storedTheme === 'daylight'
+        ? storedTheme
+        : mediaMatches('(prefers-color-scheme: dark)')
+          ? 'midnight'
+          : 'daylight',
     phaseIdx: 0,
     phasePickedOption: {},
     autoplayActive: false,
@@ -219,7 +255,7 @@
   };
 
   /* --------------------------------------------------------------------------
-   * 4. Segmented Liquid-Capsule Thumb Measurement Engine
+   * 4. Segmented controls: the glass "droplet" thumb slides under the active button
    * -------------------------------------------------------------------------- */
   var observedSegmentedBars = typeof WeakSet !== 'undefined' ? new WeakSet() : null;
   var segmentedResizeObserver = null;
@@ -230,9 +266,11 @@
     var activeBtn = bar.querySelector('.seg-btn.is-active');
     if (!thumb || !activeBtn) return;
     var x = activeBtn.offsetLeft;
-    var y = activeBtn.offsetTop !== undefined ? activeBtn.offsetTop : 4;
+    var y = activeBtn.offsetTop !== undefined ? activeBtn.offsetTop : 3;
     var w = activeBtn.offsetWidth;
     var h = activeBtn.offsetHeight;
+    var prevX = bar.style.getPropertyValue ? bar.style.getPropertyValue('--thumb-x') : '';
+    var prevY = bar.style.getPropertyValue ? bar.style.getPropertyValue('--thumb-y') : '';
     bar.style.setProperty('--thumb-x', x + 'px');
     bar.style.setProperty('--thumb-y', y + 'px');
     bar.style.setProperty('--thumb-w', w + 'px');
@@ -245,6 +283,18 @@
     if (h) {
       thumb.style.setProperty('--thumb-h', h + 'px');
     }
+    if (w > 0) {
+      bar.classList.add('is-synced');
+    }
+    /* Liquid "jelly" stretch while the droplet travels to a new segment */
+    if ((prevX && prevX !== x + 'px') || (prevY && prevY !== y + 'px')) {
+      thumb.classList.remove('is-morphing');
+      void thumb.offsetWidth;
+      thumb.classList.add('is-morphing');
+      setTimeout(function () {
+        thumb.classList.remove('is-morphing');
+      }, 520);
+    }
   }
 
   function syncAllCapsuleThumbs() {
@@ -253,14 +303,15 @@
       observeSegmentedBar(bars[i]);
       syncCapsuleThumb(bars[i]);
     }
+    syncDockThumb();
   }
 
   function observeSegmentedBar(bar) {
     if (!bar || !observedSegmentedBars || observedSegmentedBars.has(bar)) return;
     observedSegmentedBars.add(bar);
-    if (typeof ResizeObserver === 'function') {
+    if (typeof window.ResizeObserver === 'function') {
       if (!segmentedResizeObserver) {
-        segmentedResizeObserver = new ResizeObserver(function (entries) {
+        segmentedResizeObserver = new window.ResizeObserver(function (entries) {
           for (var i = 0; i < entries.length; i += 1) {
             syncCapsuleThumb(entries[i].target);
           }
@@ -285,11 +336,12 @@
     var thumb = bar.querySelector('.capsule-thumb');
     if (!thumb) {
       thumb = el('span', 'capsule-thumb');
+      thumb.setAttribute('aria-hidden', 'true');
       bar.insertBefore(thumb, bar.firstChild);
     }
     var existing = bar.querySelectorAll('.seg-btn[' + dataAttr + ']');
     if (existing.length === items.length) {
-      for (var i = 0; i < items.length; i += 1) {
+      for (var i = 0; i < existing.length; i += 1) {
         var btn = existing[i];
         var val = btn.getAttribute(dataAttr);
         var matchedItem = items[i];
@@ -302,10 +354,7 @@
         btn.textContent = labelGetter(matchedItem);
         var isAct = String(val) === String(activeValue);
         btn.classList.toggle('is-active', isAct);
-        btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-        if (btn.hasAttribute('aria-selected') || btn.getAttribute('role') === 'tab') {
-          btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
-        }
+        btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
       }
     } else {
       clearNode(bar);
@@ -314,10 +363,10 @@
         var item = items[k];
         var newBtn = el('button', 'seg-btn', labelGetter(item));
         newBtn.type = 'button';
+        newBtn.setAttribute('role', 'tab');
         newBtn.setAttribute(dataAttr, String(item.val));
         var active = String(item.val) === String(activeValue);
         if (active) newBtn.classList.add('is-active');
-        newBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
         newBtn.setAttribute('aria-selected', active ? 'true' : 'false');
         bar.appendChild(newBtn);
       }
@@ -326,8 +375,24 @@
     syncCapsuleThumb(bar);
   }
 
+  /* Floating dock: a soft glass pill follows the section you are reading */
+  function syncDockThumb() {
+    var links = document.querySelector('.dock-links');
+    if (!links) return;
+    var current = links.querySelector('.dock-link.is-current');
+    if (!current || !current.offsetWidth) {
+      links.classList.remove('has-current');
+      return;
+    }
+    links.style.setProperty('--thumb-x', current.offsetLeft + 'px');
+    links.style.setProperty('--thumb-y', current.offsetTop + 'px');
+    links.style.setProperty('--thumb-w', current.offsetWidth + 'px');
+    links.style.setProperty('--thumb-h', current.offsetHeight + 'px');
+    links.classList.add('has-current');
+  }
+
   /* --------------------------------------------------------------------------
-   * 5. Universal Clipboard Engine (HTTPS + file:// Fallback) & Dynamic Island Toast
+   * 5. Clipboard (HTTPS + file:// fallback) & Dynamic Island toast
    * -------------------------------------------------------------------------- */
   function showLiquidToast(message) {
     var toast = document.getElementById('liquid-toast');
@@ -338,16 +403,16 @@
     toast.removeAttribute('hidden');
     toast.setAttribute('aria-hidden', 'false');
     toast.setAttribute('data-visible', 'true');
-    toast.classList.add('is-visible', 'is-active', 'show');
+    toast.classList.add('is-visible');
 
     if (state.toastTimer) {
       clearTimeout(state.toastTimer);
     }
     state.toastTimer = setTimeout(function () {
-      toast.classList.remove('is-visible', 'is-active', 'show');
+      toast.classList.remove('is-visible');
       toast.setAttribute('aria-hidden', 'true');
       toast.removeAttribute('data-visible');
-    }, 2600);
+    }, 2400);
   }
 
   function execCommandCopyFallback(text) {
@@ -365,7 +430,7 @@
     try {
       ta.setSelectionRange(0, text.length);
     } catch (_err) {
-      /* ignore older engines */
+      /* older engines */
     }
     var ok = false;
     try {
@@ -385,7 +450,7 @@
   }
 
   function copyTextUniversal(text, toastKey) {
-    var msg = t(toastKey || 'toast.copied', state.lang);
+    var msg = t(toastKey || 'toast.copied');
     if (
       typeof navigator !== 'undefined' &&
       navigator.clipboard &&
@@ -407,14 +472,19 @@
     showLiquidToast(msg);
   }
 
+  function copyButton(labelText, attrName, attrValue, extraClass) {
+    var btn = el('button', 'liquid-btn liquid-btn-sm' + (extraClass ? ' ' + extraClass : ''));
+    btn.type = 'button';
+    btn.setAttribute(attrName, attrValue);
+    btn.appendChild(icon('copy'));
+    btn.appendChild(el('span', null, labelText));
+    return btn;
+  }
+
   /* --------------------------------------------------------------------------
-   * 6. 60fps Pointer Specular Glare (Respecting prefers-reduced-motion)
+   * 6. Light that follows the pointer across cards (skipped for reduced motion)
    * -------------------------------------------------------------------------- */
   function initPointerSpecularGlare() {
-    var reducedQuery = typeof window.matchMedia === 'function'
-      ? window.matchMedia('(prefers-reduced-motion: reduce)')
-      : null;
-
     var pendingCard = null;
     var lastX = 0;
     var lastY = 0;
@@ -436,14 +506,14 @@
     document.addEventListener(
       'pointermove',
       function (ev) {
-        if (reducedQuery && reducedQuery.matches) return;
+        if (prefersReducedMotion()) return;
         if (!ev.target || typeof ev.target.closest !== 'function') return;
         var card = ev.target.closest('.liquid-card');
         if (!card) return;
         pendingCard = card;
         lastX = ev.clientX;
         lastY = ev.clientY;
-        if (!rafId) {
+        if (!rafId && typeof window.requestAnimationFrame === 'function') {
           rafId = window.requestAnimationFrame(flushGlare);
         }
       },
@@ -452,18 +522,67 @@
   }
 
   /* --------------------------------------------------------------------------
-   * 7. Section Renderers
+   * 7. Scroll effects: sections ease in, the dock highlights where you are
+   * -------------------------------------------------------------------------- */
+  function initScrollEffects() {
+    var IO = window.IntersectionObserver;
+    if (typeof IO !== 'function') return;
+    var sections = document.querySelectorAll('.showcase-section');
+
+    if (!prefersReducedMotion()) {
+      document.documentElement.classList.add('has-reveal');
+      var revealObserver = new IO(
+        function (entries) {
+          for (var i = 0; i < entries.length; i += 1) {
+            if (entries[i].isIntersecting) {
+              entries[i].target.classList.add('is-revealed');
+              revealObserver.unobserve(entries[i].target);
+            }
+          }
+        },
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.04 }
+      );
+      for (var s = 0; s < sections.length; s += 1) {
+        revealObserver.observe(sections[s]);
+      }
+    }
+
+    var dockObserver = new IO(
+      function (entries) {
+        for (var i = 0; i < entries.length; i += 1) {
+          if (!entries[i].isIntersecting) continue;
+          var id = entries[i].target.id;
+          var links = document.querySelectorAll('.dock-link');
+          for (var j = 0; j < links.length; j += 1) {
+            var isCur = links[j].getAttribute('href') === '#' + id;
+            links[j].classList.toggle('is-current', isCur);
+            if (isCur) {
+              links[j].setAttribute('aria-current', 'location');
+            } else {
+              links[j].removeAttribute('aria-current');
+            }
+          }
+          syncDockThumb();
+        }
+      },
+      { rootMargin: '-42% 0px -52% 0px', threshold: 0 }
+    );
+    for (var d = 0; d < sections.length; d += 1) {
+      dockObserver.observe(sections[d]);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * 8. Section renderers
    * -------------------------------------------------------------------------- */
   function applyThemeToDocument() {
     document.documentElement.setAttribute('data-theme', state.theme);
     var btn = document.getElementById('theme-toggle');
     if (!btn) return;
-    var label = state.theme === 'daylight' ? t('nav.themeDay', state.lang) : t('nav.themeNight', state.lang);
-    btn.setAttribute('aria-label', label);
-    btn.setAttribute('title', label);
+    var text = state.theme === 'daylight' ? t('nav.themeDay') : t('nav.themeNight');
+    btn.setAttribute('aria-label', text);
+    btn.setAttribute('title', text);
     btn.setAttribute('data-theme-state', state.theme);
-
-    /* Only populate fallback icon if index.html left #theme-toggle empty */
     if (btn.children.length === 0) {
       btn.textContent = state.theme === 'daylight' ? '☾' : '☀';
     }
@@ -472,6 +591,11 @@
   function applyStaticI18n() {
     var lang = state.lang;
     document.documentElement.setAttribute('lang', lang === 'zh' ? 'zh-CN' : 'en');
+    document.title = t('meta.title');
+    var metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', t('meta.description'));
+    }
 
     var langToggle = document.getElementById('lang-toggle');
     if (langToggle) {
@@ -494,195 +618,251 @@
     }
   }
 
-  /* Section 1: Hero Metrics & Dual-Loop Glass Diagram */
+  /* Hero: key numbers + "how the team works together" card */
   function renderHero() {
     var lang = state.lang;
     var metricsRoot = document.getElementById('hero-metrics');
     if (metricsRoot) {
       clearNode(metricsRoot);
       var wrap = el('div', 'ei-badges-wrap');
-      for (var i = 0; i < DATA.hero.badges.length; i += 1) {
-        var b = DATA.hero.badges[i];
-        var pill = el('span', 'liquid-pill ei-hero-badge');
-        pill.appendChild(el('span', 'ei-badge-icon', b.value));
-        pill.appendChild(el('span', '', pick(b, lang)));
-        wrap.appendChild(pill);
+      for (var b = 0; b < DATA.hero.badges.length; b += 1) {
+        var badge = DATA.hero.badges[b];
+        var stat = el('div', 'ei-stat');
+        stat.appendChild(el('strong', 'ei-stat-value', badge.value));
+        stat.appendChild(el('span', 'ei-stat-label', pick(badge, lang)));
+        wrap.appendChild(stat);
       }
       metricsRoot.appendChild(wrap);
     }
 
-    var diagRoot = document.getElementById('hero-diagram-root');
-    if (diagRoot) {
-      clearNode(diagRoot);
-      var shell = el('div', 'ei-diagram-shell');
+    var root = document.getElementById('hero-diagram-root');
+    if (!root) return;
+    clearNode(root);
+    var loop = DATA.hero.dualLoop;
 
-      var head = el('div', 'ei-diagram-head');
-      head.appendChild(el('div', 'ei-diagram-title', t('hero.diagramTitle', lang)));
-      head.appendChild(el('div', 'ei-diagram-sub', t('hero.diagramSubtitle', lang)));
-      shell.appendChild(head);
+    var head = el('div', 'ei-card-head');
+    head.appendChild(el('h2', 'ei-card-title', t('hero.diagramTitle')));
+    head.appendChild(el('p', 'ei-card-sub', t('hero.diagramSubtitle')));
+    root.appendChild(head);
 
-      var stack = el('div', 'ei-loop-stack');
-      var nodes = DATA.hero.dualLoop.nodes;
-      for (var n = 0; n < nodes.length; n += 1) {
-        var item = nodes[n];
-        var box = el('div', 'liquid-well ei-loop-node');
-        var top = el('div', 'ei-loop-top');
-        top.appendChild(el('span', 'ei-loop-tag', pick(item.loopTag, lang)));
-        top.appendChild(el('span', 'ei-mono-pill', item.role));
-        box.appendChild(top);
-        box.appendChild(el('div', 'ei-loop-name', pick(item.title, lang)));
-        box.appendChild(el('div', 'ei-loop-desc', pick(item.desc, lang)));
-        stack.appendChild(box);
-
-        if (item.linkToNext) {
-          stack.appendChild(el('div', 'ei-loop-edge', '⇅ ' + pick(item.linkToNext, lang)));
-        }
+    var flow = el('ol', 'ei-flow');
+    for (var n = 0; n < loop.nodes.length; n += 1) {
+      var node = loop.nodes[n];
+      var step = el('li', 'ei-flow-step');
+      var row = el('div', 'ei-flow-row');
+      row.appendChild(squircle(node.icon, node.tint, 'lg'));
+      var body = el('div', 'ei-flow-body');
+      var top = el('div', 'ei-flow-top');
+      top.appendChild(el('strong', 'ei-flow-title', pick(node.title, lang)));
+      top.appendChild(el('span', 'ei-flow-tag', pick(node.loopTag, lang)));
+      body.appendChild(top);
+      body.appendChild(el('p', 'ei-flow-desc', pick(node.desc, lang)));
+      row.appendChild(body);
+      step.appendChild(row);
+      if (node.linkToNext) {
+        var link = el('div', 'ei-flow-link');
+        link.appendChild(el('span', 'ei-flow-line'));
+        link.appendChild(el('span', 'ei-flow-link-text', pick(node.linkToNext, lang)));
+        step.appendChild(link);
       }
-      shell.appendChild(stack);
-
-      var pillarsGrid = el('div', 'ei-pillars-grid');
-      var pillars = DATA.hero.dualLoop.pillars;
-      for (var p = 0; p < pillars.length; p += 1) {
-        var pil = pillars[p];
-        var pBox = el('div', 'ei-pillar-box');
-        pBox.appendChild(el('span', 'ei-loop-tag', pil.badge));
-        pBox.appendChild(el('div', 'ei-pillar-title', pick(pil.title, lang)));
-        pBox.appendChild(el('div', 'ei-pillar-desc', pick(pil.desc, lang)));
-        pillarsGrid.appendChild(pBox);
-      }
-      shell.appendChild(pillarsGrid);
-
-      diagRoot.appendChild(shell);
+      flow.appendChild(step);
     }
+    root.appendChild(flow);
+
+    var pillars = el('div', 'ei-pillars');
+    for (var p = 0; p < loop.pillars.length; p += 1) {
+      var pillar = loop.pillars[p];
+      var card = el('div', 'ei-pillar');
+      card.appendChild(squircle(pillar.icon, pillar.tint, 'sm'));
+      card.appendChild(el('strong', 'ei-pillar-title', pick(pillar.title, lang)));
+      card.appendChild(el('p', 'ei-pillar-desc', pick(pillar.desc, lang)));
+      pillars.appendChild(card);
+    }
+    root.appendChild(pillars);
   }
 
-  /* Section 2: 5 Pain-Point Comparisons */
+  /* Why: five problems, before vs. after */
   function renderPainPoints() {
+    var lang = state.lang;
     var grid = document.getElementById('pain-points-grid');
     if (!grid) return;
-    var lang = state.lang;
     clearNode(grid);
-
     for (var i = 0; i < DATA.painPoints.length; i += 1) {
-      var item = DATA.painPoints[i];
+      var p = DATA.painPoints[i];
       var card = el('article', 'liquid-card ei-pain-card');
-
       var head = el('div', 'ei-pain-head');
-      var leftHead = el('div', 'ei-toolbar');
-      leftHead.appendChild(el('span', 'ei-pain-num', '#' + item.num));
-      leftHead.appendChild(el('h3', 'ei-pain-title', pick(item.title, lang)));
-      head.appendChild(leftHead);
-      head.appendChild(el('span', 'ei-mono-pill', item.guard));
+      head.appendChild(squircle(p.icon, p.tint, 'md'));
+      head.appendChild(el('span', 'ei-pain-num', p.num));
       card.appendChild(head);
+      card.appendChild(el('h3', 'ei-pain-title', pick(p.title, lang)));
 
-      var cols = el('div', 'ei-pain-cols');
+      var before = el('div', 'ei-pain-row ei-pain-row--before');
+      var beforeLabel = el('div', 'ei-pain-label');
+      beforeLabel.appendChild(icon('xmark', 'ei-pain-mark'));
+      beforeLabel.appendChild(el('span', null, t('pain.legacyLabel')));
+      before.appendChild(beforeLabel);
+      before.appendChild(el('p', 'ei-pain-text', pick(p.legacy, lang)));
+      card.appendChild(before);
 
-      var legacyBox = el('div', 'liquid-well ei-pain-box ei-pain-legacy');
-      legacyBox.appendChild(el('div', 'ei-box-kicker', '✕ ' + t('pain.legacyLabel', lang)));
-      legacyBox.appendChild(el('div', '', pick(item.legacy, lang)));
-      cols.appendChild(legacyBox);
+      var after = el('div', 'ei-pain-row ei-pain-row--after');
+      var afterLabel = el('div', 'ei-pain-label');
+      afterLabel.appendChild(icon('check', 'ei-pain-mark'));
+      afterLabel.appendChild(el('span', null, t('pain.eurekaLabel')));
+      after.appendChild(afterLabel);
+      after.appendChild(el('p', 'ei-pain-text', pick(p.eureka, lang)));
+      card.appendChild(after);
 
-      var eurekaBox = el('div', 'liquid-well ei-pain-box ei-pain-eureka');
-      eurekaBox.appendChild(el('div', 'ei-box-kicker', '✓ ' + t('pain.eurekaLabel', lang)));
-      eurekaBox.appendChild(el('div', '', pick(item.eureka, lang)));
-      cols.appendChild(eurekaBox);
-
-      card.appendChild(cols);
       grid.appendChild(card);
     }
   }
 
-  /* Section 3: 4-Phase Pipeline Simulator & 4.5s Auto-Play */
+  /* How it works: Messages-style chat on the left, backstage on the right */
   function renderPipeline() {
     var lang = state.lang;
-    var phaseTabs = document.getElementById('phase-tabs');
-    var tabItems = [];
+    var phase = DATA.phases[state.phaseIdx];
+
+    var phaseItems = [];
     for (var i = 0; i < DATA.phases.length; i += 1) {
-      tabItems.push({ val: i, phase: DATA.phases[i] });
+      phaseItems.push({ val: DATA.phases[i].id, phase: DATA.phases[i] });
     }
-    ensureSegmentedButtons(phaseTabs, 'data-phase', tabItems, state.phaseIdx, function (entry) {
-      return entry.phase.code + ' · ' + pick(entry.phase.shortTitle, lang);
+    ensureSegmentedButtons(document.getElementById('phase-tabs'), 'data-phase', phaseItems, state.phaseIdx, function (item) {
+      return item.phase.code + ' · ' + pick(item.phase.shortTitle, lang);
     });
 
     var autoBtn = document.getElementById('btn-phase-autoplay');
     if (autoBtn) {
-      autoBtn.textContent = state.autoplayActive
-        ? t('pipeline.autoplayPause', lang)
-        : t('pipeline.autoplayStart', lang);
+      clearNode(autoBtn);
+      autoBtn.appendChild(icon(state.autoplayActive ? 'pause' : 'play'));
+      autoBtn.appendChild(el('span', null, t(state.autoplayActive ? 'pipeline.autoplayPause' : 'pipeline.autoplayStart')));
       autoBtn.setAttribute('aria-pressed', state.autoplayActive ? 'true' : 'false');
+      autoBtn.classList.toggle('is-playing', state.autoplayActive);
     }
 
-    var phase = DATA.phases[state.phaseIdx] || DATA.phases[0];
+    var head = document.getElementById('phase-stage-head');
+    if (head) {
+      clearNode(head);
+      var kicker = el('div', 'ei-stage-step');
+      kicker.appendChild(el('span', 'ei-stage-step-num', phase.code));
+      kicker.appendChild(el('span', 'ei-stage-step-of', '/ ' + DATA.phases.length));
+      head.appendChild(kicker);
+      var text = el('div', 'ei-stage-text');
+      text.appendChild(el('h3', 'ei-stage-title', pick(phase.title, lang)));
+      text.appendChild(el('p', 'ei-stage-summary', pick(phase.summary, lang)));
+      head.appendChild(text);
+      if (state.autoplayActive) {
+        var bar = el('div', 'ei-autoplay-bar');
+        bar.setAttribute('aria-hidden', 'true');
+        bar.appendChild(el('span', 'ei-autoplay-fill'));
+        head.appendChild(bar);
+      }
+    }
 
+    /* Left: what you see in your chat */
     var userPane = document.getElementById('phase-user-pane');
     if (userPane) {
       clearNode(userPane);
-      var uStack = el('div', 'ei-pane-stack');
-      uStack.appendChild(el('div', 'ei-pane-kicker', t('pipeline.userPaneTitle', lang)));
-      uStack.appendChild(el('h3', 'ei-phase-heading', pick(phase.title, lang)));
-      uStack.appendChild(el('p', 'ei-phase-summary', pick(phase.summary, lang)));
+      userPane.appendChild(label(t('pipeline.userPaneTitle'), 'ei-pane-label'));
+      var phone = el('div', 'ei-phone');
+      var chatHead = el('div', 'ei-chat-head');
+      var avatar = squircle('bubble', 'teal', 'md');
+      avatar.classList.add('ei-avatar');
+      chatHead.appendChild(avatar);
+      var who = el('div', 'ei-chat-who');
+      who.appendChild(el('strong', null, t('pipeline.chatName')));
+      who.appendChild(el('span', null, t('pipeline.chatStatus')));
+      chatHead.appendChild(who);
+      phone.appendChild(chatHead);
 
-      if (state.autoplayActive) {
-        var track = el('div', 'ei-progress-track');
-        var bar = el('div', 'ei-progress-bar');
-        bar.id = 'ei-phase-autoplay-bar';
-        track.appendChild(bar);
-        uStack.appendChild(track);
+      var chat = el('div', 'ei-chat-body');
+      if (phase.userIsSystem) {
+        chat.appendChild(el('div', 'ei-chat-system', pick(phase.userAction, lang)));
+      } else {
+        chat.appendChild(el('div', 'ei-bubble ei-bubble--me', pick(phase.userAction, lang)));
       }
+      chat.appendChild(el('div', 'ei-bubble ei-bubble--them', pick(phase.chatPreview, lang)));
 
-      uStack.appendChild(el('div', 'ei-chat-bubble ei-chat-user', pick(phase.userAction, lang)));
-      uStack.appendChild(el('div', 'ei-chat-bubble ei-chat-agent', pick(phase.chatPreview, lang)));
-
-      if (phase.decisionOptions && phase.decisionOptions.length > 0) {
-        var decWrap = el('div', 'ei-decision-list');
-        decWrap.appendChild(el('div', 'ei-box-kicker', t('pipeline.decisionTitle', lang)));
-        var pickedKey = state.phasePickedOption[phase.id] || phase.decisionOptions[0].key;
+      if (phase.decisionOptions && phase.decisionOptions.length) {
+        var dec = el('div', 'ei-decisions');
+        dec.appendChild(el('div', 'ei-decisions-title', t('pipeline.decisionTitle')));
+        var list = el('div', 'ei-decision-list');
+        var picked = state.phasePickedOption[phase.id];
         for (var d = 0; d < phase.decisionOptions.length; d += 1) {
           var opt = phase.decisionOptions[d];
-          var optBtn = el(
-            'button',
-            'ei-decision-btn' + (pickedKey === opt.key ? ' is-picked' : ''),
-            pick(opt, lang)
-          );
+          var optBtn = el('button', 'ei-decision');
           optBtn.type = 'button';
           optBtn.setAttribute('data-pick-decision', opt.key);
-          decWrap.appendChild(optBtn);
+          if (opt.recommended) optBtn.classList.add('is-recommended');
+          if (picked === opt.key) optBtn.classList.add('is-picked');
+          optBtn.appendChild(el('span', 'ei-decision-key', opt.key));
+          optBtn.appendChild(el('span', 'ei-decision-text', pick(opt, lang)));
+          if (opt.recommended) {
+            optBtn.appendChild(capsule(t('pipeline.recommended'), 'blue'));
+          }
+          if (picked === opt.key) {
+            optBtn.appendChild(icon('check', 'ei-decision-check'));
+          }
+          list.appendChild(optBtn);
         }
-        uStack.appendChild(decWrap);
+        dec.appendChild(list);
+        chat.appendChild(dec);
       }
-
-      userPane.appendChild(uStack);
+      phone.appendChild(chat);
+      userPane.appendChild(phone);
     }
 
+    /* Right: what the team is doing meanwhile */
     var swarmPane = document.getElementById('phase-swarm-pane');
     if (swarmPane) {
       clearNode(swarmPane);
-      var sStack = el('div', 'ei-pane-stack');
-      sStack.appendChild(el('div', 'ei-pane-kicker', t('pipeline.swarmPaneTitle', lang)));
-      sStack.appendChild(el('div', 'ei-guard-banner', '🛡 ' + pick(phase.guardBadge, lang)));
+      swarmPane.appendChild(label(t('pipeline.swarmPaneTitle'), 'ei-pane-label'));
 
-      sStack.appendChild(el('div', 'ei-box-kicker', t('pipeline.activeAgentsLabel', lang)));
-      var agentRow = el('div', 'ei-badges-wrap');
+      var guard = el('div', 'ei-guard');
+      guard.appendChild(icon('shield'));
+      guard.appendChild(el('span', null, pick(phase.guardBadge, lang)));
+      swarmPane.appendChild(guard);
+
+      var whoBlock = el('div', 'ei-block');
+      whoBlock.appendChild(label(t('pipeline.activeAgentsLabel')));
+      var chips = el('div', 'ei-agent-chips');
       for (var a = 0; a < phase.activeAgents.length; a += 1) {
-        agentRow.appendChild(el('span', 'ei-mono-pill', phase.activeAgents[a]));
+        var ag = findById(DATA.agents, phase.activeAgents[a]);
+        if (!ag) continue;
+        var chip = el('span', 'ei-agent-chip');
+        chip.appendChild(squircle(ag.icon, ag.tint, 'xs'));
+        chip.appendChild(el('span', null, pick(ag.title, lang)));
+        chips.appendChild(chip);
       }
-      sStack.appendChild(agentRow);
+      whoBlock.appendChild(chips);
+      swarmPane.appendChild(whoBlock);
 
-      sStack.appendChild(el('div', 'ei-box-kicker', t('pipeline.boardTraceLabel', lang)));
-      var logBox = el('div', 'ei-log-list');
+      var logBlock = el('div', 'ei-block');
+      logBlock.appendChild(label(t('pipeline.boardTraceLabel')));
+      var log = el('ol', 'ei-timeline');
       for (var l = 0; l < phase.boardLog.length; l += 1) {
-        logBox.appendChild(el('div', '', pick(phase.boardLog[l], lang)));
+        var item = phase.boardLog[l];
+        var li = el('li', 'ei-timeline-item');
+        li.appendChild(el('time', 'ei-timeline-time', item.time));
+        li.appendChild(el('p', 'ei-timeline-text', pick(item, lang)));
+        log.appendChild(li);
       }
-      sStack.appendChild(logBox);
+      logBlock.appendChild(log);
+      swarmPane.appendChild(logBlock);
 
-      sStack.appendChild(el('div', 'ei-box-kicker', t('pipeline.artifactsLabel', lang)));
-      var artRow = el('div', 'ei-badges-wrap');
-      for (var r = 0; r < phase.artifacts.length; r += 1) {
-        artRow.appendChild(el('span', 'ei-mono-pill', phase.artifacts[r]));
+      var fileBlock = el('div', 'ei-block');
+      fileBlock.appendChild(label(t('pipeline.artifactsLabel')));
+      var files = el('ul', 'ei-files');
+      for (var f = 0; f < phase.artifacts.length; f += 1) {
+        var art = phase.artifacts[f];
+        var fileRow = el('li', 'ei-file');
+        fileRow.appendChild(icon('doc', 'ei-file-icon'));
+        var fileText = el('div', 'ei-file-text');
+        fileText.appendChild(el('span', 'ei-file-name', pick(art, lang)));
+        fileText.appendChild(el('code', 'ei-file-path', art.file));
+        fileRow.appendChild(fileText);
+        files.appendChild(fileRow);
       }
-      sStack.appendChild(artRow);
-
-      swarmPane.appendChild(sStack);
+      fileBlock.appendChild(files);
+      swarmPane.appendChild(fileBlock);
     }
   }
 
@@ -704,13 +884,17 @@
     }, PHASE_AUTOPLAY_MS);
   }
 
-  /* Section 4: 3-Layer Live Experiment Portal Mini-Demo */
+  /* Results report: advisor / student / paper views */
   function findPortalNode(nodeId) {
     var list = DATA.portalDemo.student.nodes;
-    for (var i = 0; i < list.length; i += 1) {
-      if (list[i].id === nodeId) return list[i];
-    }
-    return list[list.length - 1];
+    return findById(list, nodeId) || list[list.length - 1];
+  }
+
+  function statusTone(status) {
+    if (status === 'champion') return 'green';
+    if (status === 'pruned') return 'red';
+    if (status === 'baseline') return 'gray';
+    return 'blue';
   }
 
   function renderPortalNodeDetail(container) {
@@ -719,49 +903,60 @@
     var lang = state.lang;
     var node = findPortalNode(state.selectedNodeId);
 
-    var top = el('div', 'ei-loop-top');
-    top.appendChild(el('span', 'ei-mono-pill', node.id));
-    top.appendChild(el('span', 'ei-loop-tag', pick(node.statusBadge, lang)));
+    var top = el('div', 'ei-node-top');
+    top.appendChild(el('strong', 'ei-node-label', pick(node.label, lang)));
+    top.appendChild(capsule(pick(node.statusBadge, lang), statusTone(node.status)));
     container.appendChild(top);
 
-    var scoreLine = el('div', 'ei-score-val', 'P99: ' + node.score);
-    container.appendChild(scoreLine);
-
+    var score = el('div', 'ei-node-score');
+    score.appendChild(el('strong', null, node.scoreNum.toFixed(2)));
+    score.appendChild(el('span', null, t('portal.unitMs')));
+    container.appendChild(score);
     container.appendChild(
-      el('div', 'ei-box-kicker', 'P99.9: ' + node.worstSlice + '  ·  ' + node.overhead)
+      el('div', 'ei-node-meta', t('portal.worstLabel') + ' ' + node.worstSlice + '  ·  ' + t('portal.overheadLabel') + ' ' + node.overhead)
     );
-    container.appendChild(el('div', 'ei-loop-name', pick(node.operator, lang)));
-    container.appendChild(el('p', 'ei-phase-summary', pick(node.summary, lang)));
-    container.appendChild(el('div', 'ei-loop-desc', '▸ ' + pick(node.keyChange, lang)));
-    container.appendChild(el('div', 'ei-guard-banner', pick(node.verdictReason, lang)));
+
+    container.appendChild(el('div', 'ei-node-op', pick(node.operator, lang)));
+    container.appendChild(el('p', 'ei-node-summary', pick(node.summary, lang)));
+
+    var change = el('div', 'ei-node-field');
+    change.appendChild(label(t('portal.keyChangeLabel')));
+    change.appendChild(el('p', null, pick(node.keyChange, lang)));
+    container.appendChild(change);
+
+    var verdict = el('div', 'ei-callout');
+    verdict.setAttribute('data-tone', statusTone(node.status));
+    verdict.appendChild(el('strong', null, t('portal.verdictLabel')));
+    verdict.appendChild(el('p', null, pick(node.verdictReason, lang)));
+    container.appendChild(verdict);
   }
 
-  function formatLatencyDiff(numA, numB, lang) {
+  function diffMetricRow(labelKey, numA, numB) {
+    var lang = state.lang;
+    var row = el('div', 'ei-diff-row');
+    row.appendChild(el('span', 'ei-diff-label', t(labelKey)));
+    var values = el('div', 'ei-diff-values');
+    values.appendChild(el('span', 'ei-diff-a', numA.toFixed(2)));
+    values.appendChild(icon('arrowRight', 'ei-diff-arrow'));
+    values.appendChild(el('strong', 'ei-diff-b', numB.toFixed(2) + ' ' + t('portal.unitMs')));
+    row.appendChild(values);
+
     var delta = numB - numA;
-    var pct = numA !== 0 ? (delta / numA) * 100 : 0;
-    var sign = delta > 0 ? '+' : '';
-    var verdictWord;
+    var pct = numA !== 0 ? Math.abs((delta / numA) * 100).toFixed(1) + '%' : '';
+    var tone;
+    var text;
     if (Math.abs(delta) < 0.005) {
-      verdictWord = lang === 'zh' ? '持平' : 'tie';
+      tone = 'gray';
+      text = t('portal.diffTie');
     } else if (delta < 0) {
-      verdictWord = lang === 'zh' ? '降低 (更优)' : 'faster (better)';
+      tone = 'green';
+      text = lang === 'zh' ? t('portal.diffFaster') + ' ' + pct : pct + ' ' + t('portal.diffFaster');
     } else {
-      verdictWord = lang === 'zh' ? '恶化 (倒退)' : 'slower (regressed)';
+      tone = 'red';
+      text = lang === 'zh' ? t('portal.diffSlower') + ' ' + pct : pct + ' ' + t('portal.diffSlower');
     }
-    return (
-      numA.toFixed(2) +
-      ' ms → ' +
-      numB.toFixed(2) +
-      ' ms (' +
-      sign +
-      delta.toFixed(2) +
-      ' ms / ' +
-      sign +
-      pct.toFixed(1) +
-      '% ' +
-      verdictWord +
-      ')'
-    );
+    row.appendChild(capsule(text, tone));
+    return row;
   }
 
   function renderPortalAbDiffResults(container) {
@@ -771,214 +966,163 @@
     var nodeA = findPortalNode(state.diffRoundA);
     var nodeB = findPortalNode(state.diffRoundB);
 
-    var c1 = el('div', 'liquid-well ei-loop-node');
-    c1.appendChild(el('div', 'ei-loop-tag', t('portal.diffDeltaScore', lang)));
-    c1.appendChild(el('div', 'ei-loop-name', formatLatencyDiff(nodeA.scoreNum, nodeB.scoreNum, lang)));
-    container.appendChild(c1);
+    var metrics = el('div', 'ei-diff-rows');
+    metrics.appendChild(diffMetricRow('portal.diffDeltaScore', nodeA.scoreNum, nodeB.scoreNum));
+    metrics.appendChild(diffMetricRow('portal.diffWorstSlice', nodeA.worstSliceNum, nodeB.worstSliceNum));
+    container.appendChild(metrics);
 
-    var c2 = el('div', 'liquid-well ei-loop-node');
-    c2.appendChild(el('div', 'ei-loop-tag', t('portal.diffWorstSlice', lang)));
-    c2.appendChild(
-      el('div', 'ei-loop-name', formatLatencyDiff(nodeA.worstSliceNum, nodeB.worstSliceNum, lang))
-    );
-    container.appendChild(c2);
+    var pair = el('div', 'ei-diff-pair');
+    var sides = [nodeA, nodeB];
+    for (var i = 0; i < sides.length; i += 1) {
+      var n = sides[i];
+      var side = el('div', 'ei-diff-side');
+      var sideTop = el('div', 'ei-diff-side-top');
+      sideTop.appendChild(el('strong', null, pick(n.label, lang)));
+      sideTop.appendChild(capsule(pick(n.statusBadge, lang), statusTone(n.status)));
+      side.appendChild(sideTop);
+      side.appendChild(label(t('portal.diffOperator')));
+      side.appendChild(el('p', 'ei-diff-side-text', pick(n.operator, lang)));
+      side.appendChild(label(t('portal.diffVerdict')));
+      side.appendChild(el('p', 'ei-diff-side-text', pick(n.verdictReason, lang)));
+      pair.appendChild(side);
+    }
+    container.appendChild(pair);
+  }
 
-    var c3 = el('div', 'liquid-well ei-loop-node');
-    c3.appendChild(el('div', 'ei-loop-tag', t('portal.diffOperator', lang)));
-    c3.appendChild(
-      el(
-        'div',
-        'ei-loop-desc',
-        '[' + nodeA.id + '] ' + pick(nodeA.operator, lang) + '\n↓\n[' + nodeB.id + '] ' + pick(nodeB.operator, lang)
-      )
-    );
-    c3.style.whiteSpace = 'pre-line';
-    container.appendChild(c3);
-
-    var c4 = el('div', 'liquid-well ei-loop-node');
-    c4.appendChild(el('div', 'ei-loop-tag', t('portal.diffVerdict', lang)));
-    c4.appendChild(
-      el(
-        'div',
-        'ei-loop-desc',
-        '[' + nodeA.id + '] ' + pick(nodeA.verdictReason, lang) + '\n↓\n[' + nodeB.id + '] ' + pick(nodeB.verdictReason, lang)
-      )
-    );
-    c4.style.whiteSpace = 'pre-line';
-    container.appendChild(c4);
+  function buildRoundSelect(id, value) {
+    var lang = state.lang;
+    var wrap = el('span', 'ei-select-wrap');
+    var select = el('select', 'ei-select');
+    select.id = id;
+    var nodes = DATA.portalDemo.student.nodes;
+    for (var i = 0; i < nodes.length; i += 1) {
+      var opt = el('option', null, pick(nodes[i].label, lang));
+      opt.value = nodes[i].id;
+      if (nodes[i].id === value) {
+        opt.selected = true;
+        opt.setAttribute('selected', 'selected');
+      }
+      select.appendChild(opt);
+    }
+    select.value = value;
+    wrap.appendChild(select);
+    return wrap;
   }
 
   function buildStudentTrajectorySvg(lang) {
     var st = DATA.portalDemo.student;
     var svg = svgEl('svg', {
-      viewBox: '0 0 680 245',
-      class: 'ei-curve-svg',
+      viewBox: '0 0 680 250',
+      class: 'ei-chart',
       role: 'img',
       'aria-label': pick(DATA.portalDemo.topicBadge, lang)
     });
 
-    var isDark = state.theme === 'midnight';
-    var gridStroke = isDark ? 'rgba(148,163,184,0.16)' : 'rgba(15,23,42,0.09)';
-    var labelFill = isDark ? '#cbd5e1' : '#334155';
-    var trunkStroke = isDark ? '#2dd4bf' : '#0f766e';
-    var prunedStroke = isDark ? '#fb7185' : '#e11d48';
-    var donorStroke = isDark ? '#60a5fa' : '#2563eb';
-
-    var gridYs = [50, 112, 170, 215];
+    var gridYs = [48, 112, 170, 222];
     for (var g = 0; g < gridYs.length; g += 1) {
-      svg.appendChild(
-        svgEl('line', {
-          x1: 42,
-          y1: gridYs[g],
-          x2: 650,
-          y2: gridYs[g],
-          stroke: gridStroke,
-          'stroke-width': 1
-        })
-      );
+      svg.appendChild(svgEl('line', { x1: 36, y1: gridYs[g], x2: 656, y2: gridYs[g], class: 'ei-chart-grid' }));
     }
 
-    /* Open-SOTA Reference Dashed Line */
-    svg.appendChild(
-      svgEl('line', {
-        x1: 42,
-        y1: st.sotaLineY,
-        x2: 650,
-        y2: st.sotaLineY,
-        stroke: donorStroke,
-        'stroke-width': 1.5,
-        'stroke-dasharray': '5 4'
-      })
-    );
-    var sotaTxt = svgEl('text', {
-      x: 48,
-      y: st.sotaLineY - 7,
-      fill: donorStroke,
-      'font-size': '11',
-      'font-weight': '600'
-    });
+    var axis = svgEl('text', { x: 36, y: 20, class: 'ei-chart-axis' });
+    axis.textContent = '↓ ' + t('portal.axisLabel');
+    svg.appendChild(axis);
+
+    svg.appendChild(svgEl('line', { x1: 36, y1: st.sotaLineY, x2: 656, y2: st.sotaLineY, class: 'ei-chart-sota' }));
+    var sotaTxt = svgEl('text', { x: 656, y: st.sotaLineY - 8, class: 'ei-chart-sota-label', 'text-anchor': 'end' });
     sotaTxt.textContent = pick(st.sotaLabel, lang);
     svg.appendChild(sotaTxt);
 
-    /* Trajectory Edges */
     for (var e = 0; e < st.edges.length; e += 1) {
       var edge = st.edges[e];
-      var fromNode = findPortalNode(edge.from);
-      var toNode = findPortalNode(edge.to);
+      var from = findPortalNode(edge.from);
+      var to = findPortalNode(edge.to);
       if (edge.kind === 'donor') {
-        var midX = ((fromNode.x + toNode.x) / 2).toFixed(1);
-        var pathD = 'M ' + fromNode.x + ' ' + fromNode.y + ' Q ' + midX + ' 232 ' + toNode.x + ' ' + toNode.y;
+        var midX = ((from.x + to.x) / 2).toFixed(1);
         svg.appendChild(
           svgEl('path', {
-            d: pathD,
-            fill: 'none',
-            stroke: donorStroke,
-            'stroke-width': 1.8,
-            'stroke-dasharray': '4 4',
-            opacity: '0.75'
+            d: 'M ' + from.x + ' ' + from.y + ' Q ' + midX + ' 240 ' + to.x + ' ' + to.y,
+            class: 'ei-chart-edge ei-chart-edge--donor'
           })
         );
       } else {
         svg.appendChild(
           svgEl('line', {
-            x1: fromNode.x,
-            y1: fromNode.y,
-            x2: toNode.x,
-            y2: toNode.y,
-            stroke: edge.kind === 'pruned' ? prunedStroke : trunkStroke,
-            'stroke-width': edge.kind === 'pruned' ? 2 : 3,
-            'stroke-dasharray': edge.kind === 'pruned' ? '6 4' : ''
+            x1: from.x,
+            y1: from.y,
+            x2: to.x,
+            y2: to.y,
+            class: 'ei-chart-edge ei-chart-edge--' + edge.kind
           })
         );
       }
     }
 
-    /* Clickable Trajectory Nodes */
     for (var n = 0; n < st.nodes.length; n += 1) {
       var node = st.nodes[n];
       var selected = node.id === state.selectedNodeId;
-      var fill = trunkStroke;
-      if (node.status === 'pruned') fill = prunedStroke;
-      if (node.status === 'baseline') fill = isDark ? '#94a3b8' : '#475569';
-      if (node.status === 'champion') fill = isDark ? '#34d399' : '#059669';
-
-      var gNode = svgEl('g', {
-        class: 'ei-svg-node',
+      var group = svgEl('g', {
+        class: 'ei-chart-node ei-chart-node--' + statusTone(node.status) + (selected ? ' is-selected' : ''),
         tabindex: '0',
         role: 'button',
         'data-node-id': node.id,
-        'aria-label': node.id + ' ' + node.score
+        'aria-pressed': selected ? 'true' : 'false',
+        'aria-label': pick(node.label, lang) + ' · ' + node.score
       });
-
-      if (selected) {
-        gNode.appendChild(
-          svgEl('circle', {
-            cx: node.x,
-            cy: node.y,
-            r: 15,
-            fill: 'none',
-            stroke: fill,
-            'stroke-width': 2.5,
-            opacity: '0.55'
-          })
-        );
-      }
-
-      gNode.appendChild(
-        svgEl('circle', {
-          cx: node.x,
-          cy: node.y,
-          r: node.status === 'champion' ? 9.5 : 7.5,
-          fill: fill,
-          stroke: isDark ? '#050a14' : '#ffffff',
-          'stroke-width': 2.2
-        })
-      );
-
-      var yOffset = node.status === 'pruned' ? -15 : 22;
-      var lbl = svgEl('text', {
-        x: node.x,
-        y: node.y + yOffset,
-        fill: labelFill,
-        'font-size': '11.5',
-        'font-weight': selected ? '800' : '600',
-        'text-anchor': 'middle'
-      });
-      lbl.textContent = node.id;
-      gNode.appendChild(lbl);
-
-      var valTxt = svgEl('text', {
-        x: node.x,
-        y: node.y + (node.status === 'pruned' ? -28 : 35),
-        fill: fill,
-        'font-size': '11',
-        'font-weight': '700',
-        'text-anchor': 'middle'
-      });
+      group.appendChild(svgEl('circle', { cx: node.x, cy: node.y, r: 16, class: 'ei-chart-halo' }));
+      group.appendChild(svgEl('circle', { cx: node.x, cy: node.y, r: node.status === 'champion' ? 9.5 : 7.5, class: 'ei-chart-dot' }));
+      var above = node.status === 'pruned';
+      var nameTxt = svgEl('text', { x: node.x, y: node.y + (above ? -16 : 24), class: 'ei-chart-name', 'text-anchor': 'middle' });
+      nameTxt.textContent = pick(node.label, lang);
+      group.appendChild(nameTxt);
+      var valTxt = svgEl('text', { x: node.x, y: node.y + (above ? -30 : 38), class: 'ei-chart-value', 'text-anchor': 'middle' });
       valTxt.textContent = node.score;
-      gNode.appendChild(valTxt);
-
-      svg.appendChild(gNode);
+      group.appendChild(valTxt);
+      svg.appendChild(group);
     }
-
     return svg;
+  }
+
+  function renderPaperCode() {
+    var lang = state.lang;
+    var bar = document.getElementById('paper-format-tabs');
+    ensureSegmentedButtons(
+      bar,
+      'data-paper-fmt',
+      [
+        { val: 'latex', key: 'portal.exportLatex' },
+        { val: 'markdown', key: 'portal.exportMarkdown' }
+      ],
+      state.paperFormat,
+      function (item) {
+        return t(item.key, lang);
+      }
+    );
+    var copyBtn = document.getElementById('portal-paper-copy');
+    if (copyBtn) {
+      copyBtn.setAttribute('data-copy-kind', state.paperFormat);
+      var span = copyBtn.querySelector('.ei-btn-text');
+      if (span) {
+        span.textContent = t(state.paperFormat === 'latex' ? 'portal.copyLatex' : 'portal.copyMarkdown');
+      }
+    }
+    var box = document.getElementById('portal-paper-code-box');
+    if (box) {
+      box.textContent = state.paperFormat === 'latex' ? DATA.portalDemo.paper.latex : DATA.portalDemo.paper.markdown;
+    }
   }
 
   function renderPortal() {
     var lang = state.lang;
+    var demo = DATA.portalDemo;
     var urlBar = document.getElementById('portal-url-bar');
     if (urlBar) {
-      var fullDualPath =
-        '/r/kv-skew-p99--8f3a9c12/#topic=T1&round=' +
-        state.selectedNodeId +
-        ' · .eureka-research-swarm/portal/index.html';
-      urlBar.setAttribute('title', fullDualPath);
-      urlBar.textContent = '/r/kv-skew-p99--8f3a9c12/#topic=T1&round=' + state.selectedNodeId;
+      var path = '/r/kv-hot-keys--8f3a9c12/#topic=T1&round=' + state.selectedNodeId;
+      urlBar.setAttribute('title', path + ' · .eureka-research-swarm/portal/index.html');
+      urlBar.textContent = path;
     }
 
-    var layerTabs = document.getElementById('portal-layer-tabs');
     ensureSegmentedButtons(
-      layerTabs,
+      document.getElementById('portal-layer-tabs'),
       'data-portal-layer',
       [
         { val: 'advisor', key: 'portal.tabAdvisor' },
@@ -994,594 +1138,541 @@
     var stage = document.getElementById('portal-stage-body');
     if (!stage) return;
     clearNode(stage);
+    stage.setAttribute('data-layer', state.portalLayer);
 
-    var wrap = el('div', 'ei-portal-wrap');
-    wrap.appendChild(el('div', 'ei-pane-kicker', pick(DATA.portalDemo.topicBadge, lang)));
+    var topic = el('div', 'ei-topic');
+    topic.appendChild(icon('flask'));
+    topic.appendChild(el('span', null, pick(demo.topicBadge, lang)));
+    stage.appendChild(topic);
 
     if (state.portalLayer === 'advisor') {
-      var adv = DATA.portalDemo.advisor;
-      var headlineWell = el('div', 'liquid-well ei-pain-box ei-pain-eureka', pick(adv.headline, lang));
-      wrap.appendChild(headlineWell);
+      var adv = demo.advisor;
+      var headline = el('div', 'ei-headline');
+      headline.appendChild(el('div', 'ei-headline-label', t('portal.headlineLabel')));
+      headline.appendChild(el('p', 'ei-headline-text', pick(adv.headline, lang)));
+      stage.appendChild(headline);
 
+      stage.appendChild(el('p', 'ei-hint', t('portal.metricHint')));
       var board = el('div', 'ei-scoreboard');
       for (var s = 0; s < adv.scoreboard.length; s += 1) {
         var sc = adv.scoreboard[s];
-        var sCard = el('div', 'liquid-well ei-score-card' + (sc.tone === 'winner' ? ' is-winner' : ''));
-        sCard.appendChild(el('div', 'ei-loop-tag', pick(sc.tag, lang)));
-        sCard.appendChild(el('div', 'ei-loop-name', pick(sc.name, lang)));
-        sCard.appendChild(el('div', 'ei-score-val', sc.metric));
-        sCard.appendChild(el('div', 'ei-mono-pill', pick(sc.delta, lang)));
-        sCard.appendChild(el('div', 'ei-loop-desc', pick(sc.subMetric, lang)));
-        board.appendChild(sCard);
+        var tile = el('div', 'ei-score');
+        tile.setAttribute('data-tone', sc.tone);
+        tile.appendChild(el('span', 'ei-score-tag', pick(sc.tag, lang)));
+        var metric = el('div', 'ei-score-metric');
+        metric.appendChild(el('strong', null, sc.metric));
+        metric.appendChild(el('span', null, t('portal.unitMs')));
+        tile.appendChild(metric);
+        tile.appendChild(el('span', 'ei-score-name', pick(sc.name, lang)));
+        tile.appendChild(el('span', 'ei-score-delta', pick(sc.delta, lang)));
+        tile.appendChild(el('span', 'ei-score-sub', pick(sc.subMetric, lang)));
+        board.appendChild(tile);
       }
-      wrap.appendChild(board);
+      stage.appendChild(board);
 
-      wrap.appendChild(el('div', 'ei-box-kicker', t('portal.threeElementsTitle', lang)));
-      var threeGrid = el('div', 'ei-three-grid');
-      for (var e = 0; e < adv.threeElements.length; e += 1) {
-        var elem = adv.threeElements[e];
-        var eCard = el('div', 'liquid-well ei-loop-node');
-        eCard.appendChild(el('div', 'ei-loop-tag', pick(elem.label, lang)));
-        eCard.appendChild(el('div', 'ei-loop-desc', pick(elem.text, lang)));
-        threeGrid.appendChild(eCard);
+      var cols = el('div', 'ei-portal-columns');
+      var left = el('div', 'ei-portal-col');
+      left.appendChild(label(t('portal.threeElementsTitle')));
+      var tones = { evidence: 'green', boundary: 'orange', open: 'blue' };
+      var elList = el('ul', 'ei-list');
+      for (var x = 0; x < adv.threeElements.length; x += 1) {
+        var item = adv.threeElements[x];
+        var row = el('li', 'ei-list-row');
+        row.appendChild(squircle(item.icon, tones[item.id] || 'blue', 'sm'));
+        var body = el('div', 'ei-list-body');
+        body.appendChild(el('strong', 'ei-list-title', pick(item.label, lang)));
+        body.appendChild(el('p', 'ei-list-text', pick(item.text, lang)));
+        row.appendChild(body);
+        elList.appendChild(row);
       }
-      wrap.appendChild(threeGrid);
+      left.appendChild(elList);
+      cols.appendChild(left);
 
-      wrap.appendChild(el('div', 'ei-box-kicker', t('portal.sealsTitle', lang)));
-      var sealsRow = el('div', 'ei-seals-row');
-      for (var c = 0; c < adv.seals.length; c += 1) {
-        var seal = adv.seals[c];
-        var sealBox = el('div', 'ei-seal-pill');
-        sealBox.appendChild(el('span', 'ei-loop-tag', '✓ ' + seal.code));
-        sealBox.appendChild(el('span', 'ei-pillar-desc', pick(seal, lang)));
-        sealsRow.appendChild(sealBox);
+      var right = el('div', 'ei-portal-col');
+      right.appendChild(label(t('portal.sealsTitle')));
+      var sealList = el('ul', 'ei-list');
+      for (var k = 0; k < adv.seals.length; k += 1) {
+        var seal = adv.seals[k];
+        var sealRow = el('li', 'ei-list-row');
+        var dot = el('span', 'ei-check-dot');
+        dot.appendChild(icon('check'));
+        sealRow.appendChild(dot);
+        var sealBody = el('div', 'ei-list-body');
+        sealBody.appendChild(el('strong', 'ei-list-title', pick(seal.title, lang)));
+        sealBody.appendChild(el('p', 'ei-list-text', pick(seal, lang)));
+        sealRow.appendChild(sealBody);
+        sealList.appendChild(sealRow);
       }
-      wrap.appendChild(sealsRow);
+      right.appendChild(sealList);
+      cols.appendChild(right);
+      stage.appendChild(cols);
     } else if (state.portalLayer === 'student') {
-      var topGrid = el('div', 'ei-student-top');
+      stage.appendChild(el('p', 'ei-hint', t('portal.curveHint')));
+      var chartCard = el('div', 'ei-chart-card');
+      chartCard.appendChild(buildStudentTrajectorySvg(lang));
+      stage.appendChild(chartCard);
 
-      var svgContainer = el('div', 'liquid-well ei-svg-box');
-      svgContainer.appendChild(el('div', 'ei-box-kicker', t('portal.curveHint', lang)));
-      svgContainer.appendChild(buildStudentTrajectorySvg(lang));
-      topGrid.appendChild(svgContainer);
+      var studentCols = el('div', 'ei-student-columns');
+      var detail = el('div', 'ei-node-detail');
+      detail.id = 'portal-node-detail';
+      renderPortalNodeDetail(detail);
+      studentCols.appendChild(detail);
 
-      var detailWell = el('div', 'liquid-well ei-pane-stack');
-      detailWell.id = 'portal-node-detail';
-      detailWell.style.padding = '16px';
-      detailWell.style.borderRadius = '20px';
-      renderPortalNodeDetail(detailWell);
-      topGrid.appendChild(detailWell);
-
-      wrap.appendChild(topGrid);
-
-      var diffPanel = el('div', 'liquid-well ei-diff-panel');
-      var diffHead = el('div', 'ei-toolbar');
-      diffHead.appendChild(el('div', 'ei-diagram-title', t('portal.abDiffTitle', lang)));
-
-      var ctrls = el('div', 'ei-diff-controls');
-      var nodes = DATA.portalDemo.student.nodes;
-
-      var wrapA = el('label', 'ei-select-wrap', t('portal.roundALabel', lang));
-      var selA = el('select', 'ei-select');
-      selA.id = 'diff-round-a';
-      for (var ia = 0; ia < nodes.length; ia += 1) {
-        var optA = el('option', '', nodes[ia].id + ' (' + nodes[ia].score + ')');
-        optA.value = nodes[ia].id;
-        if (nodes[ia].id === state.diffRoundA) optA.selected = true;
-        selA.appendChild(optA);
-      }
-      wrapA.appendChild(selA);
-      ctrls.appendChild(wrapA);
-
-      var wrapB = el('label', 'ei-select-wrap', t('portal.roundBLabel', lang));
-      var selB = el('select', 'ei-select');
-      selB.id = 'diff-round-b';
-      for (var ib = 0; ib < nodes.length; ib += 1) {
-        var optB = el('option', '', nodes[ib].id + ' (' + nodes[ib].score + ')');
-        optB.value = nodes[ib].id;
-        if (nodes[ib].id === state.diffRoundB) optB.selected = true;
-        selB.appendChild(optB);
-      }
-      wrapB.appendChild(selB);
-      ctrls.appendChild(wrapB);
-
-      diffHead.appendChild(ctrls);
-      diffPanel.appendChild(diffHead);
-
-      var diffGrid = el('div', 'ei-diff-grid');
-      diffGrid.id = 'portal-ab-diff-output';
-      renderPortalAbDiffResults(diffGrid);
-      diffPanel.appendChild(diffGrid);
-
-      wrap.appendChild(diffPanel);
+      var diff = el('div', 'ei-diff');
+      diff.appendChild(el('h4', 'ei-diff-title', t('portal.abDiffTitle')));
+      var pickers = el('div', 'ei-diff-pickers');
+      pickers.appendChild(el('span', 'ei-diff-word', t('portal.roundALabel')));
+      pickers.appendChild(buildRoundSelect('diff-round-a', state.diffRoundA));
+      pickers.appendChild(el('span', 'ei-diff-word', t('portal.roundBLabel')));
+      pickers.appendChild(buildRoundSelect('diff-round-b', state.diffRoundB));
+      diff.appendChild(pickers);
+      var output = el('div', 'ei-diff-output');
+      output.id = 'portal-ab-diff-output';
+      renderPortalAbDiffResults(output);
+      diff.appendChild(output);
+      studentCols.appendChild(diff);
+      stage.appendChild(studentCols);
     } else {
-      var pap = DATA.portalDemo.paper;
-      wrap.appendChild(el('div', 'ei-box-kicker', t('portal.tableTitle', lang)));
-
-      var tblWrap = el('div', 'ei-table-scroll');
+      stage.appendChild(label(t('portal.tableTitle')));
+      var scroller = el('div', 'ei-table-scroll');
       var table = el('table', 'ei-table');
       var thead = el('thead');
-      var hRow = el('tr');
-      hRow.appendChild(el('th', '', t('portal.colMethod', lang)));
-      hRow.appendChild(el('th', '', t('portal.colPrimary', lang)));
-      hRow.appendChild(el('th', '', t('portal.colWorst', lang)));
-      hRow.appendChild(el('th', '', t('portal.colOverhead', lang)));
-      hRow.appendChild(el('th', '', t('portal.colNTest', lang)));
-      thead.appendChild(hRow);
+      var headRow = el('tr');
+      var colKeys = ['portal.colMethod', 'portal.colPrimary', 'portal.colWorst', 'portal.colOverhead', 'portal.colNTest'];
+      for (var c = 0; c < colKeys.length; c += 1) {
+        headRow.appendChild(el('th', null, t(colKeys[c])));
+      }
+      thead.appendChild(headRow);
       table.appendChild(thead);
-
       var tbody = el('tbody');
-      for (var r = 0; r < pap.rows.length; r += 1) {
-        var row = pap.rows[r];
-        var tr = el('tr', row.isWinner ? 'is-winner' : '');
-        tr.appendChild(el('td', '', pick(row.method, lang)));
-        tr.appendChild(el('td', '', row.primaryMetric));
-        tr.appendChild(el('td', '', row.worstSlice));
-        tr.appendChild(el('td', '', row.overhead));
-        tr.appendChild(el('td', '', row.nTest));
+      for (var r = 0; r < demo.paper.rows.length; r += 1) {
+        var data = demo.paper.rows[r];
+        var tr = el('tr', data.isWinner ? 'is-winner' : '');
+        tr.appendChild(el('td', null, pick(data.method, lang)));
+        tr.appendChild(el('td', null, data.primaryMetric));
+        tr.appendChild(el('td', null, data.worstSlice));
+        tr.appendChild(el('td', null, data.overhead));
+        tr.appendChild(el('td', null, data.nTest));
         tbody.appendChild(tr);
       }
       table.appendChild(tbody);
-      tblWrap.appendChild(table);
-      wrap.appendChild(tblWrap);
+      scroller.appendChild(table);
+      stage.appendChild(scroller);
 
-      var toolbar = el('div', 'ei-toolbar');
-      var fmtSeg = el('div', 'liquid-segmented');
-      fmtSeg.id = 'paper-format-tabs';
-      ensureSegmentedButtons(
-        fmtSeg,
-        'data-paper-fmt',
-        [
-          { val: 'latex', key: 'portal.exportLatex' },
-          { val: 'markdown', key: 'portal.exportMarkdown' }
-        ],
-        state.paperFormat,
-        function (item) {
-          return t(item.key, lang);
-        }
-      );
-      toolbar.appendChild(fmtSeg);
+      var toolbar = el('div', 'ei-paper-toolbar');
+      var fmtBar = el('div', 'liquid-segmented ei-seg-sm');
+      fmtBar.id = 'paper-format-tabs';
+      fmtBar.setAttribute('role', 'tablist');
+      toolbar.appendChild(fmtBar);
+      var copyBtn = el('button', 'liquid-btn liquid-btn-sm');
+      copyBtn.type = 'button';
+      copyBtn.id = 'portal-paper-copy';
+      copyBtn.setAttribute('data-copy-kind', state.paperFormat);
+      copyBtn.appendChild(icon('copy'));
+      copyBtn.appendChild(el('span', 'ei-btn-text', t('portal.copyLatex')));
+      toolbar.appendChild(copyBtn);
+      stage.appendChild(toolbar);
 
-      var btnRow = el('div', 'ei-badges-wrap');
-      var btnCopyLatex = el('button', 'liquid-btn liquid-btn-primary', t('portal.copyLatex', lang));
-      btnCopyLatex.type = 'button';
-      btnCopyLatex.setAttribute('data-copy-kind', 'latex');
-      btnRow.appendChild(btnCopyLatex);
-
-      var btnCopyMd = el('button', 'liquid-btn', t('portal.copyMarkdown', lang));
-      btnCopyMd.type = 'button';
-      btnCopyMd.setAttribute('data-copy-kind', 'markdown');
-      btnRow.appendChild(btnCopyMd);
-
-      toolbar.appendChild(btnRow);
-      wrap.appendChild(toolbar);
-
-      var codePre = el(
-        'pre',
-        'code-well',
-        state.paperFormat === 'latex' ? pap.latex : pap.markdown
-      );
-      codePre.id = 'portal-paper-code-box';
-      wrap.appendChild(codePre);
+      var pre = el('pre', 'ei-code');
+      pre.id = 'portal-paper-code-box';
+      stage.appendChild(pre);
+      renderPaperCode();
     }
-
-    stage.appendChild(wrap);
-    syncAllCapsuleThumbs();
   }
 
-  /* Section 5: 15 + 1 Specialist Role Bento Matrix */
+  /* The team: 16 role tiles + an inspector */
   function getFilteredAgents() {
-    if (state.agentGroup === 'all') return DATA.agents;
+    if (state.agentGroup === 'all') return DATA.agents.slice();
     var out = [];
     for (var i = 0; i < DATA.agents.length; i += 1) {
-      if (DATA.agents[i].group === state.agentGroup) {
-        out.push(DATA.agents[i]);
-      }
+      if (DATA.agents[i].group === state.agentGroup) out.push(DATA.agents[i]);
     }
     return out;
   }
 
   function renderAgents() {
     var lang = state.lang;
-    var groupTabs = document.getElementById('agent-group-tabs');
     var groupItems = [];
-    for (var g = 0; g < DATA.agentGroups.length; g += 1) {
-      groupItems.push({ val: DATA.agentGroups[g].id, item: DATA.agentGroups[g] });
+    for (var i = 0; i < DATA.agentGroups.length; i += 1) {
+      groupItems.push({ val: DATA.agentGroups[i].id, group: DATA.agentGroups[i] });
     }
-    ensureSegmentedButtons(groupTabs, 'data-agent-group', groupItems, state.agentGroup, function (entry) {
-      return pick(entry.item, lang);
+    ensureSegmentedButtons(document.getElementById('agent-group-tabs'), 'data-agent-group', groupItems, state.agentGroup, function (item) {
+      return pick(item.group, lang);
     });
 
-    var list = getFilteredAgents();
-    var hasSelected = false;
-    for (var s = 0; s < list.length; s += 1) {
-      if (list[s].id === state.selectedAgentId) {
-        hasSelected = true;
-        break;
-      }
+    var filtered = getFilteredAgents();
+    var stillVisible = false;
+    for (var v = 0; v < filtered.length; v += 1) {
+      if (filtered[v].id === state.selectedAgentId) stillVisible = true;
     }
-    if (!hasSelected && list.length > 0) {
-      state.selectedAgentId = list[0].id;
+    if (!stillVisible && filtered.length) {
+      state.selectedAgentId = filtered[0].id;
     }
 
     var grid = document.getElementById('agents-grid');
     if (grid) {
       clearNode(grid);
-      for (var i = 0; i < list.length; i += 1) {
-        var ag = list[i];
-        var isSel = ag.id === state.selectedAgentId;
-        var tile = el(
-          'button',
-          'liquid-card agent-card ei-agent-tile' + (isSel ? ' is-active is-selected' : '')
-        );
+      for (var a = 0; a < filtered.length; a += 1) {
+        var ag = filtered[a];
+        var tile = el('button', 'agent-card ei-agent-tile');
         tile.type = 'button';
         tile.setAttribute('data-agent-id', ag.id);
-        tile.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-
-        var top = el('div', 'ei-loop-top');
-        top.appendChild(el('span', 'ei-mono-pill', ag.handle));
-        top.appendChild(el('span', 'ei-loop-tag', t('agents.group.' + ag.group, lang)));
-        tile.appendChild(top);
-        tile.appendChild(el('div', 'ei-loop-name', pick(ag.title, lang)));
-        tile.appendChild(el('div', 'ei-loop-desc', pick(ag.summary, lang)));
-
+        var active = ag.id === state.selectedAgentId;
+        if (active) tile.classList.add('is-active');
+        tile.setAttribute('aria-pressed', active ? 'true' : 'false');
+        tile.appendChild(squircle(ag.icon, ag.tint, 'md'));
+        var body = el('span', 'ei-agent-body');
+        body.appendChild(el('strong', 'ei-agent-name', pick(ag.title, lang)));
+        body.appendChild(el('code', 'ei-agent-handle', ag.handle));
+        body.appendChild(el('span', 'ei-agent-summary', pick(ag.summary, lang)));
+        tile.appendChild(body);
         grid.appendChild(tile);
       }
     }
-
     renderAgentInspector();
   }
 
-  function renderAgentInspector() {
+  function selectAgentTile(agentId) {
+    state.selectedAgentId = agentId;
+    var tiles = document.querySelectorAll('[data-agent-id]');
+    for (var i = 0; i < tiles.length; i += 1) {
+      var on = tiles[i].getAttribute('data-agent-id') === agentId;
+      tiles[i].classList.toggle('is-active', on);
+      tiles[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    renderAgentInspector();
     var panel = document.getElementById('agent-detail-panel');
-    if (!panel) return;
-    var lang = state.lang;
-    var agent = DATA.agents[0];
-    for (var i = 0; i < DATA.agents.length; i += 1) {
-      if (DATA.agents[i].id === state.selectedAgentId) {
-        agent = DATA.agents[i];
-        break;
+    if (panel && typeof panel.scrollIntoView === 'function' && window.innerWidth && window.innerWidth < 1025) {
+      try {
+        panel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+      } catch (_err) {
+        /* ignore */
       }
     }
-
-    clearNode(panel);
-    var top = el('div', 'ei-toolbar');
-    var titleWrap = el('div', 'ei-badges-wrap');
-    titleWrap.appendChild(el('span', 'ei-mono-pill', agent.handle));
-    titleWrap.appendChild(el('h3', 'ei-pain-title', pick(agent.title, lang)));
-    top.appendChild(titleWrap);
-    top.appendChild(el('span', 'ei-mono-pill', agent.skillDir));
-    panel.appendChild(top);
-
-    var dutyBox = el('div', 'liquid-well ei-loop-node');
-    dutyBox.style.marginTop = '12px';
-    dutyBox.appendChild(el('div', 'ei-loop-tag', t('agents.dutyLabel', lang)));
-    dutyBox.appendChild(el('div', 'ei-phase-summary', pick(agent.duty, lang)));
-    panel.appendChild(dutyBox);
-
-    var metaGrid = el('div', 'ei-inspector-grid');
-
-    var allowBox = el('div', 'liquid-well ei-pain-box ei-pain-eureka');
-    allowBox.appendChild(el('div', 'ei-box-kicker', '✓ ' + t('agents.allowLabel', lang)));
-    allowBox.appendChild(el('div', '', agent.allow));
-    metaGrid.appendChild(allowBox);
-
-    var denyBox = el('div', 'liquid-well ei-pain-box ei-pain-legacy');
-    denyBox.appendChild(el('div', 'ei-box-kicker', '✕ ' + t('agents.denyLabel', lang)));
-    denyBox.appendChild(el('div', '', agent.deny));
-    metaGrid.appendChild(denyBox);
-
-    var stopBox = el('div', 'liquid-well ei-loop-node');
-    stopBox.appendChild(el('div', 'ei-loop-tag', t('agents.stopCodeLabel', lang)));
-    stopBox.appendChild(el('div', 'ei-mono-pill', agent.stopCode));
-    metaGrid.appendChild(stopBox);
-
-    panel.appendChild(metaGrid);
   }
 
-  /* Section 6: 6 CS Research Domain Playbooks */
+  function inspectorRow(iconName, tone, labelText, text, code) {
+    var row = el('div', 'ei-inspector-row');
+    row.setAttribute('data-tone', tone);
+    var head = el('div', 'ei-inspector-label');
+    head.appendChild(icon(iconName));
+    head.appendChild(el('span', null, labelText));
+    row.appendChild(head);
+    if (text) row.appendChild(el('p', 'ei-inspector-text', text));
+    if (code) row.appendChild(el('code', 'ei-inspector-code', code));
+    return row;
+  }
+
+  function renderAgentInspector() {
+    var lang = state.lang;
+    var panel = document.getElementById('agent-detail-panel');
+    if (!panel) return;
+    var ag = findById(DATA.agents, state.selectedAgentId) || DATA.agents[0];
+    var group = findById(DATA.agentGroups, ag.group);
+    clearNode(panel);
+
+    var head = el('div', 'ei-inspector-head');
+    head.appendChild(squircle(ag.icon, ag.tint, 'xl'));
+    var titles = el('div', 'ei-inspector-titles');
+    if (group) titles.appendChild(capsule(pick(group, lang), 'gray'));
+    titles.appendChild(el('h3', 'ei-inspector-title', pick(ag.title, lang)));
+    titles.appendChild(el('code', 'ei-inspector-handle', ag.handle));
+    head.appendChild(titles);
+    panel.appendChild(head);
+
+    panel.appendChild(label(t('agents.dutyLabel')));
+    panel.appendChild(el('p', 'ei-inspector-duty', pick(ag.duty, lang)));
+
+    var grid = el('div', 'ei-inspector-grid');
+    grid.appendChild(inspectorRow('pencil', 'green', t('agents.allowLabel'), pick(ag.canEdit, lang), ag.allow));
+    grid.appendChild(inspectorRow('ban', 'red', t('agents.denyLabel'), pick(ag.offLimits, lang), ag.deny));
+    grid.appendChild(inspectorRow('flag', 'blue', t('agents.stopCodeLabel'), pick(ag.signoff, lang), ag.stopCode));
+    grid.appendChild(inspectorRow('folder', 'gray', t('agents.skillDirLabel'), '', ag.skillDir));
+    panel.appendChild(grid);
+  }
+
+  /* Research fields */
   function renderDomains() {
     var lang = state.lang;
-    var tabs = document.getElementById('domain-tabs');
     var items = [];
     for (var i = 0; i < DATA.domains.length; i += 1) {
-      items.push({ val: DATA.domains[i].id, dom: DATA.domains[i] });
+      items.push({ val: DATA.domains[i].id, domain: DATA.domains[i] });
     }
-    ensureSegmentedButtons(tabs, 'data-domain', items, state.domainId, function (entry) {
-      return pick(entry.dom.shortLabel, lang);
+    ensureSegmentedButtons(document.getElementById('domain-tabs'), 'data-domain', items, state.domainId, function (item) {
+      return pick(item.domain.shortLabel, lang);
     });
 
     var card = document.getElementById('domain-detail-card');
     if (!card) return;
-    var dom = DATA.domains[0];
-    for (var d = 0; d < DATA.domains.length; d += 1) {
-      if (DATA.domains[d].id === state.domainId) {
-        dom = DATA.domains[d];
-        break;
-      }
-    }
-
+    var dom = findById(DATA.domains, state.domainId) || DATA.domains[0];
     clearNode(card);
-    card.appendChild(el('span', 'ei-mono-pill', '--domain ' + dom.id));
-    var h3 = el('h3', 'ei-pain-title', pick(dom.title, lang));
-    h3.style.marginTop = '8px';
-    card.appendChild(h3);
-    var tagP = el('p', 'ei-phase-summary', pick(dom.tagline, lang));
-    tagP.style.marginTop = '6px';
-    card.appendChild(tagP);
+
+    var head = el('div', 'ei-domain-head');
+    head.appendChild(squircle(dom.icon, dom.tint, 'xl'));
+    var titles = el('div', 'ei-domain-titles');
+    titles.appendChild(el('h3', 'ei-domain-title', pick(dom.title, lang)));
+    titles.appendChild(el('p', 'ei-domain-tagline', pick(dom.tagline, lang)));
+    head.appendChild(titles);
+    card.appendChild(head);
 
     var grid = el('div', 'ei-domain-grid');
-
-    var tasksWell = el('div', 'liquid-well ei-loop-node');
-    tasksWell.appendChild(el('div', 'ei-loop-tag', t('domains.tasksLabel', lang)));
-    var tasksUl = el('ul', 'ei-clean-list');
-    var taskArr = pick(dom.typicalTasks, lang);
-    for (var ti = 0; ti < taskArr.length; ti += 1) {
-      tasksUl.appendChild(el('li', '', taskArr[ti]));
+    var columns = [
+      { key: 'domains.tasksLabel', list: dom.typicalTasks, iconName: 'lightbulb', tone: 'blue' },
+      { key: 'domains.deliverablesLabel', list: dom.deliverables, iconName: 'box', tone: 'green' },
+      { key: 'domains.redLinesLabel', list: dom.redLines, iconName: 'shield', tone: 'red' }
+    ];
+    for (var c = 0; c < columns.length; c += 1) {
+      var col = el('div', 'ei-domain-col');
+      col.setAttribute('data-tone', columns[c].tone);
+      var h = el('h4', 'ei-domain-col-title');
+      h.appendChild(icon(columns[c].iconName));
+      h.appendChild(el('span', null, t(columns[c].key)));
+      col.appendChild(h);
+      var ul = el('ul', 'ei-bullets');
+      var entries = pick(columns[c].list, lang);
+      for (var e = 0; e < entries.length; e += 1) {
+        ul.appendChild(el('li', null, entries[e]));
+      }
+      col.appendChild(ul);
+      grid.appendChild(col);
     }
-    tasksWell.appendChild(tasksUl);
-    grid.appendChild(tasksWell);
-
-    var delivWell = el('div', 'liquid-well ei-loop-node');
-    delivWell.appendChild(el('div', 'ei-loop-tag', t('domains.deliverablesLabel', lang)));
-    var delivWrap = el('div', 'ei-badges-wrap');
-    var delivArr = pick(dom.deliverables, lang);
-    for (var di = 0; di < delivArr.length; di += 1) {
-      delivWrap.appendChild(el('span', 'ei-hero-badge', delivArr[di]));
-    }
-    delivWell.appendChild(delivWrap);
-    grid.appendChild(delivWell);
-
-    var redWell = el('div', 'liquid-well ei-pain-box ei-pain-legacy');
-    redWell.appendChild(el('div', 'ei-box-kicker', '⚠ ' + t('domains.redLinesLabel', lang)));
-    var redUl = el('ul', 'ei-clean-list');
-    var redArr = pick(dom.redLines, lang);
-    for (var ri = 0; ri < redArr.length; ri += 1) {
-      redUl.appendChild(el('li', '', redArr[ri]));
-    }
-    redWell.appendChild(redUl);
-    grid.appendChild(redWell);
-
     card.appendChild(grid);
 
-    var promptBar = el('div', 'ei-toolbar');
-    promptBar.appendChild(el('div', 'ei-box-kicker', t('domains.starterLabel', lang)));
-    var copyBtn = el('button', 'liquid-btn liquid-btn-primary', t('domains.copyStarterBtn', lang));
-    copyBtn.type = 'button';
-    copyBtn.setAttribute('data-copy-domain-starter', dom.id);
-    promptBar.appendChild(copyBtn);
-    card.appendChild(promptBar);
-
-    var pre = el('pre', 'code-well', pick(dom.starterPrompt, lang));
-    pre.style.marginTop = '10px';
-    card.appendChild(pre);
+    var starter = el('div', 'ei-starter');
+    var starterText = el('div', 'ei-starter-text');
+    starterText.appendChild(label(t('domains.starterLabel')));
+    starterText.appendChild(el('p', 'ei-starter-prompt', pick(dom.starterPrompt, lang)));
+    starter.appendChild(starterText);
+    starter.appendChild(copyButton(t('domains.copyStarterBtn'), 'data-copy-domain-starter', dom.id, 'liquid-btn-primary'));
+    card.appendChild(starter);
   }
 
-  /* Section 7: Two-Layer Scientist Wisdom Hub & Self-Healing Blackbox */
+  /* Memory: layer 1 habits + layer 2 field notes */
+  function ensureSlot(parent, id, tag, className) {
+    var node = document.getElementById(id);
+    if (!node || node.parentNode !== parent) {
+      node = el(tag, className);
+      node.id = id;
+      parent.appendChild(node);
+    }
+    return node;
+  }
+
+  function layerHeader(badgeText, tone, titleText, descText) {
+    var wrap = el('div', 'ei-layer-head');
+    wrap.appendChild(capsule(badgeText, tone));
+    wrap.appendChild(el('h3', 'ei-layer-title', titleText));
+    wrap.appendChild(el('p', 'ei-layer-desc', descText));
+    return wrap;
+  }
+
   function renderWisdom() {
     var lang = state.lang;
-    var l1Card = document.getElementById('wisdom-layer1-card');
-    if (l1Card) {
-      clearNode(l1Card);
-      var l1Stack = el('div', 'ei-pane-stack');
-      l1Stack.appendChild(el('span', 'ei-loop-tag', t('wisdom.layer1Badge', lang)));
-      l1Stack.appendChild(el('h3', 'ei-pain-title', t('wisdom.layer1Title', lang)));
-      l1Stack.appendChild(el('p', 'ei-phase-summary', t('wisdom.layer1Desc', lang)));
+    var wd = DATA.wisdomData;
 
-      var axisSeg = el('div', 'liquid-segmented');
-      axisSeg.id = 'wisdom-axis-tabs';
+    var card1 = document.getElementById('wisdom-layer1-card');
+    if (card1) {
+      if (card1.getAttribute('data-hydrated') !== 'true') {
+        clearNode(card1);
+        card1.setAttribute('data-hydrated', 'true');
+      }
+      var head1 = ensureSlot(card1, 'wisdom-l1-head', 'div', 'ei-layer-slot');
+      clearNode(head1);
+      head1.appendChild(layerHeader(t('wisdom.layer1Badge'), 'blue', t('wisdom.layer1Title'), t('wisdom.layer1Desc')));
+
+      var axisBar = ensureSlot(card1, 'wisdom-axis-tabs', 'div', 'liquid-segmented ei-axis-grid');
+      axisBar.setAttribute('role', 'tablist');
       var axisItems = [];
-      for (var a = 0; a < DATA.wisdomData.axes.length; a += 1) {
-        axisItems.push({ val: a, axis: DATA.wisdomData.axes[a] });
+      for (var a = 0; a < wd.axes.length; a += 1) {
+        axisItems.push({ val: a, axis: wd.axes[a] });
       }
-      ensureSegmentedButtons(axisSeg, 'data-wisdom-axis', axisItems, state.wisdomAxisIdx, function (entry) {
-        return pick(entry.axis.shortLabel, lang);
+      ensureSegmentedButtons(axisBar, 'data-wisdom-axis', axisItems, state.wisdomAxisIdx, function (item) {
+        return pick(item.axis.shortLabel, lang);
       });
-      l1Stack.appendChild(axisSeg);
 
-      var axis = DATA.wisdomData.axes[state.wisdomAxisIdx] || DATA.wisdomData.axes[0];
-      l1Stack.appendChild(el('div', 'ei-loop-name', pick(axis.title, lang)));
-
-      if (state.wisdomTacticIdx >= axis.tactics.length) {
-        state.wisdomTacticIdx = 0;
+      var body1 = ensureSlot(card1, 'wisdom-l1-body', 'div', 'ei-layer-slot');
+      clearNode(body1);
+      var axis = wd.axes[state.wisdomAxisIdx];
+      body1.appendChild(el('p', 'ei-axis-title', pick(axis.title, lang)));
+      var tacticList = el('div', 'ei-list ei-tactic-list');
+      for (var i = 0; i < axis.tactics.length; i += 1) {
+        var tac = axis.tactics[i];
+        var row = el('button', 'ei-tactic-row');
+        row.type = 'button';
+        row.setAttribute('data-wisdom-tactic', String(i));
+        var on = i === state.wisdomTacticIdx;
+        if (on) row.classList.add('is-active');
+        row.setAttribute('aria-pressed', on ? 'true' : 'false');
+        row.appendChild(el('code', 'ei-tactic-id', tac.id));
+        row.appendChild(el('span', 'ei-tactic-name', pick(tac.title, lang)));
+        row.appendChild(icon(on ? 'check' : 'arrowRight', 'ei-tactic-check'));
+        tacticList.appendChild(row);
       }
+      body1.appendChild(tacticList);
 
-      var pillBar = el('div', 'ei-tactic-pills');
-      for (var ti = 0; ti < axis.tactics.length; ti += 1) {
-        var tac = axis.tactics[ti];
-        var chip = el(
-          'button',
-          'ei-chip-btn' + (ti === state.wisdomTacticIdx ? ' is-active' : ''),
-          tac.id + ' · ' + pick(tac.title, lang)
-        );
-        chip.type = 'button';
-        chip.setAttribute('data-wisdom-tactic', String(ti));
-        pillBar.appendChild(chip);
+      var tactic = axis.tactics[state.wisdomTacticIdx] || axis.tactics[0];
+      var detail = el('div', 'ei-tactic-card');
+      var when = el('div', 'ei-tactic-when');
+      when.appendChild(el('span', 'ei-tactic-when-label', t('wisdom.whenLabel')));
+      for (var w = 0; w < tactic.triggers.length; w += 1) {
+        when.appendChild(capsule(t('wisdom.trigger.' + tactic.triggers[w]), 'gray'));
       }
-      l1Stack.appendChild(pillBar);
-
-      var activeTactic = axis.tactics[state.wisdomTacticIdx];
-      var tacWell = el('div', 'liquid-well ei-pane-stack');
-      tacWell.style.padding = '16px';
-      tacWell.style.borderRadius = '20px';
-
-      var tacHead = el('div', 'ei-loop-top');
-      tacHead.appendChild(el('span', 'ei-mono-pill', activeTactic.id));
-      tacHead.appendChild(el('span', 'ei-mono-pill', activeTactic.triggers.join(' · ')));
-      tacWell.appendChild(tacHead);
-      tacWell.appendChild(el('div', 'ei-phase-heading', pick(activeTactic.title, lang)));
-
+      detail.appendChild(when);
       var fields = [
-        ['wisdom.tacticActionLabel', activeTactic.coreAction],
-        ['wisdom.tacticQuestionLabel', activeTactic.sharpQuestion],
-        ['wisdom.tacticProbeLabel', activeTactic.quickProbe],
-        ['wisdom.tacticBoundaryLabel', activeTactic.antiDogma]
+        { key: 'wisdom.tacticActionLabel', text: tactic.coreAction, cls: '' },
+        { key: 'wisdom.tacticQuestionLabel', text: tactic.sharpQuestion, cls: ' ei-tactic-question' },
+        { key: 'wisdom.tacticProbeLabel', text: tactic.quickProbe, cls: '' },
+        { key: 'wisdom.tacticBoundaryLabel', text: tactic.antiDogma, cls: ' ei-tactic-boundary' }
       ];
       for (var f = 0; f < fields.length; f += 1) {
-        var fBox = el('div', '');
-        fBox.appendChild(el('div', 'ei-loop-tag', t(fields[f][0], lang)));
-        fBox.appendChild(el('div', 'ei-loop-desc', pick(fields[f][1], lang)));
-        tacWell.appendChild(fBox);
+        var field = el('div', 'ei-tactic-field' + fields[f].cls);
+        field.appendChild(label(t(fields[f].key)));
+        field.appendChild(el('p', null, pick(fields[f].text, lang)));
+        detail.appendChild(field);
       }
-
-      l1Stack.appendChild(tacWell);
-      l1Card.appendChild(l1Stack);
+      body1.appendChild(detail);
     }
 
-    var l2Card = document.getElementById('wisdom-layer2-card');
-    if (l2Card) {
-      clearNode(l2Card);
-      var l2 = DATA.wisdomData.layer2;
-      var l2Stack = el('div', 'ei-pane-stack');
-      l2Stack.appendChild(el('span', 'ei-loop-tag', t('wisdom.layer2Badge', lang)));
-      l2Stack.appendChild(el('h3', 'ei-pain-title', t('wisdom.layer2Title', lang)));
-      l2Stack.appendChild(el('p', 'ei-phase-summary', t('wisdom.layer2Desc', lang)));
+    var card2 = document.getElementById('wisdom-layer2-card');
+    if (card2) {
+      var l2 = wd.layer2;
+      clearNode(card2);
+      card2.appendChild(layerHeader(t('wisdom.layer2Badge'), 'indigo', t('wisdom.layer2Title'), t('wisdom.layer2Desc')));
 
-      l2Stack.appendChild(el('div', 'ei-box-kicker', t('wisdom.pyramidTitle', lang)));
-      var pyrStack = el('div', 'ei-loop-stack');
+      var pyrBlock = el('div', 'ei-block');
+      pyrBlock.appendChild(label(t('wisdom.pyramidTitle')));
+      var pyramid = el('ol', 'ei-pyramid');
       for (var p = 0; p < l2.pyramid.length; p += 1) {
         var tier = l2.pyramid[p];
-        var pRow = el('div', 'liquid-well ei-loop-node');
-        var pTop = el('div', 'ei-loop-top');
-        pTop.appendChild(el('span', 'ei-loop-tag', tier.tier));
-        pTop.appendChild(el('span', 'ei-mono-pill', tier.path));
-        pRow.appendChild(pTop);
-        pRow.appendChild(el('div', 'ei-loop-desc', pick(tier, lang)));
-        pyrStack.appendChild(pRow);
+        var li = el('li', 'ei-tier');
+        li.setAttribute('data-level', String(p + 1));
+        var tierTop = el('div', 'ei-tier-top');
+        tierTop.appendChild(el('span', 'ei-tier-badge', tier.tier));
+        tierTop.appendChild(el('strong', null, pick(tier.title, lang)));
+        li.appendChild(tierTop);
+        li.appendChild(el('p', 'ei-tier-desc', pick(tier, lang)));
+        pyramid.appendChild(li);
       }
-      l2Stack.appendChild(pyrStack);
+      pyrBlock.appendChild(pyramid);
+      card2.appendChild(pyrBlock);
 
-      l2Stack.appendChild(el('div', 'ei-box-kicker', t('wisdom.deadEndsTitle', lang)));
-      var deadGrid = el('div', 'ei-pillars-grid');
-      for (var db = 0; db < l2.deadEndBadges.length; db += 1) {
-        var badgeItem = l2.deadEndBadges[db];
-        var dBox = el('div', 'liquid-well ei-pain-box ei-pain-legacy');
-        dBox.appendChild(el('div', 'ei-pillar-title', pick(badgeItem.badge, lang)));
-        dBox.appendChild(el('div', 'ei-pillar-desc', pick(badgeItem.desc, lang)));
-        deadGrid.appendChild(dBox);
+      var deadBlock = el('div', 'ei-block');
+      deadBlock.appendChild(label(t('wisdom.deadEndsTitle')));
+      var deadList = el('ul', 'ei-list');
+      var deadTints = ['red', 'orange', 'yellow'];
+      for (var d = 0; d < l2.deadEndBadges.length; d += 1) {
+        var de = l2.deadEndBadges[d];
+        var deRow = el('li', 'ei-list-row');
+        deRow.appendChild(squircle('warning', deadTints[d] || 'orange', 'sm'));
+        var deBody = el('div', 'ei-list-body');
+        deBody.appendChild(el('strong', 'ei-list-title', pick(de.badge, lang)));
+        deBody.appendChild(el('p', 'ei-list-text', pick(de.desc, lang)));
+        deRow.appendChild(deBody);
+        deadList.appendChild(deRow);
       }
-      l2Stack.appendChild(deadGrid);
+      deadBlock.appendChild(deadList);
+      card2.appendChild(deadBlock);
 
-      l2Stack.appendChild(el('div', 'ei-box-kicker', t('wisdom.freshnessTitle', lang)));
-      for (var fu = 0; fu < l2.freshnessAndUpgrade.length; fu += 1) {
-        var fItem = l2.freshnessAndUpgrade[fu];
-        var fuBox = el('div', 'liquid-well ei-loop-node');
-        var fuTop = el('div', 'ei-loop-top');
-        fuTop.appendChild(el('span', 'ei-pillar-title', pick(fItem.title, lang)));
-        fuTop.appendChild(el('span', 'ei-mono-pill', fItem.badge));
-        fuBox.appendChild(fuTop);
-        fuBox.appendChild(el('div', 'ei-loop-desc', pick(fItem.desc, lang)));
-        l2Stack.appendChild(fuBox);
+      var freshBlock = el('div', 'ei-block');
+      freshBlock.appendChild(label(t('wisdom.freshnessTitle')));
+      var freshGrid = el('div', 'ei-fresh-grid');
+      for (var fr = 0; fr < l2.freshnessAndUpgrade.length; fr += 1) {
+        var item = l2.freshnessAndUpgrade[fr];
+        var tile = el('div', 'ei-fresh');
+        var tileTop = el('div', 'ei-fresh-top');
+        tileTop.appendChild(squircle(item.icon, item.tint, 'sm'));
+        tileTop.appendChild(el('strong', 'ei-fresh-badge', pick(item.badge, lang)));
+        tile.appendChild(tileTop);
+        tile.appendChild(el('strong', 'ei-fresh-title', pick(item.title, lang)));
+        tile.appendChild(el('p', 'ei-fresh-desc', pick(item.desc, lang)));
+        freshGrid.appendChild(tile);
       }
+      freshBlock.appendChild(freshGrid);
+      card2.appendChild(freshBlock);
 
-      var diagWell = el('div', 'liquid-well ei-loop-node');
-      diagWell.appendChild(el('div', 'ei-loop-tag', t('wisdom.diagTitle', lang)));
-      diagWell.appendChild(el('div', 'ei-loop-desc', pick(l2.diagnostics.summary, lang)));
-      var diagGrid = el('div', 'ei-diag-grid');
+      var diagBlock = el('div', 'ei-block');
+      diagBlock.appendChild(label(t('wisdom.diagTitle')));
+      diagBlock.appendChild(el('p', 'ei-diag-summary', pick(l2.diagnostics.summary, lang)));
+      var chips = el('ul', 'ei-diag-grid');
       for (var dg = 0; dg < l2.diagnostics.dimensions.length; dg += 1) {
         var dim = l2.diagnostics.dimensions[dg];
-        diagGrid.appendChild(el('div', 'ei-diag-chip', dim.code + ' · ' + pick(dim, lang)));
+        var chip = el('li', 'ei-diag-chip');
+        chip.appendChild(el('code', null, dim.code));
+        chip.appendChild(el('span', null, pick(dim, lang)));
+        chips.appendChild(chip);
       }
-      diagWell.appendChild(diagGrid);
-      l2Stack.appendChild(diagWell);
-
-      l2Card.appendChild(l2Stack);
+      diagBlock.appendChild(chips);
+      card2.appendChild(diagBlock);
     }
-
-    syncAllCapsuleThumbs();
   }
 
-  /* Section 8: 9-Host 1-Click Onboarding Hub */
+  /* Get started: tool picker + two install paths */
   function renderInstallSection() {
     var lang = state.lang;
-    var hostTabs = document.getElementById('host-tabs');
-    if (hostTabs) {
-      clearNode(hostTabs);
-      for (var i = 0; i < DATA.hosts.length; i += 1) {
-        var h = DATA.hosts[i];
-        var active = h.id === state.hostId;
-        var pill = el(
-          'button',
-          'host-pill liquid-pill ei-chip-btn' + (active ? ' is-active' : ''),
-          h.name
-        );
-        pill.type = 'button';
-        pill.setAttribute('data-host', h.id);
-        pill.setAttribute('data-host-id', h.id);
-        pill.setAttribute('aria-pressed', active ? 'true' : 'false');
-        hostTabs.appendChild(pill);
+    var bar = document.getElementById('host-tabs');
+    if (bar) {
+      var pills = bar.querySelectorAll('[data-host]');
+      if (pills.length !== DATA.hosts.length) {
+        clearNode(bar);
+        for (var i = 0; i < DATA.hosts.length; i += 1) {
+          var pill = el('button', 'host-pill', DATA.hosts[i].name);
+          pill.type = 'button';
+          pill.setAttribute('role', 'tab');
+          pill.setAttribute('data-host', DATA.hosts[i].id);
+          bar.appendChild(pill);
+        }
+        pills = bar.querySelectorAll('[data-host]');
+      }
+      for (var j = 0; j < pills.length; j += 1) {
+        var isAct = pills[j].getAttribute('data-host') === state.hostId;
+        pills[j].classList.toggle('is-active', isAct);
+        pills[j].setAttribute('aria-selected', isAct ? 'true' : 'false');
       }
     }
 
-    var hostCard = document.getElementById('host-detail-card');
-    if (hostCard) {
-      var host = DATA.hosts[0];
-      for (var j = 0; j < DATA.hosts.length; j += 1) {
-        if (DATA.hosts[j].id === state.hostId) {
-          host = DATA.hosts[j];
-          break;
-        }
+    var card = document.getElementById('host-detail-card');
+    if (card) {
+      var host = findById(DATA.hosts, state.hostId) || DATA.hosts[0];
+      clearNode(card);
+      var head = el('div', 'ei-host-head');
+      head.appendChild(el('h3', 'ei-host-name', host.name));
+      head.appendChild(capsule(pick(host.badge, lang), 'blue'));
+      card.appendChild(head);
+
+      card.appendChild(label(t('install.wakeCmdLabel')));
+      var cmd = el('div', 'ei-cmd');
+      cmd.appendChild(icon('terminal', 'ei-cmd-icon'));
+      cmd.appendChild(el('code', 'ei-cmd-text', pick(host.wakeCommand, lang)));
+      cmd.appendChild(copyButton(t('install.copyWakeBtn'), 'data-copy-wake', host.id));
+      card.appendChild(cmd);
+
+      var rows = el('ul', 'ei-list ei-host-rows');
+      var defs = [
+        { iconName: 'bubble', tint: 'teal', key: 'install.stickyLabel', text: host.stickyNote },
+        { iconName: 'hand', tint: 'orange', key: 'install.decisionUxLabel', text: host.decisionUx },
+        { iconName: 'shield', tint: 'green', key: 'install.zeroTrustLabel', text: host.zeroTrustArch }
+      ];
+      for (var d = 0; d < defs.length; d += 1) {
+        var row = el('li', 'ei-list-row');
+        row.appendChild(squircle(defs[d].iconName, defs[d].tint, 'sm'));
+        var body = el('div', 'ei-list-body');
+        body.appendChild(el('strong', 'ei-list-title', t(defs[d].key)));
+        body.appendChild(el('p', 'ei-list-text', pick(defs[d].text, lang)));
+        row.appendChild(body);
+        rows.appendChild(row);
       }
-      clearNode(hostCard);
-
-      var head = el('div', 'ei-toolbar');
-      var left = el('div', 'ei-badges-wrap');
-      left.appendChild(el('h3', 'ei-pain-title', host.name));
-      left.appendChild(el('span', 'ei-mono-pill', pick(host.badge, lang)));
-      head.appendChild(left);
-
-      var wakeCopyBtn = el('button', 'liquid-btn', t('install.copyWakeBtn', lang));
-      wakeCopyBtn.type = 'button';
-      wakeCopyBtn.setAttribute('data-copy-wake', host.id);
-      head.appendChild(wakeCopyBtn);
-      hostCard.appendChild(head);
-
-      var wakePre = el('pre', 'code-well', host.wakeCommand);
-      wakePre.style.marginTop = '12px';
-      hostCard.appendChild(wakePre);
-
-      var infoGrid = el('div', 'ei-inspector-grid');
-
-      var s1 = el('div', 'liquid-well ei-loop-node');
-      s1.appendChild(el('div', 'ei-loop-tag', t('install.stickyLabel', lang)));
-      s1.appendChild(el('div', 'ei-loop-desc', pick(host.stickyNote, lang)));
-      infoGrid.appendChild(s1);
-
-      var s2 = el('div', 'liquid-well ei-loop-node');
-      s2.appendChild(el('div', 'ei-loop-tag', t('install.decisionUxLabel', lang)));
-      s2.appendChild(el('div', 'ei-loop-desc', pick(host.decisionUx, lang)));
-      infoGrid.appendChild(s2);
-
-      var s3 = el('div', 'liquid-well ei-loop-node');
-      s3.appendChild(el('div', 'ei-loop-tag', t('install.zeroTrustLabel', lang)));
-      s3.appendChild(el('div', 'ei-loop-desc', pick(host.zeroTrustArch, lang)));
-      infoGrid.appendChild(s3);
-
-      hostCard.appendChild(infoGrid);
+      card.appendChild(rows);
     }
 
     var aiBox = document.getElementById('ai-install-prompt-box');
-    if (aiBox) {
-      aiBox.textContent = pick(DATA.aiInstallPrompt, lang);
-    }
-    var btnCopyAi = document.getElementById('btn-copy-ai-install');
-    if (btnCopyAi) {
-      btnCopyAi.textContent = t('install.aiCopyBtn', lang);
-    }
-
+    if (aiBox) aiBox.textContent = pick(DATA.aiInstallPrompt, lang);
     var cliBox = document.getElementById('cli-install-cmd-box');
-    if (cliBox) {
-      cliBox.textContent = pick(DATA.cliInstallCommands, lang);
-    }
-    var btnCopyCli = document.getElementById('btn-copy-cli-install');
-    if (btnCopyCli) {
-      btnCopyCli.textContent = t('install.cliCopyBtn', lang);
-    }
+    if (cliBox) cliBox.textContent = pick(DATA.cliInstallCommands, lang);
   }
 
   function renderAll() {
-    applyStaticI18n();
     applyThemeToDocument();
+    applyStaticI18n();
     renderHero();
     renderPainPoints();
     renderPipeline();
@@ -1590,18 +1681,17 @@
     renderDomains();
     renderWisdom();
     renderInstallSection();
-    window.requestAnimationFrame(syncAllCapsuleThumbs);
+    syncAllCapsuleThumbs();
   }
 
   /* --------------------------------------------------------------------------
-   * 8. Delegated Event Wiring
+   * 9. Events (one delegated listener per type)
    * -------------------------------------------------------------------------- */
   function bindEvents() {
     document.addEventListener('click', function (ev) {
       var target = ev.target;
       if (!target || typeof target.closest !== 'function') return;
 
-      /* Language Toggle */
       var langBtn = target.closest('[data-set-lang]');
       if (langBtn) {
         var nextLang = langBtn.getAttribute('data-set-lang') === 'en' ? 'en' : 'zh';
@@ -1613,19 +1703,13 @@
         return;
       }
 
-      /* Theme Toggle */
-      var themeBtn = target.closest('#theme-toggle');
-      if (themeBtn) {
+      if (target.closest('#theme-toggle')) {
         state.theme = state.theme === 'daylight' ? 'midnight' : 'daylight';
         safeStorageSet(STORAGE_THEME_KEY, state.theme);
         applyThemeToDocument();
-        if (state.portalLayer === 'student') {
-          renderPortal();
-        }
         return;
       }
 
-      /* Hero & Install Copy CTAs */
       if (target.closest('#btn-copy-hero-prompt') || target.closest('#btn-copy-ai-install')) {
         copyTextUniversal(pick(DATA.aiInstallPrompt, state.lang), 'toast.copied');
         return;
@@ -1635,7 +1719,6 @@
         return;
       }
 
-      /* 4-Phase Tabs & Auto-Play */
       var phaseBtn = target.closest('[data-phase]');
       if (phaseBtn) {
         stopPhaseAutoplay();
@@ -1673,7 +1756,6 @@
         return;
       }
 
-      /* Portal Layer Tabs */
       var layerBtn = target.closest('[data-portal-layer]');
       if (layerBtn) {
         var nextLayer = layerBtn.getAttribute('data-portal-layer');
@@ -1685,7 +1767,6 @@
         return;
       }
 
-      /* Student SVG Trajectory Node Click */
       var svgNode = target.closest('[data-node-id]');
       if (svgNode) {
         var nid = svgNode.getAttribute('data-node-id');
@@ -1697,21 +1778,19 @@
         return;
       }
 
-      /* Paper Format Switcher & Copy */
       var fmtBtn = target.closest('[data-paper-fmt]');
       if (fmtBtn) {
         var fmt = fmtBtn.getAttribute('data-paper-fmt');
-        if (fmt === 'latex' || fmt === 'markdown') {
+        if ((fmt === 'latex' || fmt === 'markdown') && fmt !== state.paperFormat) {
           state.paperFormat = fmt;
-          renderPortal();
+          renderPaperCode();
         }
         return;
       }
 
       var copyPaperBtn = target.closest('[data-copy-kind]');
       if (copyPaperBtn) {
-        var kind = copyPaperBtn.getAttribute('data-copy-kind');
-        if (kind === 'latex') {
+        if (copyPaperBtn.getAttribute('data-copy-kind') === 'latex') {
           copyTextUniversal(DATA.portalDemo.paper.latex, 'toast.copiedLatex');
         } else {
           copyTextUniversal(DATA.portalDemo.paper.markdown, 'toast.copiedMarkdown');
@@ -1719,7 +1798,6 @@
         return;
       }
 
-      /* Agent Group Filter & Agent Card Selection */
       var agGroupBtn = target.closest('[data-agent-group]');
       if (agGroupBtn) {
         var grp = agGroupBtn.getAttribute('data-agent-group');
@@ -1735,13 +1813,11 @@
       if (agTile) {
         var aid = agTile.getAttribute('data-agent-id');
         if (aid && aid !== state.selectedAgentId) {
-          state.selectedAgentId = aid;
-          renderAgents();
+          selectAgentTile(aid);
         }
         return;
       }
 
-      /* Domain Tabs & Starter Prompt Copy */
       var domBtn = target.closest('[data-domain]');
       if (domBtn) {
         var did = domBtn.getAttribute('data-domain');
@@ -1755,17 +1831,13 @@
 
       var copyDomBtn = target.closest('[data-copy-domain-starter]');
       if (copyDomBtn) {
-        var targetDomId = copyDomBtn.getAttribute('data-copy-domain-starter');
-        for (var di = 0; di < DATA.domains.length; di += 1) {
-          if (DATA.domains[di].id === targetDomId) {
-            copyTextUniversal(pick(DATA.domains[di].starterPrompt, state.lang), 'toast.copied');
-            break;
-          }
+        var dom = findById(DATA.domains, copyDomBtn.getAttribute('data-copy-domain-starter'));
+        if (dom) {
+          copyTextUniversal(pick(dom.starterPrompt, state.lang), 'toast.copiedStarter');
         }
         return;
       }
 
-      /* Wisdom Axis & Tactic Selection */
       var axisBtn = target.closest('[data-wisdom-axis]');
       if (axisBtn) {
         var axIdx = parseInt(axisBtn.getAttribute('data-wisdom-axis'), 10);
@@ -1773,7 +1845,6 @@
           state.wisdomAxisIdx = axIdx;
           state.wisdomTacticIdx = 0;
           renderWisdom();
-          centerActivePillHorizontally(document.getElementById('wisdom-axis-tabs'), axisBtn);
         }
         return;
       }
@@ -1788,30 +1859,26 @@
         return;
       }
 
-      /* Host Selector & Wake Command Copy */
-      var hostBtn = target.closest('[data-host], [data-host-id]');
+      var hostBtn = target.closest('[data-host]');
       if (hostBtn) {
-        var hid = hostBtn.getAttribute('data-host') || hostBtn.getAttribute('data-host-id');
+        var hid = hostBtn.getAttribute('data-host');
         if (hid && hid !== state.hostId) {
           state.hostId = hid;
           renderInstallSection();
+          centerActivePillHorizontally(document.getElementById('host-tabs'), hostBtn);
         }
         return;
       }
 
       var wakeBtn = target.closest('[data-copy-wake]');
       if (wakeBtn) {
-        var whId = wakeBtn.getAttribute('data-copy-wake');
-        for (var hi = 0; hi < DATA.hosts.length; hi += 1) {
-          if (DATA.hosts[hi].id === whId) {
-            copyTextUniversal(DATA.hosts[hi].wakeCommand, 'toast.copied');
-            break;
-          }
+        var wHost = findById(DATA.hosts, wakeBtn.getAttribute('data-copy-wake'));
+        if (wHost) {
+          copyTextUniversal(pick(wHost.wakeCommand, state.lang), 'toast.copiedWake');
         }
       }
     });
 
-    /* A/B Diff Selectors Change Listener */
     document.addEventListener('change', function (ev) {
       var target = ev.target;
       if (!target) return;
@@ -1825,7 +1892,6 @@
       }
     });
 
-    /* Keyboard Accessibility for SVG Nodes */
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
       var target = ev.target;
@@ -1836,26 +1902,34 @@
         state.selectedNodeId = nid;
         state.diffRoundB = nid;
         renderPortal();
+        var again = document.querySelector('[data-node-id="' + nid + '"]');
+        if (again && typeof again.focus === 'function') {
+          again.focus();
+        }
       }
     });
 
     window.addEventListener(
       'resize',
       function () {
-        window.requestAnimationFrame(syncAllCapsuleThumbs);
+        if (typeof window.requestAnimationFrame === 'function') {
+          window.requestAnimationFrame(syncAllCapsuleThumbs);
+        } else {
+          syncAllCapsuleThumbs();
+        }
       },
       { passive: true }
     );
   }
 
   /* --------------------------------------------------------------------------
-   * 9. Boot Sequence
+   * 10. Boot
    * -------------------------------------------------------------------------- */
   function boot() {
-    injectScopedSubgridStyles();
-    initPointerSpecularGlare();
     bindEvents();
     renderAll();
+    initPointerSpecularGlare();
+    initScrollEffects();
 
     if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
       document.fonts.ready.then(function () {
