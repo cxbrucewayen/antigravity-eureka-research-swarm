@@ -206,6 +206,11 @@ test('T125. [v2.0 Side-by-Side Invariant] Every installed host shell preserves s
       );
     }
 
+    // Claude Code snapshots the plugin into its own cache and drops symlinks that leave the plugin root,
+    // so the Claude shell must hold real skill files rather than a link into runtime/.
+    const claudeSkills = path.join(tmpHome, `.${SLUG}`, 'hosts', 'claude', 'skills');
+    assert.equal(fs.lstatSync(claudeSkills).isSymbolicLink(), false);
+
     // Real cross-lane execution across Claude shell (.claude-plugin/plugin.json) & junctioned .agents/hooks/
     const claudeSwarmCli = path.join(tmpHome, `.${SLUG}`, 'hosts', 'claude', 'hooks', 'swarm-mcp-server.mjs');
     const claudeStatus = runNodeScript(claudeSwarmCli, ['status', '--cwd', tmpWs], { cwd: tmpWs });

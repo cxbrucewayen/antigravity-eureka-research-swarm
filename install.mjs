@@ -469,8 +469,12 @@ function syncSideBySideSkillsAndHooks({
 function populateHostDedicatedHooksAndSkills({ runtimeDir, shellDir, hooksJsonObj, meta, dryRun }) {
   if (dryRun) return;
   fs.mkdirSync(shellDir, { recursive: true });
-  // Side-by-side skills/ (junction/symlink to runtime/skills) + dedicated hooks/ (with host-specific hooks.json)
-  linkOrCopyDir(path.join(runtimeDir, 'skills'), path.join(shellDir, 'skills'), meta.version);
+  // Side-by-side skills/ + dedicated hooks/ (with host-specific hooks.json).
+  // Both must be real copies: hosts that snapshot the plugin into their own cache (Claude Code) do not
+  // carry a symlink that points outside the plugin directory, so linked skills silently disappear.
+  const shellSkills = path.join(shellDir, 'skills');
+  removePathForce(shellSkills);
+  copyTreeSync(path.join(runtimeDir, 'skills'), shellSkills);
   const shellHooks = path.join(shellDir, 'hooks');
   removePathForce(shellHooks);
   copyTreeSync(path.join(runtimeDir, 'hooks'), shellHooks);
