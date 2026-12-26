@@ -1306,7 +1306,7 @@ export function verifyAndRollbackPostTurn({
           attributionSource: adj.attributionSource,
           reason: denyReason,
         });
-        if (newEntry) verifiedUpdatedPaths.push(relPosix);
+        // Unattributed bytes are preserved, not certified as a peer's delivery.
         continue;
       }
 
@@ -1358,7 +1358,7 @@ export function verifyAndRollbackPostTurn({
   // 3. Reconcile directory tampering (ONLY empty confirmed unauthorized dirs — NEVER recursive rmSync!)
   const skipSharedDirReconcile =
     !isIsolatedWorktree &&
-    (effectiveExecSource === 'subagent-post' ||
+    (effectiveExecSource === 'subagent-post' || effectiveExecSource === 'cli-turn' ||
       ambiguousSharedTurn ||
       Boolean(snap.concurrentSharedWritersAtStart) ||
       credentialMismatch);

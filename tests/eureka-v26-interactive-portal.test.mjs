@@ -1124,13 +1124,16 @@ test('T231. [v2.6 Architecture Invariant · Zero Circular Dependencies & CLI `po
   }
 
   const collectorDeps = adj.get('lib-portal-collector.mjs').sort();
-  const expectedCollectorDeps = collectorDeps.includes('lib-portal-hero-studio.mjs')
-    ? ['lib-portal-hero-studio.mjs', 'lib-swarm-diagnostics.mjs', 'lib-swarm-scope.mjs']
-    : ['lib-swarm-diagnostics.mjs', 'lib-swarm-scope.mjs'];
+  const expectedCollectorDeps = [
+    ...(collectorDeps.includes('lib-epistemic-design.mjs') ? ['lib-epistemic-design.mjs'] : []),
+    ...(collectorDeps.includes('lib-portal-hero-studio.mjs') ? ['lib-portal-hero-studio.mjs'] : []),
+    'lib-swarm-diagnostics.mjs',
+    'lib-swarm-scope.mjs',
+  ];
   assert.deepEqual(
     collectorDeps,
     expectedCollectorDeps,
-    'lib-portal-collector.mjs must strictly depend ONLY on lib-swarm-scope.mjs, lib-swarm-diagnostics.mjs, and optional lib-portal-hero-studio.mjs'
+    'lib-portal-collector.mjs must strictly depend ONLY on Layer-1 lib-swarm-scope.mjs, lib-swarm-diagnostics.mjs, lib-epistemic-design.mjs, and optional lib-portal-hero-studio.mjs'
   );
   const rendererDeps = adj.get('lib-portal-renderer.mjs').sort();
   const expectedRendererDeps = rendererDeps.includes('lib-portal-hero-studio.mjs')

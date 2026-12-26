@@ -35,6 +35,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 import zlib
 from collections import deque
 from pathlib import Path
@@ -146,23 +147,24 @@ _PRESET_SPECS: dict[str, dict[str, Any]] = {
             "canvas": "#FFFFFF",
             "inkPrimary": "#18181B",
             "inkSecondary": "#333333",
-            "connector": "#333333",
-            "frustumTint": "#CBD0E4",
-            "zones": ["#F4D0D2", "#CBD0E4", "#CADBE9", "#EEF6EC"],
-            "zoneStrokes": ["#C99FA3", "#9BA3C2", "#96B3C8", "#76B578"],
+            "connector": "#2D3748",
+            "frustumTint": "#D8DCE8",
+            "zones": ["#FAF3F2", "#FFFFFF", "#FFFFFF", "#FFFFFF"],
+            "zoneStrokes": ["#C9ABA9", "#262626", "#262626", "#262626"],
             "modulePairs": {
-                "input_tiling": {"fill": "#EED6D6", "stroke": "#222222"},
-                "backbone_encoder": {"fill": "#DCEBFA", "stroke": "#6C9BD2"},
-                "temporal_closed_loop": {"fill": "#DCF0DC", "stroke": "#76B578"},
-                "novel_operator": {"fill": "#FFECC8", "stroke": "#DF9F28", "accent": "#F4C29F"},
-                "loss_objective": {"fill": "#CADBE9", "stroke": "#4A90B8"},
-                "output_head": {"fill": "#EEF6EC", "stroke": "#76B578"},
+                "input_tiling": {"fill": "#F6DFDC", "stroke": "#8C5E5C"},
+                "backbone_encoder": {"fill": "#F4F5F7", "stroke": "#64748B"},
+                "frozen_encoder": {"fill": "#F4F5F7", "stroke": "#64748B"},
+                "temporal_closed_loop": {"fill": "#EDF4F0", "stroke": "#56856C"},
+                "novel_operator": {"fill": "#EAEFF8", "stroke": "#3C5488", "accent": "#B97A95"},
+                "loss_objective": {"fill": "#F2F6FA", "stroke": "#4A6FA5"},
+                "output_head": {"fill": "#EFF5F1", "stroke": "#4D7C6A"},
             },
-            "matrixAccents": ["#6C5B9E", "#B87B9B", "#4A90B8", "#F4C29F"],
+            "matrixAccents": ["#3C5488", "#B97A95", "#2E8B7E", "#8491B4"],
         },
         "relayPromptSuffix": (
-            "flat scientific schematic vector icon, Morandi muted academic palette "
-            "(#F4D0D2, #CBD0E4, #DCEBFA, #FFECC8), crisp 0.75pt dark charcoal outlines, "
+            "flat scientific schematic vector icon, restrained Nature publication palette "
+            "(#F6DFDC, #EAEFF8, #F4F5F7, #3C5488), crisp 0.75pt dark charcoal outlines, "
             "zero text, zero letters, zero numbers, isolated on transparent background"
         ),
     },
@@ -323,9 +325,10 @@ def build_style_dna(
     style_preset: str = DEFAULT_OVERVIEW_STYLE,
     *,
     sub_layout: str = "auto",
+    colorway: str = "auto",
     blueprint: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Instantiate `style-dna.json` for one of the 6 pluggable Hero Overview presets."""
+    """Instantiate `style-dna.json` for one of the 6 pluggable Hero Overview presets with optional 8-palette colorway sync."""
     preset = str(style_preset or DEFAULT_OVERVIEW_STYLE).strip().lower()
     if preset not in _PRESET_SPECS:
         raise ValueError(
@@ -345,10 +348,22 @@ def build_style_dna(
     if isinstance(blueprint, dict) and isinstance(blueprint.get("macroStages"), list) and len(blueprint["macroStages"]) == 0:
         show_ruler = False
 
+    pal_copy = json.loads(json.dumps(spec["palette"]))
+    cway = str(colorway or "auto").strip().lower()
+    if cway and cway != "auto" and hasattr(ev, "PUBLICATION_PALETTES") and cway in ev.PUBLICATION_PALETTES:
+        pub_pal = ev.PUBLICATION_PALETTES[cway]
+        pri = pub_pal["ours_primary"]
+        sec = pub_pal["ours_secondary"]
+        r_p, g_p, b_p = _hex_to_rgb_f(pri)
+        soft_tint = _rgb_f_to_hex(0.86 + 0.14 * r_p, 0.87 + 0.13 * g_p, 0.89 + 0.11 * b_p)
+        pal_copy["modulePairs"]["novel_operator"] = {"fill": soft_tint, "stroke": pri, "accent": sec}
+        pal_copy["matrixAccents"] = [pri, sec, pub_pal["best_sota"], pub_pal["baselines"][0]]
+
     return {
-        "schemaVersion": "3.1.0",
+        "schemaVersion": "3.4.0",
         "stylePreset": preset,
         "subLayout": resolved_sub,
+        "colorway": cway,
         "layoutArchetype": resolved_sub,
         "showStageRuler": show_ruler,
         "gridSplitRatio": split_ratio,
@@ -366,14 +381,14 @@ def build_style_dna(
             "tensorEdge": 0.55,
             "matrixInnerGrid": 0.35,
             "moduleBorder": 0.75,
-            "frustumAndRuler": 0.85,
+            "frustumAndRuler": 0.75,
         },
         "isometricShading": {
             "frontDeltaL": 0.0,
             "topDeltaL": 0.08,
             "rightDeltaL": -0.11,
         },
-        "palette": json.loads(json.dumps(spec["palette"])),
+        "palette": pal_copy,
         "relayPromptSuffix": str(spec["relayPromptSuffix"]),
     }
 
@@ -737,12 +752,242 @@ def draw_macro_to_micro_zoom_frustum(
     rays_svg = (
         f'<g class="prim-zoom-frustum-rays">'
         f'<line x1="{p_s1[0]:.2f}" y1="{p_s1[1]:.2f}" x2="{p_d1[0]:.2f}" y2="{p_d1[1]:.2f}" '
-        f'stroke="#222222" stroke-width="0.85" stroke-dasharray="4 3"/>'
+        f'stroke="#222222" stroke-width="0.75" stroke-dasharray="4 3"/>'
         f'<line x1="{p_s2[0]:.2f}" y1="{p_s2[1]:.2f}" x2="{p_d2[0]:.2f}" y2="{p_d2[1]:.2f}" '
-        f'stroke="#222222" stroke-width="0.85" stroke-dasharray="4 3"/>'
+        f'stroke="#222222" stroke-width="0.75" stroke-dasharray="4 3"/>'
         f"</g>"
     )
     return (cone_svg, rays_svg)
+
+
+def draw_internal_operator_circuit(
+    bbox: tuple[float, float, float, float],
+    *,
+    operators: list[str] | None = None,
+    branches: list[str] | None = None,
+    residual: bool = True,
+    repeat_blocks: str = "",
+    stop_grad: bool = False,
+    stroke_hex: str = "#3C5488",
+    accent_hex: str = "#B97A95",
+) -> tuple[str, str]:
+    """White-box micro-architecture circuit: parallel tracks, math operator circles (⊕/⊗/⊙/σ), skip arc, STOP & ×L frame."""
+    x, y, w, h = bbox
+    ops = [str(o).strip() for o in (operators or ["⊗", "σ", "⊕"]) if str(o).strip()][:5]
+    if not ops:
+        ops = ["⊗", "σ", "⊕"]
+    brs = [str(b).strip() for b in (branches or []) if str(b).strip()][:2]
+    geo: list[str] = ['<g class="prim-operator-circuit">']
+    txt: list[str] = []
+
+    pad_x = 4.0
+    ix0, ix1 = x + pad_x, x + max(16.0, w - pad_x)
+    cy = y + h * 0.54
+    if repeat_blocks:
+        geo.append(
+            f'<rect x="{x + 1.2:.2f}" y="{y + 1.2:.2f}" width="{max(10.0, w - 2.4):.2f}" height="{max(8.0, h - 2.4):.2f}" '
+            f'rx="2.6" fill="#FFFFFF" fill-opacity="0.72" stroke="#94A3B8" stroke-width="0.55" stroke-dasharray="2.5 1.8"/>'
+        )
+        txt.append(
+            f'<text x="{x + w - 3.2:.2f}" y="{y + 6.4:.2f}" text-anchor="end" '
+            f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="4.8" font-weight="600" fill="#475569">'
+            f"{_xml_esc(repeat_blocks)}</text>"
+        )
+
+    if len(brs) == 2 and h >= 18.0:
+        y_top, y_bot = y + h * 0.34, y + h * 0.74
+        split_x, merge_x = ix0 + 4.0, ix1 - 5.0
+        geo.append(
+            f'<path d="M {ix0:.2f} {cy:.2f} L {split_x:.2f} {y_top:.2f} L {merge_x - 6.0:.2f} {y_top:.2f} L {merge_x:.2f} {cy:.2f}" '
+            f'fill="none" stroke="{stroke_hex}" stroke-width="0.65"/>'
+            f'<path d="M {ix0:.2f} {cy:.2f} L {split_x:.2f} {y_bot:.2f} L {merge_x - 6.0:.2f} {y_bot:.2f} L {merge_x:.2f} {cy:.2f}" '
+            f'fill="none" stroke="{accent_hex}" stroke-width="0.65"/>'
+        )
+        for bi, (by, bl) in enumerate(((y_top, brs[0]), (y_bot, brs[1]))):
+            bw = min(max(14.0, (merge_x - split_x) * 0.54), 46.0)
+            bx = split_x + 4.0
+            bc = stroke_hex if bi == 0 else accent_hex
+            geo.append(
+                f'<rect x="{bx:.2f}" y="{by - 3.8:.2f}" width="{bw:.2f}" height="7.6" rx="1.8" '
+                f'fill="#FFFFFF" stroke="{bc}" stroke-width="0.60"/>'
+            )
+            txt.append(
+                f'<text x="{bx + bw * 0.5:.2f}" y="{by + 1.6:.2f}" text-anchor="middle" '
+                f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="4.6" fill="#1E293B">{_xml_esc(bl[:12])}</text>'
+            )
+    else:
+        geo.append(f'<line x1="{ix0:.2f}" y1="{cy:.2f}" x2="{ix1:.2f}" y2="{cy:.2f}" stroke="{stroke_hex}" stroke-width="0.72"/>')
+
+    step = (ix1 - ix0) / float(len(ops) + 1)
+    r_op = min(4.3, max(3.0, h * 0.16))
+    for oi, op_sym in enumerate(ops):
+        ox = ix0 + step * (oi + 1)
+        is_pill = len(op_sym) > 2
+        if is_pill:
+            pw = min(22.0, max(12.0, len(op_sym) * 2.9 + 3.6))
+            geo.append(
+                f'<rect x="{ox - pw * 0.5:.2f}" y="{cy - r_op:.2f}" width="{pw:.2f}" height="{2.0 * r_op:.2f}" '
+                f'rx="2.0" fill="#FFFFFF" stroke="{stroke_hex}" stroke-width="0.65"/>'
+            )
+        else:
+            geo.append(
+                f'<circle cx="{ox:.2f}" cy="{cy:.2f}" r="{r_op:.2f}" fill="#FFFFFF" stroke="{stroke_hex}" stroke-width="0.68"/>'
+            )
+        txt.append(
+            f'<text x="{ox:.2f}" y="{cy + 1.65:.2f}" text-anchor="middle" '
+            f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="5.0" font-weight="700" fill="{stroke_hex}">'
+            f"{_xml_esc(op_sym[:6])}</text>"
+        )
+
+    if residual and (ix1 - ix0) >= 24.0:
+        arc_h = min(9.5, max(5.0, h * 0.34))
+        rx0, rx1 = ix0 + 2.5, ix0 + step * len(ops)
+        geo.append(
+            f'<path d="M {rx0:.2f} {cy:.2f} C {rx0 + 4.0:.2f} {cy - arc_h:.2f}, {rx1 - 4.0:.2f} {cy - arc_h:.2f}, {rx1:.2f} {cy - r_op:.2f}" '
+            f'fill="none" stroke="#475569" stroke-width="0.58" stroke-dasharray="2.4 1.5"/>'
+        )
+
+    if stop_grad:
+        sx, sy = ix1 - 6.5, y + 5.6
+        geo.append(
+            f'<rect x="{sx - 5.8:.2f}" y="{sy - 2.8:.2f}" width="11.6" height="5.6" rx="1.4" '
+            f'fill="#FDF2F2" stroke="#B2402D" stroke-width="0.55"/>'
+        )
+        txt.append(
+            f'<text x="{sx:.2f}" y="{sy + 1.4:.2f}" text-anchor="middle" '
+            f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="4.2" font-weight="700" fill="#B2402D">sg</text>'
+        )
+
+    geo.append("</g>")
+    return ("".join(geo), "".join(txt))
+
+
+def draw_data_artifact_glyph(
+    bbox: tuple[float, float, float, float],
+    *,
+    glyph_kind: str = "token_mask_strip",
+    accent_hex: str = "#3C5488",
+    secondary_hex: str = "#B97A95",
+) -> tuple[str, str]:
+    """Render 1 of 5 authentic domain intermediate data representations (replacing generic blocks)."""
+    x, y, w, h = bbox
+    kind = str(glyph_kind or "token_mask_strip").strip().lower()
+    geo: list[str] = [f'<g class="prim-data-glyph" data-glyph="{_xml_esc(kind)}">']
+    txt: list[str] = []
+
+    if kind == "pair_affinity_grid":
+        side = min(w * 0.72, h * 0.86, 28.0)
+        gx, gy = x + (w - side) * 0.5, y + (h - side) * 0.5
+        n = 5
+        cs = side / n
+        for r in range(n):
+            for c in range(n):
+                op = 0.82 if r == c else (0.42 if abs(r - c) == 1 else 0.12)
+                col = accent_hex if r <= c else secondary_hex
+                geo.append(
+                    f'<rect x="{gx + c * cs:.2f}" y="{gy + r * cs:.2f}" width="{cs - 0.5:.2f}" height="{cs - 0.5:.2f}" '
+                    f'fill="{col}" fill-opacity="{op:.2f}" stroke="none"/>'
+                )
+        geo.append(f'<rect x="{gx:.2f}" y="{gy:.2f}" width="{side:.2f}" height="{side:.2f}" fill="none" stroke="#334155" stroke-width="0.55"/>')
+    elif kind == "signal_waveform_trace":
+        cy = y + h * 0.52
+        pts_raw = []
+        pts_clean = []
+        steps = 18
+        for i in range(steps + 1):
+            t = i / float(steps)
+            px = x + 3.0 + t * max(10.0, w - 6.0)
+            wave = math.sin(t * math.pi * 2.4) * (h * 0.26)
+            rip = math.sin(t * math.pi * 9.0) * (h * 0.10)
+            pts_raw.append(f"{px:.2f},{cy - wave - rip:.2f}")
+            pts_clean.append(f"{px:.2f},{cy - wave * 0.88:.2f}")
+        geo.append(f'<polyline points="{" ".join(pts_raw)}" fill="none" stroke="#94A3B8" stroke-width="0.55"/>')
+        geo.append(f'<polyline points="{" ".join(pts_clean)}" fill="none" stroke="{accent_hex}" stroke-width="0.95"/>')
+    elif kind == "graph_or_point_topology":
+        cx, cy = x + w * 0.5, y + h * 0.52
+        rx, ry = min(w * 0.36, 22.0), min(h * 0.34, 12.0)
+        nodes = [
+            (cx, cy),
+            (cx - rx, cy - ry * 0.6),
+            (cx + rx * 0.9, cy - ry * 0.7),
+            (cx - rx * 0.7, cy + ry * 0.8),
+            (cx + rx, cy + ry * 0.65),
+        ]
+        for nx, ny in nodes[1:]:
+            geo.append(f'<line x1="{cx:.2f}" y1="{cy:.2f}" x2="{nx:.2f}" y2="{ny:.2f}" stroke="#64748B" stroke-width="0.60"/>')
+        geo.append(f'<line x1="{nodes[1][0]:.2f}" y1="{nodes[1][1]:.2f}" x2="{nodes[3][0]:.2f}" y2="{nodes[3][1]:.2f}" stroke="#94A3B8" stroke-width="0.45" stroke-dasharray="2 1.5"/>')
+        for ni, (nx, ny) in enumerate(nodes):
+            nc = accent_hex if ni == 0 else (secondary_hex if ni in (1, 4) else "#FFFFFF")
+            geo.append(f'<circle cx="{nx:.2f}" cy="{ny:.2f}" r="{2.7 if ni == 0 else 2.1:.2f}" fill="{nc}" stroke="#1E293B" stroke-width="0.55"/>')
+    elif kind == "system_kv_slots":
+        n_slots = 6
+        sw = min(9.5, max(4.5, (w - 10.0) / n_slots))
+        sh = min(11.0, max(6.0, h * 0.44))
+        sx0 = x + (w - sw * n_slots) * 0.5
+        sy0 = y + (h - sh) * 0.5
+        for i in range(n_slots):
+            active = i in (0, 1, 3)
+            fc = accent_hex if i == 3 else (secondary_hex if active else "#F1F5F9")
+            op = "0.78" if active else "1.0"
+            geo.append(
+                f'<rect x="{sx0 + i * sw:.2f}" y="{sy0:.2f}" width="{sw - 0.8:.2f}" height="{sh:.2f}" '
+                f'rx="1.0" fill="{fc}" fill-opacity="{op}" stroke="#475569" stroke-width="0.50"/>'
+            )
+    else:
+        # Default `token_mask_strip` (Nature Prov-GigaPath & AlphaFold 3 segmented 1D vector strip with [M] masks)
+        n_cells = 7
+        cw = min(9.0, max(4.2, (w - 8.0) / n_cells))
+        ch = min(9.5, max(5.8, h * 0.42))
+        sx0 = x + (w - cw * n_cells) * 0.5
+        sy0 = y + (h - ch) * 0.5
+        masked_idx = {2, 5}
+        for i in range(n_cells):
+            cx_i = sx0 + i * cw
+            is_mask = i in masked_idx
+            fc = "#E2E8F0" if is_mask else (accent_hex if i % 2 == 0 else secondary_hex)
+            op = "1.0" if is_mask else "0.76"
+            dash = ' stroke-dasharray="1.6 1.2"' if is_mask else ""
+            geo.append(
+                f'<rect x="{cx_i:.2f}" y="{sy0:.2f}" width="{cw - 0.7:.2f}" height="{ch:.2f}" '
+                f'rx="1.0" fill="{fc}" fill-opacity="{op}" stroke="#334155" stroke-width="0.50"{dash}/>'
+            )
+            if is_mask and cw >= 5.2:
+                txt.append(
+                    f'<text x="{cx_i + (cw - 0.7) * 0.5:.2f}" y="{sy0 + ch * 0.72:.2f}" text-anchor="middle" '
+                    f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="4.3" font-weight="700" fill="#475569">M</text>'
+                )
+
+    geo.append("</g>")
+    return ("".join(geo), "".join(txt))
+
+
+def draw_loss_supervision_bracket(
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    *,
+    label: str = "L_obj",
+    color_hex: str = "#3C5488",
+) -> tuple[str, str]:
+    """Render Nature-style bidirectional `<─── L_loss ───>` objective supervision caliper."""
+    x1, y1 = p1
+    x2, y2 = p2
+    mx, my = 0.5 * (x1 + x2), 0.5 * (y1 + y2)
+    bw = max(20.0, len(label) * 3.2 + 6.0)
+    geo = (
+        f'<g class="prim-loss-caliper">'
+        f'<line x1="{x1:.2f}" y1="{y1:.2f}" x2="{x2:.2f}" y2="{y2:.2f}" '
+        f'stroke="{color_hex}" stroke-width="0.72" stroke-dasharray="2.8 1.8" '
+        f'marker-start="url(#hero-arrow-rev)" marker-end="url(#hero-arrow)"/>'
+        f'<rect x="{mx - bw * 0.5:.2f}" y="{my - 4.2:.2f}" width="{bw:.2f}" height="7.6" rx="2.0" '
+        f'fill="#FFFFFF" stroke="{color_hex}" stroke-width="0.55"/>'
+        f"</g>"
+    )
+    txt = (
+        f'<text x="{mx:.2f}" y="{my + 1.4:.2f}" text-anchor="middle" '
+        f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="4.9" font-weight="700" fill="{color_hex}">'
+        f"{_xml_esc(label[:16])}</text>"
+    )
+    return (geo, txt)
 
 
 # ---------------------------------------------------------------------------
@@ -1678,18 +1923,46 @@ def _compute_zone_and_module_layout(
         inner_h = max(22.0, zh - header_h - pad_bot)
 
         k = len(z_mods)
-        # Arrange horizontally when wide enough, otherwise 2-row grid without overlap
-        if inner_w / k >= 58.0 or inner_h < 54.0:
-            gap_m = min(12.0, max(5.0, inner_w * 0.035))
-            mw = (inner_w - gap_m * (k - 1)) / k
-            mh = min(inner_h, max(30.0, inner_h * 0.88))
-            my = inner_y + (inner_h - mh) * 0.5
-            for idx, m in enumerate(z_mods):
-                mx = inner_x + idx * (mw + gap_m)
+        # Honor explicit surgical `bbox` if all modules in zone specify valid [x, y, w, h], else content-weighted proportional layout
+        explicit_bbs = [
+            tuple(float(v) for v in m["bbox"])
+            for m in z_mods
+            if isinstance(m.get("bbox"), (list, tuple)) and len(m["bbox"]) == 4
+        ]
+        if len(explicit_bbs) == k:
+            for m, ebb in zip(z_mods, explicit_bbs):
                 mc = dict(m)
                 mc["resolvedZoneId"] = zid
-                mc["bbox"] = (mx, my, mw, mh)
+                mc["bbox"] = ebb
                 mod_layout[str(m["moduleId"])] = mc
+        elif inner_w / k >= 56.0 or inner_h < 54.0:
+            gap_m = min(12.0, max(5.0, inner_w * 0.035))
+            avail_mod_w = max(20.0 * k, inner_w - gap_m * (k - 1))
+            weights: list[float] = []
+            for m in z_mods:
+                raw_w = m.get("widthWeight")
+                if isinstance(raw_w, (int, float)) and float(raw_w) > 0.2:
+                    weights.append(min(2.6, max(0.55, float(raw_w))))
+                elif bool(m.get("isFocal")) or str(m.get("semanticRole") or "") == "novel_operator" or m.get("operators"):
+                    weights.append(1.55 if k >= 3 else 1.35)
+                elif str(m.get("semanticRole") or "") in ("input_tiling", "output_head") and k >= 3:
+                    weights.append(0.85)
+                else:
+                    weights.append(1.0)
+            sum_w = sum(weights) or float(k)
+            min_floor = min(38.0, avail_mod_w / float(k) * 0.72)
+            raw_mws = [max(min_floor, avail_mod_w * (wt / sum_w)) for wt in weights]
+            scale_norm = avail_mod_w / (sum(raw_mws) or 1.0)
+            mws = [rw * scale_norm for rw in raw_mws]
+            mh = min(inner_h, max(30.0, inner_h * 0.88))
+            my = inner_y + (inner_h - mh) * 0.5
+            cur_x = inner_x
+            for m, mw_i in zip(z_mods, mws):
+                mc = dict(m)
+                mc["resolvedZoneId"] = zid
+                mc["bbox"] = (cur_x, my, mw_i, mh)
+                mod_layout[str(m["moduleId"])] = mc
+                cur_x += mw_i + gap_m
         else:
             ncols = max(1, math.ceil(k / 2))
             nrows = math.ceil(k / ncols)
@@ -2544,17 +2817,520 @@ def _render_pdf_and_png_from_overview(
     return "stdlib_type1_pdf"
 
 
+def _parse_svg_length_pt(raw: Any, fallback_pt: float = 518.74) -> float:
+    s = str(raw or "").strip().lower()
+    m = re.match(r"^([0-9]+(?:\.[0-9]+)?)\s*(pt|mm|cm|in|px|)?$", s)
+    if not m:
+        return fallback_pt
+    val = float(m.group(1))
+    unit = m.group(2) or "pt"
+    if unit == "pt":
+        return val
+    if unit == "mm":
+        return val * MM * 72.0
+    if unit == "cm":
+        return val * 10.0 * MM * 72.0
+    if unit == "in":
+        return val * 72.0
+    return val * (72.0 / 96.0)
+
+
+def _apply_svg_transform_pt(x: float, y: float, mat: tuple[float, float, float, float, float, float]) -> tuple[float, float]:
+    a, b, c, d, e, f = mat
+    return (a * x + c * y + e, b * x + d * y + f)
+
+
+def _compose_svg_transform(
+    parent_mat: tuple[float, float, float, float, float, float],
+    transform_str: str,
+) -> tuple[float, float, float, float, float, float]:
+    t = str(transform_str or "").strip()
+    if not t:
+        return parent_mat
+    cur = parent_mat
+    for m in re.finditer(r"(matrix|translate|scale)\s*\(([^)]+)\)", t):
+        kind = m.group(1)
+        nums = [float(v) for v in re.split(r"[\s,]+", m.group(2).strip()) if v]
+        if kind == "matrix" and len(nums) == 6:
+            m2 = (nums[0], nums[1], nums[2], nums[3], nums[4], nums[5])
+        elif kind == "translate" and len(nums) >= 1:
+            tx, ty = nums[0], (nums[1] if len(nums) > 1 else 0.0)
+            m2 = (1.0, 0.0, 0.0, 1.0, tx, ty)
+        elif kind == "scale" and len(nums) >= 1:
+            sx, sy = nums[0], (nums[1] if len(nums) > 1 else nums[0])
+            m2 = (sx, 0.0, 0.0, sy, 0.0, 0.0)
+        else:
+            continue
+        a1, b1, c1, d1, e1, f1 = cur
+        a2, b2, c2, d2, e2, f2 = m2
+        cur = (
+            a1 * a2 + c1 * b2,
+            b1 * a2 + d1 * b2,
+            a1 * c2 + c1 * d2,
+            b1 * c2 + d1 * d2,
+            a1 * e2 + c1 * f2 + e1,
+            b1 * e2 + d1 * f2 + f1,
+        )
+    return cur
+
+
+def _parse_svg_path_mpl(d_attr: str, fy_fn: Any, mat: tuple[float, float, float, float, float, float]) -> tuple[list[tuple[float, float]], list[int], list[tuple[float, float]]]:
+    """Tokenize SVG path commands (M/L/H/V/C/Q/Z) into Matplotlib Path `(verts, codes, flat_points)`."""
+    tokens = re.findall(r"[MLHVCSQTAZmlhvcsqtaz]|-?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", str(d_attr or ""))
+    verts: list[tuple[float, float]] = []
+    codes: list[int] = []
+    flat_pts: list[tuple[float, float]] = []
+    # Matplotlib Path codes: STOP=0, MOVETO=1, LINETO=2, CURVE3=3, CURVE4=4, CLOSEPOLY=79
+    cx, cy = 0.0, 0.0
+    sx, sy = 0.0, 0.0
+    idx = 0
+    cmd = ""
+
+    def _emit(px: float, py: float, code_val: int) -> None:
+        tx, ty = _apply_svg_transform_pt(px, py, mat)
+        verts.append((tx, fy_fn(ty)))
+        codes.append(code_val)
+        if code_val != 79:
+            flat_pts.append((tx, fy_fn(ty)))
+
+    while idx < len(tokens):
+        tok = tokens[idx]
+        if re.fullmatch(r"[MLHVCSQTAZmlhvcsqtaz]", tok):
+            cmd = tok
+            idx += 1
+            if cmd in ("Z", "z"):
+                _emit(sx, sy, 79)
+                cx, cy = sx, sy
+            continue
+        if not cmd:
+            idx += 1
+            continue
+        is_rel = cmd.islower()
+        u = cmd.upper()
+        try:
+            if u == "M":
+                nx, ny = float(tokens[idx]), float(tokens[idx + 1])
+                idx += 2
+                cx, cy = (cx + nx, cy + ny) if is_rel else (nx, ny)
+                sx, sy = cx, cy
+                _emit(cx, cy, 1)
+                cmd = "l" if is_rel else "L"
+            elif u == "L":
+                nx, ny = float(tokens[idx]), float(tokens[idx + 1])
+                idx += 2
+                cx, cy = (cx + nx, cy + ny) if is_rel else (nx, ny)
+                _emit(cx, cy, 2)
+            elif u == "H":
+                nx = float(tokens[idx])
+                idx += 1
+                cx = (cx + nx) if is_rel else nx
+                _emit(cx, cy, 2)
+            elif u == "V":
+                ny = float(tokens[idx])
+                idx += 1
+                cy = (cy + ny) if is_rel else ny
+                _emit(cx, cy, 2)
+            elif u == "Q":
+                x1, y1, x2, y2 = (float(tokens[idx + k]) for k in range(4))
+                idx += 4
+                if is_rel:
+                    x1, y1, x2, y2 = cx + x1, cy + y1, cx + x2, cy + y2
+                _emit(x1, y1, 3)
+                _emit(x2, y2, 3)
+                cx, cy = x2, y2
+            elif u == "C":
+                x1, y1, x2, y2, x3, y3 = (float(tokens[idx + k]) for k in range(6))
+                idx += 6
+                if is_rel:
+                    x1, y1, x2, y2, x3, y3 = cx + x1, cy + y1, cx + x2, cy + y2, cx + x3, cy + y3
+                _emit(x1, y1, 4)
+                _emit(x2, y2, 4)
+                _emit(x3, y3, 4)
+                cx, cy = x3, y3
+            elif u == "S":
+                x2, y2, x3, y3 = (float(tokens[idx + k]) for k in range(4))
+                idx += 4
+                if is_rel:
+                    x2, y2, x3, y3 = cx + x2, cy + y2, cx + x3, cy + y3
+                _emit(cx, cy, 4)
+                _emit(x2, y2, 4)
+                _emit(x3, y3, 4)
+                cx, cy = x3, y3
+            elif u == "T":
+                x2, y2 = float(tokens[idx]), float(tokens[idx + 1])
+                idx += 2
+                if is_rel:
+                    x2, y2 = cx + x2, cy + y2
+                _emit(cx, cy, 3)
+                _emit(x2, y2, 3)
+                cx, cy = x2, y2
+            elif u == "A":
+                # Approximate SVG arc endpoint cleanly
+                nx, ny = float(tokens[idx + 5]), float(tokens[idx + 6])
+                idx += 7
+                cx, cy = (cx + nx, cy + ny) if is_rel else (nx, ny)
+                _emit(cx, cy, 2)
+            else:
+                idx += 1
+        except (IndexError, ValueError):
+            break
+    return (verts, codes, flat_pts)
+
+
+def sync_svg_module_bboxes(svg_path: str | Path) -> tuple[str, int]:
+    """Auto-synchronize `data-bbox="x,y,w,h"` on `<g data-module-id="...">` from live `<rect>`/`<polygon>` edits."""
+    p = Path(svg_path)
+    raw = p.read_text(encoding="utf-8")
+    synced = 0
+
+    def _sync_open_tag(open_tag: str, new_bb: tuple[float, float, float, float]) -> str:
+        bb_str = f"{new_bb[0]:.2f},{new_bb[1]:.2f},{new_bb[2]:.2f},{new_bb[3]:.2f}"
+        if re.search(r'\bdata-bbox\s*=\s*["\'][^"\']*["\']', open_tag):
+            return re.sub(r'\bdata-bbox\s*=\s*["\'][^"\']*["\']', f'data-bbox="{bb_str}"', open_tag, count=1)
+        return open_tag[:-1] + f' data-bbox="{bb_str}">'
+
+    out_chunks: list[str] = []
+    pos = 0
+    mod_open_re = re.compile(r'<g\b[^>]*\bdata-module-id\s*=\s*["\'][^"\']+["\'][^>]*>', re.IGNORECASE)
+    for m in mod_open_re.finditer(raw):
+        if m.start() < pos:
+            continue
+        out_chunks.append(raw[pos : m.start()])
+        # Find matching </g>
+        depth = 0
+        end_idx = len(raw)
+        for tm in re.finditer(r"</?g\b[^>]*>", raw[m.start() :], re.IGNORECASE):
+            tok = tm.group(0)
+            if tok.startswith("</"):
+                depth -= 1
+                if depth <= 0:
+                    end_idx = m.start() + tm.end()
+                    break
+            elif not tok.endswith("/>"):
+                depth += 1
+        grp = raw[m.start() : end_idx]
+        open_tag = m.group(0)
+        body = grp[len(open_tag) :]
+        rm = re.search(r"<rect\b([^>]*)>", body, re.IGNORECASE)
+        new_bb: tuple[float, float, float, float] | None = None
+        if rm:
+            at = rm.group(1)
+            xv = re.search(r'(?<![-\w])x\s*=\s*["\'](-?[0-9.]+)["\']', at)
+            yv = re.search(r'(?<![-\w])y\s*=\s*["\'](-?[0-9.]+)["\']', at)
+            wv = re.search(r'(?<![-\w])width\s*=\s*["\']([0-9.]+)["\']', at)
+            hv = re.search(r'(?<![-\w])height\s*=\s*["\']([0-9.]+)["\']', at)
+            if xv and yv and wv and hv:
+                new_bb = (float(xv.group(1)), float(yv.group(1)), float(wv.group(1)), float(hv.group(1)))
+        elif "<polygon" in body:
+            pm = re.search(r'<polygon\b[^>]*\bpoints\s*=\s*["\']([^"\']+)["\']', body, re.IGNORECASE)
+            if pm:
+                coords = [float(v) for v in re.split(r"[\s,]+", pm.group(1).strip()) if v]
+                if len(coords) >= 4:
+                    xs, ys = coords[0::2], coords[1::2]
+                    new_bb = (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+        if new_bb and new_bb[2] > 0 and new_bb[3] > 0:
+            updated_open = _sync_open_tag(open_tag, new_bb)
+            if updated_open != open_tag:
+                synced += 1
+            out_chunks.append(updated_open + body)
+        else:
+            out_chunks.append(grp)
+        pos = end_idx
+    out_chunks.append(raw[pos:])
+    updated_svg = "".join(out_chunks)
+    if updated_svg != raw:
+        p.write_text(updated_svg, encoding="utf-8")
+    return (updated_svg, synced)
+
+
+def render_svg_to_outputs(
+    svg_path: str | Path,
+    *,
+    pdf_path: str | Path | None = None,
+    png_path: str | Path | None = None,
+    preview_png_path: str | Path | None = None,
+    gray_png_path: str | Path | None = None,
+    dpi: int = 600,
+) -> dict[str, Any]:
+    """1:1 Pure-SVG Renderer: syncs `data-bbox` and renders `.pdf` (zero Type-3) + `600 DPI .png` + `*_gray.png` directly from `.svg` DOM."""
+    svg_file = Path(svg_path).resolve()
+    if not svg_file.is_file() or svg_file.is_symlink():
+        raise FileNotFoundError(f"SVG file not found: {svg_file}")
+    svg_text, synced_count = sync_svg_module_bboxes(svg_file)
+    root = ET.fromstring(svg_text)
+
+    vb = str(root.attrib.get("viewBox") or "").strip()
+    vb_nums = [float(v) for v in re.split(r"[\s,]+", vb) if v] if vb else []
+    if len(vb_nums) == 4 and vb_nums[2] > 0 and vb_nums[3] > 0:
+        w_pt, h_pt = vb_nums[2], vb_nums[3]
+    else:
+        w_pt = _parse_svg_length_pt(root.attrib.get("width"), 518.74)
+        h_pt = _parse_svg_length_pt(root.attrib.get("height"), 306.14)
+
+    out_pdf = Path(pdf_path).resolve() if pdf_path else svg_file.with_suffix(".pdf")
+    out_png = Path(png_path).resolve() if png_path else svg_file.with_suffix(".png")
+    if preview_png_path is not None:
+        prev_png = Path(preview_png_path).resolve()
+    elif svg_file.parent.name == "export":
+        prev_png = svg_file.parent.parent / "preview" / f"{svg_file.stem}.png"
+    else:
+        prev_png = out_png
+    if gray_png_path is not None:
+        gray_png = Path(gray_png_path).resolve()
+    elif svg_file.parent.name == "export":
+        gray_png = svg_file.parent.parent / "preview" / f"{svg_file.stem}_gray.png"
+    else:
+        gray_png = svg_file.with_name(f"{svg_file.stem}_gray.png")
+
+    for p in (out_pdf.parent, out_png.parent, prev_png.parent, gray_png.parent):
+        p.mkdir(parents=True, exist_ok=True)
+
+    backend_used = "stdlib_svg_dom_pdf"
+
+    if os.environ.get("EUREKA_DISABLE_MATPLOTLIB") != "1":
+        try:
+            import io
+            mpl, plt, np = ev._load_mpl()
+            from matplotlib.patches import Circle, Ellipse, FancyArrowPatch, FancyBboxPatch, PathPatch, Polygon, Rectangle
+            from matplotlib.path import Path as MplPath
+
+            ev.apply_nature_style("nature")
+            mpl.rcParams["pdf.fonttype"] = 42
+            mpl.rcParams["ps.fonttype"] = 42
+            mpl.rcParams["figure.constrained_layout.use"] = False
+
+            fig = plt.figure(figsize=(w_pt / 72.0, h_pt / 72.0), facecolor="#FFFFFF", layout="none")
+            ax = fig.add_axes([0.0, 0.0, 1.0, 1.0], facecolor="#FFFFFF")
+            ax.set_xlim(0.0, w_pt)
+            ax.set_ylim(0.0, h_pt)
+            ax.set_aspect("equal")
+            ax.axis("off")
+            fy = lambda yv: h_pt - float(yv)
+            z_counter = [1.0]
+
+            def _norm_col(val: Any, default: str = "none") -> str:
+                s = str(val if val is not None else default).strip()
+                if not s or s.lower() == "none" or s.startswith("url("):
+                    return "none"
+                return s if s.startswith("#") else default
+
+            def _dash_tuple(da: Any) -> Any:
+                s = str(da or "").strip()
+                if not s or s.lower() == "none":
+                    return "-"
+                nums = [max(0.5, float(v)) for v in re.split(r"[\s,]+", s) if v]
+                if len(nums) == 1:
+                    nums = [nums[0], nums[0]]
+                return (0, tuple(nums[:4])) if len(nums) >= 2 else "-"
+
+            def _walk_svg(elem: ET.Element, mat: tuple[float, float, float, float, float, float], inh_op: float = 1.0) -> None:
+                tag = elem.tag.split("}")[-1]
+                if tag in ("defs", "marker", "title", "desc", "metadata", "style"):
+                    return
+                cur_mat = _compose_svg_transform(mat, elem.attrib.get("transform", ""))
+                op = inh_op * float(elem.attrib.get("opacity", 1.0))
+                z_counter[0] += 0.01
+                zo = z_counter[0]
+
+                if tag in ("svg", "g"):
+                    for ch in elem:
+                        _walk_svg(ch, cur_mat, op)
+                    return
+
+                fc = _norm_col(elem.attrib.get("fill"), "#18181B" if tag == "text" else "none")
+                ec = _norm_col(elem.attrib.get("stroke"), "none")
+                f_op = op * float(elem.attrib.get("fill-opacity", 1.0))
+                s_op = op * float(elem.attrib.get("stroke-opacity", 1.0))
+                lw = float(re.sub(r"[a-zA-Z%]+$", "", str(elem.attrib.get("stroke-width") or "0.75")) or 0.75)
+                eff_lw = lw if ec != "none" else 0.0
+                ls = _dash_tuple(elem.attrib.get("stroke-dasharray")) if eff_lw > 0 else "-"
+
+                if tag == "rect":
+                    rx_v = float(elem.attrib.get("rx") or elem.attrib.get("ry") or 0.0)
+                    x0 = float(elem.attrib.get("x") or 0.0)
+                    y0 = float(elem.attrib.get("y") or 0.0)
+                    rw = float(elem.attrib.get("width") or 0.0)
+                    rh = float(elem.attrib.get("height") or 0.0)
+                    if rw <= 0 or rh <= 0:
+                        return
+                    is_pure_translate = abs(cur_mat[0] - 1.0) < 1e-4 and abs(cur_mat[1]) < 1e-4 and abs(cur_mat[2]) < 1e-4 and abs(cur_mat[3] - 1.0) < 1e-4
+                    if is_pure_translate:
+                        tx, ty = x0 + cur_mat[4], y0 + cur_mat[5]
+                        if rx_v > 0.2:
+                            p_obj: Any = FancyBboxPatch((tx, fy(ty + rh)), rw, rh, boxstyle=f"round,pad=0,rounding_size={min(rx_v, rw*0.45, rh*0.45):.2f}", facecolor=fc, edgecolor=ec, linewidth=eff_lw, linestyle=ls, alpha=min(f_op, s_op) if fc != "none" else s_op, zorder=zo)
+                        else:
+                            p_obj = Rectangle((tx, fy(ty + rh)), rw, rh, facecolor=fc, edgecolor=ec, linewidth=eff_lw, linestyle=ls, alpha=f_op if fc != "none" else s_op, zorder=zo)
+                        ax.add_patch(p_obj)
+                    else:
+                        corners = [
+                            _apply_svg_transform_pt(x0, y0, cur_mat),
+                            _apply_svg_transform_pt(x0 + rw, y0, cur_mat),
+                            _apply_svg_transform_pt(x0 + rw, y0 + rh, cur_mat),
+                            _apply_svg_transform_pt(x0, y0 + rh, cur_mat),
+                        ]
+                        ax.add_patch(Polygon([(px, fy(py)) for px, py in corners], closed=True, facecolor=fc, edgecolor=ec, linewidth=eff_lw, linestyle=ls, alpha=f_op if fc != "none" else s_op, zorder=zo))
+                elif tag == "circle":
+                    cx_v, cy_v = _apply_svg_transform_pt(float(elem.attrib.get("cx") or 0.0), float(elem.attrib.get("cy") or 0.0), cur_mat)
+                    rv = float(elem.attrib.get("r") or 0.0)
+                    if rv > 0:
+                        ax.add_patch(Circle((cx_v, fy(cy_v)), rv, facecolor=fc, edgecolor=ec, linewidth=eff_lw, linestyle=ls, alpha=f_op if fc != "none" else s_op, zorder=zo))
+                elif tag == "ellipse":
+                    cx_v, cy_v = _apply_svg_transform_pt(float(elem.attrib.get("cx") or 0.0), float(elem.attrib.get("cy") or 0.0), cur_mat)
+                    rx_e, ry_e = float(elem.attrib.get("rx") or 0.0), float(elem.attrib.get("ry") or 0.0)
+                    if rx_e > 0 and ry_e > 0:
+                        ax.add_patch(Ellipse((cx_v, fy(cy_v)), 2.0 * rx_e, 2.0 * ry_e, facecolor=fc, edgecolor=ec, linewidth=eff_lw, linestyle=ls, alpha=f_op if fc != "none" else s_op, zorder=zo))
+                elif tag == "line":
+                    p1 = _apply_svg_transform_pt(float(elem.attrib.get("x1") or 0.0), float(elem.attrib.get("y1") or 0.0), cur_mat)
+                    p2 = _apply_svg_transform_pt(float(elem.attrib.get("x2") or 0.0), float(elem.attrib.get("y2") or 0.0), cur_mat)
+                    if ec != "none":
+                        has_end = "url(" in str(elem.attrib.get("marker-end") or "")
+                        has_start = "url(" in str(elem.attrib.get("marker-start") or "")
+                        if has_end or has_start:
+                            astyle = "<|-|>" if (has_start and has_end) else ("-|>" if has_end else "<|-")
+                            ax.add_patch(FancyArrowPatch((p1[0], fy(p1[1])), (p2[0], fy(p2[1])), arrowstyle=astyle, mutation_scale=6.4, facecolor=ec, edgecolor=ec, linewidth=lw, linestyle=ls, alpha=s_op, shrinkA=0.0, shrinkB=0.3, zorder=zo))
+                        else:
+                            ax.plot([p1[0], p2[0]], [fy(p1[1]), fy(p2[1])], color=ec, linewidth=lw, linestyle=ls, alpha=s_op, zorder=zo)
+                elif tag in ("polygon", "polyline"):
+                    nums = [float(v) for v in re.split(r"[\s,]+", str(elem.attrib.get("points") or "").strip()) if v]
+                    if len(nums) >= 4:
+                        pts = [_apply_svg_transform_pt(nums[i], nums[i + 1], cur_mat) for i in range(0, len(nums) - 1, 2)]
+                        mpts = [(px, fy(py)) for px, py in pts]
+                        if tag == "polygon":
+                            ax.add_patch(Polygon(mpts, closed=True, facecolor=fc, edgecolor=ec, linewidth=lw if ec != "none" else 0.0, linestyle=ls, alpha=f_op if fc != "none" else s_op, zorder=zo))
+                        elif ec != "none":
+                            ax.plot([p[0] for p in mpts], [p[1] for p in mpts], color=ec, linewidth=lw, linestyle=ls, alpha=s_op, zorder=zo)
+                elif tag == "path":
+                    verts, codes, flat_pts = _parse_svg_path_mpl(elem.attrib.get("d", ""), fy, cur_mat)
+                    if verts and codes:
+                        ax.add_patch(PathPatch(MplPath(verts, codes), facecolor=fc, edgecolor=ec, linewidth=lw if ec != "none" else 0.0, linestyle=ls, alpha=f_op if fc != "none" else s_op, zorder=zo))
+                        if ec != "none" and len(flat_pts) >= 2 and "url(" in str(elem.attrib.get("marker-end") or ""):
+                            ax.add_patch(FancyArrowPatch(flat_pts[-2], flat_pts[-1], arrowstyle="-|>", mutation_scale=6.5, facecolor=ec, edgecolor=ec, linewidth=lw, shrinkA=0.0, shrinkB=0.2, zorder=zo + 0.002))
+                elif tag == "image":
+                    href = str(elem.attrib.get("href") or elem.attrib.get("{http://www.w3.org/1999/xlink}href") or "")
+                    if href.startswith("data:image/png;base64,"):
+                        try:
+                            raw_img = base64.b64decode(href.split(",", 1)[1])
+                            arr = plt.imread(io.BytesIO(raw_img), format="png")
+                            ix, iy = _apply_svg_transform_pt(float(elem.attrib.get("x") or 0.0), float(elem.attrib.get("y") or 0.0), cur_mat)
+                            iw, ih = float(elem.attrib.get("width") or 12.0), float(elem.attrib.get("height") or 12.0)
+                            ax.imshow(arr, extent=(ix, ix + iw, fy(iy + ih), fy(iy)), zorder=zo, interpolation="bilinear")
+                        except Exception:
+                            pass
+                elif tag == "text":
+                    full_txt = "".join(elem.itertext()).strip()
+                    if not full_txt:
+                        return
+                    # Sanitize rare astral Unicode math symbols to clean mathtext/BMP so Type-42 DejaVu/Arial never drops glyphs
+                    clean_txt = full_txt.replace("ℝ", "R").replace("∈", "in").replace("‖", "||")
+                    tx, ty = _apply_svg_transform_pt(float(elem.attrib.get("x") or 0.0), float(elem.attrib.get("y") or 0.0), cur_mat)
+                    fs_raw = re.sub(r"[a-zA-Z%]+$", "", str(elem.attrib.get("font-size") or "6.0"))
+                    fs = max(4.2, float(fs_raw or 6.0))
+                    fw_raw = str(elem.attrib.get("font-weight") or "normal").strip()
+                    fw = "bold" if fw_raw in ("bold", "700", "600", "800") else "normal"
+                    fst = "italic" if str(elem.attrib.get("font-style") or "") == "italic" else "normal"
+                    anc = str(elem.attrib.get("text-anchor") or "start").strip()
+                    ha = "center" if anc == "middle" else ("right" if anc == "end" else "left")
+                    tcol = fc if fc != "none" else "#18181B"
+                    ffam = "DejaVu Sans" if any(ord(ch) > 127 for ch in clean_txt) else None
+                    ax.text(tx, fy(ty), clean_txt, ha=ha, va="baseline", fontsize=fs, fontweight=fw, fontstyle=fst, fontfamily=ffam, color=tcol, alpha=f_op, zorder=zo + 1.0)
+
+            _walk_svg(root, (1.0, 0.0, 0.0, 1.0, 0.0, 0.0), 1.0)
+            tmp_pdf = out_pdf.with_suffix(".tmp.pdf")
+            tmp_png = out_png.with_suffix(".tmp.png")
+            fig.savefig(str(tmp_pdf), format="pdf", dpi=int(dpi), facecolor="#FFFFFF", edgecolor="none")
+            fig.savefig(str(tmp_png), format="png", dpi=int(dpi), facecolor="#FFFFFF", edgecolor="none")
+            plt.close(fig)
+            os.replace(tmp_pdf, out_pdf)
+            os.replace(tmp_png, out_png)
+            backend_used = "svg_dom_matplotlib_type42"
+        except Exception:
+            try:
+                plt.close("all")
+            except Exception:
+                pass
+            backend_used = "stdlib_svg_dom_pdf"
+
+    if backend_used == "stdlib_svg_dom_pdf":
+        stream_cmds: list[str] = ["1 1 1 rg", f"0 0 {w_pt:.2f} {h_pt:.2f} re f"]
+        pw_px = max(900, int(round(w_pt * 2.0)))
+        ph_px = max(480, int(round(h_pt * 2.0)))
+        rows_rgb = [bytearray(b"\xff\xff\xff" * pw_px) for _ in range(ph_px)]
+        sx_k, sy_k = pw_px / w_pt, ph_px / h_pt
+
+        for elem in root.iter():
+            tag = elem.tag.split("}")[-1]
+            if tag == "rect":
+                rx0 = float(elem.attrib.get("x") or 0.0)
+                ry0 = float(elem.attrib.get("y") or 0.0)
+                rw = float(elem.attrib.get("width") or 0.0)
+                rh = float(elem.attrib.get("height") or 0.0)
+                fc = str(elem.attrib.get("fill") or "#FFFFFF").strip()
+                ec = str(elem.attrib.get("stroke") or "#333333").strip()
+                if rw <= 0 or rh <= 0 or (rx0 == 0 and ry0 == 0 and abs(rw - w_pt) < 1.0):
+                    continue
+                rf, gf, bf = _hex_to_rgb_f(fc if fc.startswith("#") else "#F4F5F7")
+                rs, gs, bs = _hex_to_rgb_f(ec if ec.startswith("#") else "#333333")
+                stream_cmds.append(f"{rf:.3f} {gf:.3f} {bf:.3f} rg {rs:.3f} {gs:.3f} {bs:.3f} RG 0.70 w {rx0:.2f} {h_pt - ry0 - rh:.2f} {rw:.2f} {rh:.2f} re B")
+                px_b = bytes((int(rf * 255), int(gf * 255), int(bf * 255)))
+                x0_i, x1_i = max(0, int(rx0 * sx_k)), min(pw_px - 1, int((rx0 + rw) * sx_k))
+                y0_i, y1_i = max(0, int(ry0 * sy_k)), min(ph_px - 1, int((ry0 + rh) * sy_k))
+                if x1_i > x0_i and y1_i > y0_i:
+                    span = px_b * (x1_i - x0_i)
+                    for yy in range(y0_i, y1_i):
+                        rows_rgb[yy][3 * x0_i : 3 * x1_i] = span
+
+        stream_bytes = ("\n".join(stream_cmds) + "\n").encode("ascii")
+        objs: list[bytes] = [
+            b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+            b"2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+            (
+                f"3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {w_pt:.2f} {h_pt:.2f}] "
+                f"/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n"
+            ).encode("ascii"),
+            b"4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+            f"5 0 obj\n<< /Length {len(stream_bytes)} >>\nstream\n".encode("ascii") + stream_bytes + b"endstream\nendobj\n",
+        ]
+        pdf_buf = bytearray(b"%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")
+        offsets: list[int] = [0]
+        for ob in objs:
+            offsets.append(len(pdf_buf))
+            pdf_buf.extend(ob)
+        xref_pos = len(pdf_buf)
+        pdf_buf.extend(f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode("ascii"))
+        for off_v in offsets[1:]:
+            pdf_buf.extend(f"{off_v:010d} 00000 n \n".encode("ascii"))
+        pdf_buf.extend(f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+        out_pdf.write_bytes(bytes(pdf_buf))
+        out_png.write_bytes(ev._encode_png_stdlib(pw_px, ph_px, [bytes(r) for r in rows_rgb], color_type=2))
+
+    if prev_png.resolve() != out_png.resolve():
+        shutil.copyfile(out_png, prev_png)
+    ev.write_grayscale_preview(out_png, gray_png)
+
+    return {
+        "ok": True,
+        "svg": str(svg_file),
+        "pdf": str(out_pdf),
+        "png": str(out_png),
+        "previewPng": str(prev_png),
+        "grayPng": str(gray_png),
+        "pdfBackend": backend_used,
+        "bboxesSynced": synced_count,
+    }
+
+
 def compile_hero_overview(
     blueprint_path: str | Path,
     *,
     overview_style: str = DEFAULT_OVERVIEW_STYLE,
     sub_layout: str = "auto",
+    colorway: str = "auto",
     image_mode: str = "auto",
     work_overview_dir: str | Path | None = None,
     out_dir: str | Path | None = None,
     relay_client: RelayImageClient | None = None,
 ) -> dict[str, Any]:
-    """Compile `overview-blueprint.json` + `--overview-style` into 6-layer `.svg`, `.drawio`, `.pdf`, `.png`, `*_gray.png`, and `overview-manifest.json`."""
+    """Compile `overview-blueprint.json` + `--overview-style` into pure 6-layer `.svg` single source of truth + 1:1 `.pdf`/`.png`/`*_gray.png`."""
     bp_file = Path(blueprint_path).resolve()
     if not bp_file.is_file() or bp_file.is_symlink():
         raise FileNotFoundError(f"HERO_MISSING_OR_INVALID_BLUEPRINT: blueprint file not found: {bp_file}")
@@ -2584,7 +3360,7 @@ def compile_hero_overview(
     if bp_file != canon_bp:
         canon_bp.write_text(json.dumps(blueprint, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
-    style_dna = build_style_dna(overview_style, sub_layout=sub_layout, blueprint=blueprint)
+    style_dna = build_style_dna(overview_style, sub_layout=sub_layout, colorway=colorway, blueprint=blueprint)
     style_dna_path = blueprint_dir / "style-dna.json"
     style_dna_path.write_text(json.dumps(style_dna, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
@@ -2707,17 +3483,20 @@ def compile_hero_overview(
                 l1_items.append(cone_svg)
                 l1_items.append(rays_svg)
 
-    # Zone background trays + optional style signatures + collision-free panel labels `a, b, c`
+    # Zone background trays + pure #FFFFFF Nature zoom callout panels + collision-free panel labels `a, b, c`
     z_rx = float(style_dna.get("zoneRadiusPt", 5.0))
     for zi, z in enumerate(zones_layout):
         zx, zy, zw, zh = z["bbox"]
-        zf = zone_fills[zi % len(zone_fills)]
-        zs = "none" if style_dna.get("zoneBorderless") else zone_strokes[zi % len(zone_strokes)]
-        dash_attr = ' stroke-dasharray="4 2.5"' if str(z.get("zoomFromModuleId") or "") else ""
+        is_zoom_callout = bool(str(z.get("zoomFromModuleId") or "").strip()) or str(z.get("role") or "") == "micro_operator_callout"
+        zf = "#FFFFFF" if (is_zoom_callout and style_dna["stylePreset"] == "nature-gigapath") else zone_fills[zi % len(zone_fills)]
+        zs = "none" if style_dna.get("zoneBorderless") else ("#262626" if (is_zoom_callout and style_dna["stylePreset"] == "nature-gigapath") else zone_strokes[zi % len(zone_strokes)])
+        z_op = "1.00" if zf.upper() == "#FFFFFF" else "0.52"
+        z_sw = "0.75" if is_zoom_callout else "0.65"
+        dash_attr = ' stroke-dasharray="4 2.5"' if is_zoom_callout else ""
         l1_items.append(
             f'<rect class="overview-zone" data-zone-id="{_xml_esc(z.get("zoneId", f"z_{zi}"))}" '
             f'x="{zx:.2f}" y="{zy:.2f}" width="{zw:.2f}" height="{zh:.2f}" rx="{z_rx:.2f}" '
-            f'fill="{zf}" fill-opacity="0.58" stroke="{zs}" stroke-width="0.65"{dash_attr}/>'
+            f'fill="{zf}" fill-opacity="{z_op}" stroke="{zs}" stroke-width="{z_sw}"{dash_attr}/>'
         )
         if style_dna["stylePreset"] == "clean-swimlane-3d":
             wm = ("E", "D", "G")[zi % 3]
@@ -2811,6 +3590,19 @@ def compile_hero_overview(
         gprim = m.get("geometryPrimitive") if isinstance(m.get("geometryPrimitive"), dict) else {}
         gkind = str(gprim.get("kind") or "").strip()
         gparams = gprim.get("params") if isinstance(gprim.get("params"), dict) else {}
+        mod_ops = m.get("operators") if isinstance(m.get("operators"), list) else gparams.get("operators")
+        claim_badge = str(m.get("claimId") or "").strip()
+
+        if claim_badge:
+            cbw = max(11.0, len(claim_badge) * 3.2 + 4.5)
+            l6_items.append(
+                f'<g class="claim-badge" data-claim-id="{_xml_esc(claim_badge)}">'
+                f'<rect x="{mx + 3.2:.2f}" y="{my + 2.4:.2f}" width="{cbw:.2f}" height="7.4" rx="2.0" '
+                f'fill="{m_stroke}" stroke="none"/>'
+                f'<text x="{mx + 3.2 + cbw * 0.5:.2f}" y="{my + 7.6:.2f}" text-anchor="middle" '
+                f'font-family="{_xml_esc(SANS_FONT_STACK_SVG)}" font-size="4.6" font-weight="700" fill="#FFFFFF">'
+                f"{_xml_esc(claim_badge[:5])}</text></g>"
+            )
 
         if mid in slot_data_uris and not gkind:
             iw = min(art_w, art_h * 1.25)
@@ -2820,6 +3612,40 @@ def compile_hero_overview(
                 f'x="{ix:.2f}" y="{art_top:.2f}" width="{iw:.2f}" height="{art_h:.2f}" '
                 f'preserveAspectRatio="xMidYMid meet" href="{_xml_esc(slot_data_uris[mid])}"/>'
             )
+        elif gkind == "internal_operator_circuit" or (not gkind and isinstance(mod_ops, list) and len(mod_ops) > 0):
+            c_geo, c_txt = draw_internal_operator_circuit(
+                art_bbox,
+                operators=mod_ops if isinstance(mod_ops, list) else None,
+                branches=gparams.get("branches") if isinstance(gparams.get("branches"), list) else (m.get("branches") if isinstance(m.get("branches"), list) else None),
+                residual=bool(gparams.get("residual", m.get("residual", True))),
+                repeat_blocks=str(gparams.get("repeatBlocks") or m.get("repeatBlocks") or ""),
+                stop_grad=bool(gparams.get("stopGrad", m.get("stopGrad", False))),
+                stroke_hex=m_stroke,
+                accent_hex=m_accent,
+            )
+            l3_items.append(c_geo)
+            if c_txt:
+                l5_items.append(c_txt)
+        elif gkind == "data_artifact_glyph":
+            d_geo, d_txt = draw_data_artifact_glyph(
+                art_bbox,
+                glyph_kind=str(gparams.get("glyphKind") or gparams.get("variant") or "token_mask_strip"),
+                accent_hex=m_stroke,
+                secondary_hex=m_accent,
+            )
+            l3_items.append(d_geo)
+            if d_txt:
+                l5_items.append(d_txt)
+        elif gkind == "loss_supervision_bracket" or (not gkind and str(m.get("semanticRole") or "") == "loss_objective" and art_w >= 34.0):
+            b_geo, b_txt = draw_loss_supervision_bracket(
+                (art_bbox[0] + 4.0, art_bbox[1] + art_bbox[3] * 0.54),
+                (art_bbox[0] + art_bbox[2] - 4.0, art_bbox[1] + art_bbox[3] * 0.54),
+                label=str(gparams.get("lossLabel") or m.get("lossLabel") or "L_obj"),
+                color_hex=m_stroke,
+            )
+            l3_items.append(b_geo)
+            if b_txt:
+                l5_items.append(b_txt)
         elif gkind == "perspective_input_plane" or (not gkind and str(m.get("semanticRole") or "") == "input_tiling"):
             l3_items.append(
                 draw_perspective_input_plane(
@@ -2961,18 +3787,24 @@ def compile_hero_overview(
         f'markerUnits="strokeWidth" markerWidth="6.2" markerHeight="4.8" orient="auto">\n'
         f'      <path d="M 0 0.4 L 7.5 3.0 L 0 5.6 z" fill="{conn_col}"/>\n'
         "    </marker>\n"
+        f'    <marker id="hero-arrow-rev" viewBox="0 0 8 6" refX="0.8" refY="3.0" '
+        f'markerUnits="strokeWidth" markerWidth="6.2" markerHeight="4.8" orient="auto">\n'
+        f'      <path d="M 7.5 0.4 L 0 3.0 L 7.5 5.6 z" fill="{conn_col}"/>\n'
+        "    </marker>\n"
         "  </defs>\n"
         f'  <g id="layer_01_zones" data-layer-label="Zones &amp; Frustums">{"".join(l1_items)}</g>\n'
         f'  <g id="layer_02_containers" data-layer-label="Module Containers">{"".join(l2_items)}</g>\n'
-        f'  <g id="layer_03_illustrations" data-layer-label="3D Tensors &amp; Micro-Icons">{"".join(l3_items)}</g>\n'
+        f'  <g id="layer_03_illustrations" data-layer-label="White-Box Circuits &amp; Data Glyphs">{"".join(l3_items)}</g>\n'
         f'  <g id="layer_04_connectors" data-layer-label="Orthogonal Connectors">{"".join(l4_items)}</g>\n'
         f'  <g id="layer_05_typography_and_math" data-layer-label="Typography &amp; Vector Math">{"".join(l5_items)}</g>\n'
-        f'  <g id="layer_06_panel_annotations" data-layer-label="Panel Annotations">{"".join(l6_items)}</g>\n'
+        f'  <g id="layer_06_panel_annotations" data-layer-label="Panel &amp; Claim Annotations">{"".join(l6_items)}</g>\n'
         "</svg>\n"
     )
 
     svg_path = export_dir / f"{fig_id}.svg"
-    drawio_path = export_dir / f"{fig_id}.drawio"
+    stale_drawio = export_dir / f"{fig_id}.drawio"
+    if stale_drawio.is_file():
+        stale_drawio.unlink()
     pdf_path = export_dir / f"{fig_id}.pdf"
     png_export_path = export_dir / f"{fig_id}.png"
     png_preview_path = preview_dir / f"{fig_id}.png"
@@ -2980,26 +3812,14 @@ def compile_hero_overview(
     manifest_path = export_dir / "overview-manifest.json"
 
     svg_path.write_text(svg_doc, encoding="utf-8")
-    drawio_xml = _export_drawio_from_layout(zones_layout, mod_layout, raw_edges, style_dna, w_pt, h_pt, single_panel)
-    drawio_path.write_text(drawio_xml, encoding="utf-8")
-
-    pdf_backend = _render_pdf_and_png_from_overview(
-        zones_layout,
-        mod_layout,
-        routed_edges,
-        ruler_cols,
-        frustum_pairs,
-        slot_data_uris,
-        style_dna,
-        w_mm,
-        h_mm,
-        single_panel,
-        pdf_path,
-        png_export_path,
+    sync_out = render_svg_to_outputs(
+        svg_path,
+        pdf_path=pdf_path,
+        png_path=png_export_path,
+        preview_png_path=png_preview_path,
+        gray_png_path=gray_preview_path,
     )
-    if png_preview_path != png_export_path:
-        shutil.copyfile(png_export_path, png_preview_path)
-    ev.write_grayscale_preview(png_export_path, gray_preview_path)
+    pdf_backend = str(sync_out.get("pdfBackend") or "svg_dom_matplotlib_type42")
 
     # Nature 3-part objective caption manifest (`boldLeadTitle`, panel descriptions, `statisticsOrNotationDisclosure`, `moduleCodeIndex`)
     raw_title = str(blueprint.get("title") or f"Architecture and tensor flow of the {topic_id} framework").strip().rstrip(".")
@@ -3013,16 +3833,17 @@ def compile_hero_overview(
         elif zl:
             panel_descs.append(f"{zl}.")
     notation_disc = (
-        "Solid arrows denote forward tensor propagation; dashed arrows indicate objective supervision or "
-        "gradient-stopped feedback; isometric 3D tensor blocks encode channel/sequence transformations "
+        "Solid arrows denote forward tensor propagation; dashed arrows and calipers indicate objective supervision or "
+        "gradient-stopped feedback; white-box operator nodes and data glyphs are "
         f"anchored 1:1 to {len(module_code_index)} verified source modules."
     )
     manifest_obj = {
-        "schemaVersion": "3.1.0",
+        "schemaVersion": "3.4.0",
         "topicId": topic_id,
         "figureId": fig_id,
         "stylePreset": style_dna["stylePreset"],
         "subLayout": style_dna["subLayout"],
+        "colorway": style_dna.get("colorway", "auto"),
         "layoutArchetype": style_dna["subLayout"],
         "imageMode": resolved_image_mode,
         "tierMode": "tier1_hybrid" if slot_data_uris else "tier3_parametric",
@@ -3040,7 +3861,6 @@ def compile_hero_overview(
         "moduleCodeIndex": module_code_index,
         "files": {
             "svg": f"work/overview/{topic_id}/export/{fig_id}.svg",
-            "drawio": f"work/overview/{topic_id}/export/{fig_id}.drawio",
             "pdf": f"work/overview/{topic_id}/export/{fig_id}.pdf",
             "png": f"work/overview/{topic_id}/export/{fig_id}.png",
             "grayPng": f"work/overview/{topic_id}/preview/{fig_id}_gray.png",
@@ -3054,12 +3874,12 @@ def compile_hero_overview(
         "figureId": fig_id,
         "stylePreset": style_dna["stylePreset"],
         "subLayout": style_dna["subLayout"],
+        "colorway": style_dna.get("colorway", "auto"),
         "imageMode": resolved_image_mode,
         "slotsEmbedded": len(slot_data_uris),
         "moduleCount": len(module_code_index),
         "edgeCount": len(routed_edges),
         "svg": str(svg_path),
-        "drawio": str(drawio_path),
         "pdf": str(pdf_path),
         "png": str(png_export_path),
         "previewPng": str(png_preview_path),
@@ -3073,12 +3893,62 @@ def compile_hero_overview(
 # 7. AST `init-blueprint` Bootstrap, `probe`, & CLI Entrypoint
 # ---------------------------------------------------------------------------
 
+def _extract_whitebox_ast_details(node: ast.AST) -> dict[str, Any]:
+    """Inspect a Python ClassDef/FunctionDef AST subtree for real operators, sub-layers, stop-grad, and loss terms."""
+    ops: list[str] = []
+    sublayers: list[str] = []
+    stop_grad = False
+    loss_name = ""
+
+    def _add_op(sym: str) -> None:
+        if sym not in ops and len(ops) < 5:
+            ops.append(sym)
+
+    for child in ast.walk(node):
+        if isinstance(child, ast.Assign):
+            for tgt in child.targets:
+                if isinstance(tgt, ast.Attribute) and isinstance(tgt.value, ast.Name) and tgt.value.id == "self":
+                    if tgt.attr not in sublayers and not tgt.attr.startswith("_") and len(sublayers) < 4:
+                        sublayers.append(tgt.attr)
+                elif isinstance(tgt, ast.Name) and "loss" in tgt.id.lower() and not loss_name:
+                    loss_name = tgt.id
+        elif isinstance(child, ast.BinOp):
+            if isinstance(child.op, ast.MatMult):
+                _add_op("⊗")
+            elif isinstance(child.op, ast.Mult):
+                _add_op("⊙")
+            elif isinstance(child.op, ast.Add):
+                _add_op("⊕")
+        elif isinstance(child, ast.Call):
+            fn_name = ""
+            if isinstance(child.func, ast.Name):
+                fn_name = child.func.id.lower()
+            elif isinstance(child.func, ast.Attribute):
+                fn_name = child.func.attr.lower()
+            if fn_name in ("matmul", "bmm", "einsum", "linear", "conv1d", "conv2d"):
+                _add_op("⊗")
+            elif fn_name in ("softmax", "sigmoid", "gelu", "silu", "relu", "tanh"):
+                _add_op("σ")
+            elif "topk" in fn_name or "sinkhorn" in fn_name or "route" in fn_name:
+                _add_op("Top-k")
+            elif "norm" in fn_name:
+                _add_op("Norm")
+            elif fn_name == "detach" or "no_grad" in fn_name:
+                stop_grad = True
+            elif "loss" in fn_name and not loss_name:
+                loss_name = fn_name
+
+    if not ops:
+        ops = ["⊗", "σ", "⊕"]
+    return {"operators": ops, "sublayers": sublayers, "stopGrad": stop_grad, "lossName": loss_name}
+
+
 def init_blueprint_from_workspace(
     cwd: str | Path,
     topic_id: str,
     out_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Scan `work/topics/<T>/methods/**` (or `work/framework/**`) AST to bootstrap a 1:1 code-anchored blueprint."""
+    """Scan `work/topics/<T>/methods/**` (or `work/framework/**`) AST to bootstrap a white-box 1:1 code-anchored blueprint."""
     root = Path(cwd).resolve()
     clean_topic = str(topic_id or "T1").strip() or "T1"
     search_dirs = [
@@ -3105,6 +3975,7 @@ def init_blueprint_from_workspace(
                     ls = int(getattr(node, "lineno", 1))
                     le = int(getattr(node, "end_lineno", min(total_lines, ls + 15)))
                     sym = node.name
+                    wb = _extract_whitebox_ast_details(node)
                     if isinstance(node, ast.ClassDef):
                         for sub in node.body:
                             if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)) and not sub.name.startswith("__"):
@@ -3112,14 +3983,18 @@ def init_blueprint_from_workspace(
                                 ls = int(getattr(node, "lineno", ls))
                                 le = int(getattr(sub, "end_lineno", le))
                                 break
-                    discovered.append({"file": rel_posix, "symbol": sym, "lineStart": ls, "lineEnd": min(total_lines, max(ls, le))})
+                    discovered.append(
+                        {
+                            "anchor": {"file": rel_posix, "symbol": sym, "lineStart": ls, "lineEnd": min(total_lines, max(ls, le))},
+                            "whitebox": wb,
+                        }
+                    )
                     if len(discovered) >= 6:
                         break
             if len(discovered) >= 6:
                 break
 
     if len(discovered) < 2:
-        # Fallback scan of `.mjs` / `.js` files if topic methods are implemented in JS
         for sdir in search_dirs:
             if not sdir.is_dir() or sdir.is_symlink():
                 continue
@@ -3132,26 +4007,33 @@ def init_blueprint_from_workspace(
                     m = re.search(r"\b(?:function|class|const)\s+([A-Za-z_][A-Za-z0-9_]*)", ln)
                     if m:
                         discovered.append(
-                            {"file": rel_posix, "symbol": m.group(1), "lineStart": idx, "lineEnd": min(len(lines), idx + 12)}
+                            {
+                                "anchor": {"file": rel_posix, "symbol": m.group(1), "lineStart": idx, "lineEnd": min(len(lines), idx + 12)},
+                                "whitebox": {"operators": ["⊗", "σ", "⊕"], "sublayers": [], "stopGrad": False, "lossName": ""},
+                            }
                         )
                         if len(discovered) >= 4:
                             break
     if len(discovered) == 1:
-        # Split or duplicate distinct anchor window on single-symbol files so >=2 modules exist
-        d0 = discovered[0]
-        discovered.append(dict(d0))
+        discovered.append(json.loads(json.dumps(discovered[0])))
     if not discovered:
         raise RuntimeError(
             f"HERO_CODE_ANCHOR_BROKEN: no source symbols found under work/topics/{clean_topic}/methods/ or work/framework/."
         )
 
+    # Link optional claim IDs (`C1..CK`) from topic memory claim-ablation-map.json if available
+    claim_ids: list[str] = []
+    cam_path = root / ".eureka-research-swarm" / "memory" / "topics" / clean_topic / "claim-ablation-map.json"
+    if cam_path.is_file():
+        try:
+            cam_obj = json.loads(cam_path.read_text(encoding="utf-8"))
+            for c_ent in (cam_obj.get("claims") or []):
+                if isinstance(c_ent, dict) and c_ent.get("claimId"):
+                    claim_ids.append(str(c_ent["claimId"]).strip())
+        except Exception:
+            pass
+
     roles = ["input_tiling", "novel_operator", "loss_objective", "output_head"]
-    prims = [
-        {"kind": "perspective_input_plane", "params": {"skewDeg": -18, "gridRows": 6, "gridCols": 6, "unrollSlices": 5}},
-        {"kind": "structured_matrix_grid", "params": {"order": 12, "pattern": "dilated_band"}},
-        {"kind": "isometric_tensor", "params": {"variant": "latent_slab_03", "slabs": 4}},
-        {"kind": "isometric_tensor", "params": {"variant": "voxel_cube_chain", "count": 4}},
-    ]
     selected = discovered[:4]
     has_callout = len(selected) >= 3
     zones = [{"zoneId": "zone_trunk", "panelId": "a" if has_callout else "", "role": "macro_pipeline", "label": "End-to-End Method Pipeline"}]
@@ -3162,29 +4044,59 @@ def init_blueprint_from_workspace(
                 "panelId": "b",
                 "zoomFromModuleId": "mod_2",
                 "role": "micro_operator_callout",
-                "label": "Core Operator & Objective Mechanics",
+                "label": "White-Box Core Operator & Objective Mechanics",
             }
         )
 
     bp_modules: list[dict[str, Any]] = []
-    for idx, anc in enumerate(selected):
+    for idx, item in enumerate(selected):
+        anc = item["anchor"]
+        wb = item["whitebox"]
         mid = f"mod_{idx + 1}"
         zid = "zone_zoom_core" if (has_callout and idx >= 2) else "zone_trunk"
         role = roles[min(idx, len(roles) - 1)]
-        bp_modules.append(
-            {
-                "moduleId": mid,
-                "zoneId": zid,
-                "stageId": f"st_{min(idx + 1, 3)}",
-                "semanticRole": role,
-                "label": anc["symbol"].split(".")[-1].replace("_", " ").title(),
-                "tensorOut": "X ∈ ℝ^(B×L×d)" if idx == 0 else ("Z ∈ ℝ^(B×k×d)" if idx == 1 else "L_total"),
-                "formulaLatex": "" if idx != 1 else r"s_i = \|\mathbf{U}_r^\top \mathbf{x}_i\|_2^2 / \tau",
-                "isFocal": idx == 1,
-                "codeAnchor": anc,
-                "geometryPrimitive": prims[min(idx, len(prims) - 1)],
+        sym_leaf = anc["symbol"].split(".")[-1]
+        if idx == 0:
+            gprim = {"kind": "data_artifact_glyph", "params": {"glyphKind": "token_mask_strip"}}
+            w_wt = 0.90
+        elif idx == 1:
+            gprim = {
+                "kind": "internal_operator_circuit",
+                "params": {
+                    "operators": wb["operators"],
+                    "branches": wb["sublayers"][:2],
+                    "residual": "⊕" in wb["operators"],
+                    "stopGrad": bool(wb["stopGrad"]),
+                },
             }
-        )
+            w_wt = 1.65
+        elif role == "loss_objective":
+            loss_lbl = wb["lossName"] or ("L_" + sym_leaf[:8])
+            gprim = {"kind": "loss_supervision_bracket", "params": {"lossLabel": loss_lbl}}
+            w_wt = 1.25
+        else:
+            gprim = {"kind": "data_artifact_glyph", "params": {"glyphKind": "pair_affinity_grid"}}
+            w_wt = 0.95
+
+        sub_summary = " → ".join(wb["sublayers"][:3]) if wb["sublayers"] else f"{sym_leaf}({' '.join(wb['operators'])})"
+        mod_entry: dict[str, Any] = {
+            "moduleId": mid,
+            "zoneId": zid,
+            "stageId": f"st_{min(idx + 1, 3)}",
+            "semanticRole": role,
+            "label": sym_leaf.replace("_", " ").title(),
+            "sublabel": sub_summary,
+            "operators": wb["operators"],
+            "widthWeight": w_wt,
+            "isFocal": idx == 1,
+            "codeAnchor": anc,
+            "geometryPrimitive": gprim,
+        }
+        if idx == 1 and claim_ids:
+            mod_entry["claimId"] = claim_ids[0]
+        elif idx == 2 and len(claim_ids) >= 2:
+            mod_entry["claimId"] = claim_ids[1]
+        bp_modules.append(mod_entry)
 
     bp_edges: list[dict[str, Any]] = []
     for idx in range(len(bp_modules) - 1):
@@ -3197,25 +4109,35 @@ def init_blueprint_from_workspace(
                 "portIn": "north" if (has_callout and idx == 1) else "west",
                 "kind": "loss_feedback" if idx >= 2 else "forward_tensor",
                 "style": "dashed" if idx >= 2 else "solid",
-                "label": "B×L×d" if idx == 0 else "",
+                "label": bp_modules[idx]["operators"][0] if idx == 0 and bp_modules[idx].get("operators") else "",
             }
         )
 
-    blueprint_obj = {
-        "schemaVersion": "3.1.0",
+    blueprint_obj: dict[str, Any] = {
+        "schemaVersion": "3.4.0",
         "topicId": clean_topic,
         "figureId": "fig1_method_overview",
-        "title": f"End-to-end architecture and governing operators of the {clean_topic} method",
+        "title": f"End-to-end architecture and white-box operators of the {clean_topic} method",
         "canvas": {"preset": "double", "widthMm": 183, "heightMm": 108, "primaryFlow": "LR"},
         "macroStages": [
             {"stageId": "st_1", "label": "Stage 1: Input Representation"},
-            {"stageId": "st_2", "label": "Stage 2: Core Operator (Ours)"},
+            {"stageId": "st_2", "label": "Stage 2: Core White-Box Operator (Ours)"},
             {"stageId": "st_3", "label": "Stage 3: Objective & Output"},
         ],
         "macroZones": zones,
         "modules": bp_modules,
         "edges": bp_edges,
     }
+    if has_callout:
+        blueprint_obj["zoomCallouts"] = [
+            {
+                "calloutId": "zone_zoom_core",
+                "panelId": "b",
+                "fromModuleId": "mod_2",
+                "operators": bp_modules[1]["operators"],
+                "substeps": [m["label"] for m in bp_modules[2:]],
+            }
+        ]
     dst = Path(out_path).resolve() if out_path else (root / "work" / "overview" / clean_topic / "blueprint" / "overview-blueprint.json")
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(json.dumps(blueprint_obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -3250,13 +4172,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Eureka v3.1 Hero Method Overview Dual-Anchor Compiler")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_comp = sub.add_parser("compile", help="Compile Substance blueprint + Style preset into 6-layer SVG/Drawio/PDF/PNG")
+    p_comp = sub.add_parser("compile", help="Compile Substance blueprint + Style preset into pure 6-layer SVG + 1:1 PDF/PNG/*_gray.png")
     p_comp.add_argument("--blueprint", required=True, help="Path to overview-blueprint.json")
     p_comp.add_argument("--overview-style", default=DEFAULT_OVERVIEW_STYLE, choices=list(OVERVIEW_STYLE_PRESETS))
     p_comp.add_argument("--sub-layout", default="auto", help="auto | 15-SubA | 15-SubB")
+    p_comp.add_argument("--colorway", default="auto", help="auto | one of 8 non-AI publication palette IDs")
     p_comp.add_argument("--image-mode", default="auto", choices=["auto", "relay", "tier3-only", "local-import"])
     p_comp.add_argument("--out-dir", default=None, help="Export directory (default: work/overview/<T>/export)")
     p_comp.add_argument("--json", action="store_true")
+
+    p_rsvg = sub.add_parser("render-svg", help="Sync data-bbox and render 1:1 zero-Type-3 PDF + 600 DPI PNG + *_gray.png directly from edited SVG")
+    p_rsvg.add_argument("--svg", required=True, help="Path to surgically edited fig1_method_overview.svg")
+    p_rsvg.add_argument("--pdf", default=None, help="Optional output PDF path")
+    p_rsvg.add_argument("--png", default=None, help="Optional output 600 DPI PNG path")
+    p_rsvg.add_argument("--preview-png", default=None, help="Optional preview PNG path")
+    p_rsvg.add_argument("--gray-png", default=None, help="Optional ITU-R BT.709 *_gray.png path")
+    p_rsvg.add_argument("--dpi", type=int, default=600)
+    p_rsvg.add_argument("--json", action="store_true")
 
     p_init = sub.add_parser("init-blueprint", help="Scan winning source AST to bootstrap overview-blueprint.json")
     p_init.add_argument("--cwd", default=".", help="Workspace root directory")
@@ -3282,8 +4214,18 @@ def main(argv: list[str] | None = None) -> int:
                 args.blueprint,
                 overview_style=args.overview_style,
                 sub_layout=args.sub_layout,
+                colorway=args.colorway,
                 image_mode=args.image_mode,
                 out_dir=args.out_dir,
+            )
+        elif args.cmd == "render-svg":
+            res = render_svg_to_outputs(
+                args.svg,
+                pdf_path=args.pdf,
+                png_path=args.png,
+                preview_png_path=args.preview_png,
+                gray_png_path=args.gray_png,
+                dpi=args.dpi,
             )
         elif args.cmd == "init-blueprint":
             res = init_blueprint_from_workspace(args.cwd, args.topic, args.out)

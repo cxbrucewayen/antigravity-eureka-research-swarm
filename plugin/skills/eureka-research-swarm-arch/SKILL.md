@@ -27,7 +27,7 @@ description: >-
    - 精读 `eval-conventions.md` 与 `method-protocol.md`，提取跨课题不变量：与泛化主张一致的防污染切分（`train/dev/test/smoke` + `splitUnit`）、`canonicalTestCount` 考卷锁、保瓶颈缩尺比、预热/重试/长上下文与稳态全口径成本（`E2`）、最弱部署子群切分（`E3`）及 `mount` 原位只读边界。
 2. **设计四层共享底座接口（`work/framework/interfaces/`）**：
    - **第 1 层 — 确定性加载与防泄漏数据管线层（`loader/`）**：定义 `base_pipeline.*`（严禁命名为 `*_v0`）及 `DataPipelinePlugin` 接口，支持无软链按需确定性重算；
-   - **第 2 层 — 四模态多分支接入层（`MethodPlugin`）**：统一解析 `manifest.json` 中解耦的算法 `entryPoint` 与数据 `dataPipeline`（`dataParent`）指针，兼容 `code-plugin | data-pipeline | config-override | source-patch` 与 `work/baselines/<slug>/` 适配器；
+   - **第 2 层 — 五模态多分支接入层（`MethodPlugin` + `standalone-arch` 跨代独立架构直连）**：统一解析 `manifest.json` 中解耦的算法 `entryPoint` 与数据 `dataPipeline`（`dataParent`）指针，同时兼容同代四模态 `code-plugin | data-pipeline | config-override | source-patch`、跨代完全绕过旧 `work/framework/modules/` 直连只读 `splits/` 与 `evaluator/` 的独立端到端新架构 **`standalone-arch`**，以及 `work/baselines/<slug>/` 适配器；
    - **第 3 层 — 铁面裁判与紧凑纯文本遥测层（`evaluator/`）**：输出紧凑纯文本 JSON（`<=256KB`，禁导出二进制大数组），包含：
      ```json
      {

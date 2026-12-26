@@ -38,7 +38,7 @@ description: >-
    node "<plugin-root>/hooks/research-ledger-cli.mjs" schedule-approve --round <r> --route <branch> --priority <num> --fingerprint "sha256:..." --json
    ```
    - **六档分配策略**：`WAIT_CPU_RAM`（`latency-bench` 在 `cpu>=35%` 即退避防尾延迟噪声 -> `QUEUED`）、`WAIT_GPU`（有效显存叠加 `<120s` 软租约不足 -> `QUEUED`）、**`MULTI_GPU_SHARDED`**（多分支 1 卡 1 片独立 `CUDA_VISIBLE_DEVICES` 与空闲 `MASTER_PORT` 同时齐跑，3 分支墙钟耗时 $\approx$ 1 分支！）、`MULTI_GPU_DDP`、`SINGLE_GPU_PINNED`、`CPU_ONLY_APPROVED`（预留 `>=2` 核）。
-   - **预算与计划外决策闸门**：`allocate`、`run-managed` 与 `budget consume` 在 `KICKOFF_APPROVAL_REQUIRED` 或 `USER_DECISION_REQUIRED` 挂锁期一律硬拦；`maxRatio >= 1.00` 返回 `BUDGET_EXHAUSTED`；首次跨过 `80%` 软上限时，默认 `interactive` 档自动触发 `BUDGET_ESCALATION` 挂锁（写 `<=35` 行 `work/plan/DECISION_BRIEF.md` 等用户拍板），`autonomous` 档记 `SOFT_WARN_80` 自动收窄探索保障 `evidence` 对照与 `R10` 统测。
+   - **预算与计划外决策闸门**：`allocate`、`run-managed` 与 `budget consume` 在 `KICKOFF_APPROVAL_REQUIRED` 或 `USER_DECISION_REQUIRED` 挂锁期一律硬拦；`maxRatio >= 1.00` 返回 `BUDGET_EXHAUSTED`；首次跨过 `80%` 软上限时，默认 `interactive` 档自动触发 `BUDGET_ESCALATION` 挂锁（写 `<=35` 行 `work/plan/DECISION_BRIEF.md` 等用户拍板），`autonomous` 档记 `SOFT_WARN_80` 自动收窄探索保障破线后的 `evidence` 对照与多随机种子核验（未破基线课题严禁凑轮次跑多籽统测！）。
 3. **完赛释放唤醒（`release + slot-release`）与轮末净室双清（`prune-round`）**：
    ```bash
    node "<plugin-root>/hooks/resource-steward-cli.mjs" release --cwd <dir> [--lease-id <id>|--pid <pid>] --json

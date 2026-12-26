@@ -21,6 +21,13 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { claimPendingTurn, scanRunnable, scheduleReadyTurns } from './lib-reactor-scheduler.mjs';
+import { pendingControllerInput } from './lib-control-channel.mjs';
+import { formatDecisionPacketContext, formatWorkerContext } from './lib-context-router.mjs';
+import { inferRoundStatus } from './lib-round-barrier.mjs';
+import { controllerRound, roundCutoff, workerRoundHint } from './lib-round-coordination.mjs';
+import { boardMessageHead, readMessageWindow } from './lib-message-index.mjs';
+import { readRuntimeControl, turnInterrupted, watchRuntimeControl, withAdmission } from './lib-runtime-control.mjs';
 import { buildCanonicalCoordinatesLockLines } from './lib-canonical-paths.mjs';
 import {
   atomicWriteJson,
@@ -28,6 +35,7 @@ import {
   isIllustratorRole,
   isPidAlive,
   isPlainObject,
+  isTheoristRole,
   pluginRoot,
   pluginSlug,
   readProjectConfig,
@@ -35,6 +43,7 @@ import {
   stateRoot,
 } from './lib-swarm-scope.mjs';
 import { evaluateIllustratorLaunchGate } from './lib-image-provider.mjs';
+import { evaluateTheoristLaunchGate } from './lib-math-theory-lint.mjs';
 import {
   DECISION_BRIEF_REL_PATH,
   isKickoffApprovalPending,
@@ -70,9 +79,7 @@ import {
   appendBoardMessageUnlocked,
   boardDirPath,
   makeError,
-  messageWakesTarget,
   mintMemberInstanceId,
-  readAllMessages,
   readBoardMeta,
   readBoardRoster,
   registerActiveCliWorkerLease,
@@ -83,7 +90,7 @@ import {
 } from './lib-board-store.mjs';
 import {
   hasOtherActiveTurnOnCwd,
-  sameResolvedDir,
+  refreshSubagentWakeSnapshotUnlocked,
   syncMainWorkToIdleWorktree,
 } from './lib-worktree-sandbox.mjs';
 
@@ -97,8 +104,13 @@ export function registerStopContractEvaluator(fn) {
   }
 }
 
-export function abortActiveWorkerProcess(workerName, reason = 'killed') {
-  const handle = activeChildProcesses.get(workerName);
+function childKey(mainRoot, name) {
+  const root = path.resolve(mainRoot);
+  return JSON.stringify([process.platform === 'win32' ? root.toLowerCase() : root, name]);
+}
+
+export function abortActiveWorkerProcess(workerName, reason = 'killed', mainRoot = process.cwd()) {
+  const handle = activeChildProcesses.get(childKey(mainRoot, workerName));
   if (!handle) return false;
   handle.abort(reason);
   return true;
@@ -433,6 +445,8 @@ export function roleToSkillFolderName(workerName, slug) {
     'art-critic': 'art-critic',
     'res-illustrator': 'illustrator',
     illustrator: 'illustrator',
+    'res-theorist': 'theorist',
+    theorist: 'theorist',
     'lead-planner': 'planner',
     planner: 'planner',
     producer: 'producer',
@@ -448,7 +462,7 @@ function buildControllerBootstrapBrief(slug) {
   return [
     `[swarm:${slug}] You are ${CLUSTER_CONTROLLER_NAME}, the persistent internal Swarm cluster controller (multi-turn --resume session).`,
     `Load "${skillPath}" first and follow it.`,
-    'Coordinate the 17 specialists (res-lead, res-librarian, res-methodologist, res-specialist-1..k, res-reviewer, res-evolver, res-scheduler, res-synthesizer, res-curator, res-visualizer, res-art-critic, res-illustrator, fw-architect, fw-developer, fw-integrator, fw-reproducer, role-foundry) via multi-turn board dialogue ([ask]/[discuss]/[clarify]/[revise]/[challenge]); spawn them with the swarm "add" action as needed (note: res-illustrator is reserved strictly for Phase 3 finalization after image-config check).',
+    'Coordinate the 18 specialists (res-lead, res-librarian, res-methodologist, res-specialist-1..k, res-reviewer, res-evolver, res-scheduler, res-synthesizer, res-curator, res-visualizer, res-art-critic, res-illustrator, res-theorist, fw-architect, fw-developer, fw-integrator, fw-reproducer, role-foundry) via multi-turn board dialogue ([ask]/[discuss]/[clarify]/[revise]/[challenge]); spawn them with the swarm "add" action as needed (note: res-illustrator is reserved strictly for Phase 3 finalization after image-config check; res-theorist stays in 0-Token hibernation unless triggered by Phase 3 COMPLETED finalization, --with-paper-draft, or explicit user request).',
     `Report only milestones, clarification questions, KICKOFF_READY, AWAITING_USER_DECISION, escalations and final completion back to ${USER_LIAISON_NAME} (prefixing with the at-sign when addressing them).`,
     'You may write only work/PORTFOLIO.md, work/plan/**, work/topics/*/TOPIC.md and control-plane state, and you can NEVER approve kickoff, decisions or retro proposals yourself (FORBIDDEN_WORKER_GOVERNANCE_APPROVAL).',
   ].join('\n');
@@ -481,7 +495,7 @@ export function ensureClusterControllerUnlocked({
   });
   const preBriefSeq = meta.headSeq || 0;
   const briefText = `@${CLUSTER_CONTROLLER_NAME} ${buildControllerBootstrapBrief(slug)}`;
-  const msg = appendBoardMessageUnlocked(boardDir, meta, { agent: USER_LIAISON_NAME, text: briefText, kind: 'brief' });
+  const msg = withAdmission(mainRoot, () => appendBoardMessageUnlocked(boardDir, meta, { agent: USER_LIAISON_NAME, text: briefText, kind: 'brief' }));
   const instanceId = mintMemberInstanceId(CLUSTER_CONTROLLER_NAME);
   const member = {
     name: CLUSTER_CONTROLLER_NAME,
@@ -571,6 +585,7 @@ function buildWorkerTurnPromptBody({
   mainRoot,
   member,
   unreadMessages,
+  decisionPacket = null,
   isResume,
   retryFeedback = '',
 }) {
@@ -581,7 +596,9 @@ function buildWorkerTurnPromptBody({
       ? path.join(pluginRoot(), 'skills', skillFolder, 'SKILL.md')
       : '';
 
-  const boardLines = unreadMessages.map((m) => `[#${m.seq}] ${m.agent}: ${m.text}`).join('\n\n');
+  const boardLines = decisionPacket && member.name === CLUSTER_CONTROLLER_NAME
+    ? formatDecisionPacketContext(decisionPacket, undefined, member.name)
+    : [workerRoundHint(member), formatWorkerContext(unreadMessages, undefined, member.name)].filter(Boolean).join('\n');
   const mcpCliPath = path.join(pluginRoot(), 'hooks', 'swarm-mcp-server.mjs');
   const baseName = baseShardRole(member.name);
   const needsCoordStamp =
@@ -591,15 +608,14 @@ function buildWorkerTurnPromptBody({
     baseName === 'res-specialist' ||
     baseName === 'res-evolver';
   const coordBlock = needsCoordStamp
-    ? buildCanonicalCoordinatesLockLines(mainRoot, { slug })
-        .filter((ln) => !/\[LAYOUT DRIFT DETECTED\]: Non-canonical path\(s\) found \(work\/overview\)/.test(ln))
-        .join('\n')
+    ? buildCanonicalCoordinatesLockLines(mainRoot, { slug }).join('\n')
     : '';
 
   if (retryFeedback) {
     return [
       `[Eureka Swarm Guard Retry for @${member.name}]`,
       retryFeedback,
+      ...(!isResume && decisionPacket ? [boardLines] : []),
       ...(coordBlock ? ['', coordBlock] : []),
       '',
       'Fix the issue above in your assigned workspace, verify required artifacts exist on disk, and post your updated status via `post_message` (or `node "' +
@@ -896,6 +912,8 @@ export function spawnCliAttempt({
       PLUGIN_ROOT: pluginRoot(),
       SWARM_STATE_ROOT: stateRoot(),
     };
+    childEnv.EUREKA_SWARM_CONTROL_EPOCH = String(member.controlEpoch || 0);
+    delete childEnv.EUREKA_SWARM_CONTROL_KEY;
     delete childEnv.CLAUDECODE;
     delete childEnv.CLAUDE_CODE_ENTRYPOINT;
 
@@ -916,6 +934,9 @@ export function spawnCliAttempt({
     let stderr = '';
     let stdoutBytes = 0;
     let stderrBytes = 0;
+    const key = childKey(mainRoot, member.name);
+    let unsubscribe;
+    let abortReason;
     let settled = false;
     let turnTimer = null;
     let orphanPipeTimer = null;
@@ -944,7 +965,12 @@ export function spawnCliAttempt({
       settled = true;
       if (turnTimer) clearTimeout(turnTimer);
       if (orphanPipeTimer) clearTimeout(orphanPipeTimer);
-      activeChildProcesses.delete(member.name);
+      unsubscribe?.();
+      activeChildProcesses.delete(key);
+      if (abortReason) {
+        code = 137;
+        extra = { aborted: true, controlInterrupted: abortReason === 'control' };
+      }
       if (child?.pid) {
         unregisterActiveCliWorkerLease(child.pid);
       }
@@ -968,7 +994,7 @@ export function spawnCliAttempt({
     };
 
     try {
-      child = spawn(spawnCommand, spawnArgs, {
+      child = withAdmission(mainRoot, () => spawn(spawnCommand, spawnArgs, {
         cwd: member.cwd,
         env: childEnv,
         shell: false,
@@ -976,28 +1002,34 @@ export function spawnCliAttempt({
         windowsVerbatimArguments,
         detached: process.platform !== 'win32',
         stdio: ['pipe', 'pipe', 'pipe'],
-      });
+      }), { epoch: member.controlEpoch });
     } catch (err) {
+      if (err.code === 'SWARM_CONTROL_BLOCKED') abortReason = 'control';
       stderr = err instanceof Error ? err.message : String(err);
       finishOnce(1);
       return;
     }
 
-    activeChildProcesses.set(member.name, {
+    activeChildProcesses.set(key, {
       pid: child.pid || null,
       abort: (reason = 'killed') => {
+        if (settled || abortReason) return;
+        abortReason = reason;
         if (child.pid) killProcessTree(child.pid);
         destroyChildStreams();
         stderr += `\n[swarm-reactor] Worker process terminated (${reason}).`;
-        finishOnce(137, { aborted: true });
+        // Acknowledge only after the OS reports exit/close, not on kill request.
       },
+    });
+    unsubscribe = watchRuntimeControl(mainRoot, state => {
+      if (turnInterrupted(state, member.controlEpoch)) activeChildProcesses.get(key)?.abort('control');
     });
 
     turnTimer = setTimeout(() => {
       if (child.pid) killProcessTree(child.pid);
       destroyChildStreams();
       stderr += `\n[swarm-reactor] Turn timed out after ${turnTimeoutMs}ms.`;
-      finishOnce(124, { timedOut: true });
+      if (!abortReason || !child.pid || !isPidAlive(child.pid)) finishOnce(124, { timedOut: true });
     }, turnTimeoutMs);
     if (typeof turnTimer.unref === 'function') turnTimer.unref();
 
@@ -1089,7 +1121,8 @@ function isFrozenReactorExecutionWorker(workerName) {
     base === 'res-evolver' ||
     base === 'res-synthesizer' ||
     base === 'res-visualizer' ||
-    base === 'res-illustrator'
+    base === 'res-illustrator' ||
+    base === 'res-theorist'
   );
 }
 
@@ -1104,7 +1137,8 @@ export function isAddBlockedOnDecisionWorker(workerName) {
     base === 'fw-developer' ||
     base === 'fw-integrator' ||
     base === 'res-visualizer' ||
-    base === 'res-illustrator'
+    base === 'res-illustrator' ||
+    base === 'res-theorist'
   );
 }
 
@@ -1122,7 +1156,8 @@ export function isAddBlockedOnRetroWorker(workerName) {
     base === 'res-synthesizer' ||
     base === 'res-scheduler' ||
     base === 'res-visualizer' ||
-    base === 'res-illustrator'
+    base === 'res-illustrator' ||
+    base === 'res-theorist'
   );
 }
 
@@ -1232,6 +1267,20 @@ export function parseWorkerAddSpecsAndCheckGovernance({ mainRoot, slug, baseName
     }
   }
 
+  if (projState.exists && specsToSpawn.some((s) => isTheoristRole(s.workerName))) {
+    const combinedBriefs = specsToSpawn.map((s) => s.workerBrief).join('\n');
+    const hintedTopic =
+      /work\/theory\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})(?:\/|\b)/.exec(combinedBriefs)?.[1] ||
+      /(?:--topic|\btopic)\s*[:=]?\s*["']?(T\d+)["']?\b/i.exec(combinedBriefs)?.[1] ||
+      '';
+    const gate = evaluateTheoristLaunchGate(mainRoot, { topic: hintedTopic, slug });
+    if (!gate.ok) {
+      const err = makeError(gate.code, gate.reason);
+      err.details = { ok: false, ...gate, error: `${gate.code}: ${gate.reason}` };
+      throw err;
+    }
+  }
+
   return specsToSpawn;
 }
 
@@ -1239,46 +1288,14 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
   const slug = pluginSlug();
   const boardDir = boardDirPath(mainRoot, slug);
 
-  const claimed = withBoardLock(boardDir, () => {
-    if (isWorkerFrozenByGovernance(mainRoot, workerName, slug)) {
-      return null;
-    }
-    const meta = readBoardMeta(boardDir);
-    const roster = readBoardRoster(boardDir);
-    const member = roster.members[workerName];
-    if (!member || member.executionMode !== 'cli' || member.state !== 'waiting') {
-      return null;
-    }
-
-    const allMsgs = readAllMessages(boardDir);
-    const sinceSeq = Number(member.lastReadSeq || 0);
-    const unreadWakeups = allMsgs.filter(
-      (m) => Number(m.seq || 0) > sinceSeq && messageWakesTarget(m, workerName, member.groupPrefix, true)
-    );
-    if (unreadWakeups.length === 0) {
-      return null;
-    }
-
-    const unreadSlice = allMsgs.filter((m) => Number(m.seq || 0) > sinceSeq && m.agent !== workerName);
-    const headAtClaim = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || meta.headSeq) : meta.headSeq;
-    const convergenceNudge =
-      typeof member.pendingConvergenceNudge === 'string' ? member.pendingConvergenceNudge : '';
-    delete member.pendingConvergenceNudge;
-
-    member.state = 'working';
-    member.turnStartSeq = headAtClaim;
-    member.wakeCount = Number(member.wakeCount || 0) + 1;
-    member.updatedAt = new Date().toISOString();
-    writeBoardRoster(boardDir, roster);
-
-    return {
-      swarmId: meta.swarmId,
-      member: { ...member },
-      unreadSlice,
-      headAtClaim,
-      convergenceNudge,
-    };
-  });
+  let claimed;
+  try {
+    claimed = claimPendingTurn({ mainRoot, boardDir, workerName,
+      isFrozen: name => isWorkerFrozenByGovernance(mainRoot, name, slug) });
+  } catch (err) {
+    if (err.code === 'SWARM_CONTROL_BLOCKED') return false;
+    throw err;
+  }
 
   if (!claimed) return false;
 
@@ -1293,9 +1310,15 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
         writeBoardRoster(boardDir, roster);
       }
     });
+    if (claimed.member.roundId && workerName !== CLUSTER_CONTROLLER_NAME) {
+      surfaceWorkerTurnError({ mainRoot, boardDir, workerName, headAtClaim: claimed.headAtClaim,
+        runRes: { exitCode: 'unavailable', stderr: 'CLI runner unavailable' }, epoch: claimed.member.controlEpoch });
+    }
     return false;
   }
 
+  const epoch = claimed.member.controlEpoch;
+  const interrupted = () => turnInterrupted(readRuntimeControl(mainRoot), epoch);
   let activeSessionId = claimed.member.cliSessionId || null;
   let retryFeedback = '';
   let lastRunRes = null;
@@ -1319,10 +1342,9 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
       });
     }
     for (let attempt = 0; attempt < 2; attempt++) {
-      const syncAcceptedOnWake =
-        attempt === 0 &&
-        (isIsolatedWorktree ||
-          withBoardLock(boardDir, () => !hasOtherActiveTurnOnCwd(readBoardRoster(boardDir), claimed.member.cwd, workerName)));
+      if (interrupted() || (attempt && readRuntimeControl(mainRoot).mode !== 'running')) break;
+      const concurrentSharedWritersAtStart = !isIsolatedWorktree && withBoardLock(boardDir, () =>
+        hasOtherActiveTurnOnCwd(readBoardRoster(boardDir), claimed.member.cwd, workerName));
       const snap = capturePreTurnSnapshot({
         cwd: claimed.member.cwd,
         role: workerName,
@@ -1333,7 +1355,8 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
         taskSeq: claimed.headAtClaim,
         executionSource: 'cli-turn',
         boardHeadSeq: claimed.headAtClaim,
-        syncAcceptedBaseline: syncAcceptedOnWake,
+        concurrentSharedWritersAtStart,
+        syncAcceptedBaseline: attempt === 0 && !concurrentSharedWritersAtStart,
       });
       const mainCtrlSnap = isIsolatedWorktree
         ? capturePreTurnSnapshot({
@@ -1349,6 +1372,7 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
         mainRoot,
         member: claimed.member,
         unreadMessages: claimed.unreadSlice,
+        decisionPacket: claimed.decisionPacket,
         isResume: Boolean(activeSessionId),
         retryFeedback,
         convergenceNudge: claimed.convergenceNudge,
@@ -1414,6 +1438,9 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
         });
       }
 
+      if (runRes.aborted || interrupted()) break;
+      // A fresh user directive supersedes stdout and any corrective retry.
+      if (pendingControllerInput(boardDir, claimed.member)) return true;
       const stopRes =
         typeof registeredStopContractEvaluator === 'function'
           ? registeredStopContractEvaluator(
@@ -1435,23 +1462,26 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
       lastGuardRes = guardRes;
       lastStopRes = stopRes;
 
+      if (runRes.exitCode !== 0) break;
       if (guardRes.rolledBackFiles.length === 0 && !stopRes.decision) {
         settledCleanly = true;
         withBoardLock(boardDir, () => {
-          const msgs = readAllMessages(boardDir);
-          const postedThisTurn = msgs.some(
-            (m) => m.agent === workerName && Number(m.seq || 0) > claimed.headAtClaim
-          );
+          if (pendingControllerInput(boardDir, claimed.member)) return;
+          const { messages: msgs } = readMessageWindow(boardDir, { since: claimed.headAtClaim });
+          const stdoutStatus = claimed.member.roundId && inferRoundStatus({ text: runRes.assistantText });
+          const postedThisTurn = msgs.some(m => m.agent === workerName && (!stdoutStatus || inferRoundStatus(m)));
           if (!postedThisTurn && runRes.assistantText && runRes.assistantText.trim()) {
             const meta = readBoardMeta(boardDir);
             const textOut = /@[a-z0-9]/i.test(runRes.assistantText)
               ? runRes.assistantText.trim()
-              : `@coordinator ${runRes.assistantText.trim()}`;
-            appendBoardMessageUnlocked(boardDir, meta, {
+              : `@${claimed.member.roundId && workerName !== CLUSTER_CONTROLLER_NAME ? CLUSTER_CONTROLLER_NAME : 'coordinator'} ${runRes.assistantText.trim()}`;
+            withAdmission(mainRoot, () => appendBoardMessageUnlocked(boardDir, meta, {
               agent: workerName,
               text: textOut,
               kind: 'post',
-            });
+              roundId: claimed.member.roundId || '',
+              roundStatus: stdoutStatus || '',
+            }), { delivery: true, epoch });
           }
         });
         break;
@@ -1471,6 +1501,7 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
       }
     }
 
+    if (interrupted()) return true;
     if (!settledCleanly && lastRunRes && lastRunRes.exitCode === 0 && !lastRunRes.aborted) {
       const reasonParts = [];
       if (lastStopRes && lastStopRes.decision && lastStopRes.reason) {
@@ -1485,7 +1516,7 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
         .trim()
         .slice(0, 320);
       withBoardLock(boardDir, () => {
-        const msgs = readAllMessages(boardDir);
+        const { messages: msgs } = readMessageWindow(boardDir, { since: claimed.headAtClaim });
         const alreadyAlerted = msgs.some(
           (m) =>
             Number(m.seq || 0) > claimed.headAtClaim &&
@@ -1494,28 +1525,52 @@ export async function executeSingleWorkerTurnIfPending(mainRoot, workerName) {
         );
         if (!alreadyAlerted) {
           const meta = readBoardMeta(boardDir);
-          appendBoardMessageUnlocked(boardDir, meta, {
+          withAdmission(mainRoot, () => appendBoardMessageUnlocked(boardDir, meta, {
             agent: workerName,
             text: `@${CLUSTER_CONTROLLER_NAME} [DELIVERY_CONTRACT_UNMET] @${workerName} exited after retry without satisfying delivery contract: ${reasonPreview}`,
             kind: 'error',
-          });
+            ...(claimed.member.roundId ? { roundId: claimed.member.roundId, roundStatus: 'failed' } : {}),
+          }), { delivery: true, epoch });
         }
       });
     }
 
     if (lastRunRes && lastRunRes.exitCode !== 0 && !lastRunRes.aborted) {
-      surfaceWorkerTurnError({ mainRoot, boardDir, workerName, headAtClaim: claimed.headAtClaim, runRes: lastRunRes });
+      surfaceWorkerTurnError({ mainRoot, boardDir, workerName, headAtClaim: claimed.headAtClaim, runRes: lastRunRes, epoch });
     }
+  } catch (err) {
+    if (err.code !== 'SWARM_CONTROL_BLOCKED') throw err;
   } finally {
     withBoardLock(boardDir, () => {
       const roster = readBoardRoster(boardDir);
       const m = roster.members[workerName];
-      if (m && m.state !== 'killed') {
+      if (m && m.instanceId === claimed.member.instanceId && m.state !== 'killed') {
+        const control = readRuntimeControl(mainRoot);
         m.state = 'waiting';
         m.pid = null;
-        if (activeSessionId) m.cliSessionId = activeSessionId;
-        m.lastReadSeq = Math.max(Number(m.lastReadSeq || 0), claimed.headAtClaim);
+        m.controlAckEpoch = control.controlEpoch;
+        if (turnInterrupted(control, epoch) || lastRunRes?.controlInterrupted) {
+          // Retain the consumed-through cursor and the previous good session for resume.
+          m.lastReadSeq = claimed.member.lastReadSeq || 0;
+          if (claimed.convergenceNudge) m.pendingConvergenceNudge = claimed.convergenceNudge;
+        } else {
+          if (activeSessionId) m.cliSessionId = activeSessionId;
+          if (claimed.roundBarrier?.status === 'incomplete' && m.roundId === claimed.roundBarrier.roundId &&
+              m.roundDeadlineAt === claimed.roundBarrier.deadlineAt) m.roundDeadlineDelivered = true;
+          // A speculative swarm_wait(since=head) must not swallow a newer
+          // control / official wake that superseded the current prompt.
+          m.lastReadSeq = pendingControllerInput(boardDir, claimed.member)
+            ? claimed.headAtClaim : Math.max(Number(m.lastReadSeq || 0), claimed.headAtClaim);
+        }
         m.updatedAt = new Date().toISOString();
+        const ctrl = roster.members[CLUSTER_CONTROLLER_NAME];
+        if (control.mode === 'running' && m.roundId && ctrl?.roundId === m.roundId && ctrl.executionMode === 'subagent') {
+          const meta = readBoardMeta(boardDir);
+          const view = controllerRound({ boardDir, roster, since: claimed.headAtClaim, cutoff: roundCutoff(meta, control) });
+          if (view?.barrier.ready && view.barrier.reports[workerName]?.seq > claimed.headAtClaim) {
+            refreshSubagentWakeSnapshotUnlocked({ member: ctrl, roster, mainRoot, meta, slug, wakingCaller: workerName });
+          }
+        }
         writeBoardRoster(boardDir, roster);
       }
     });
@@ -1544,24 +1599,25 @@ export function sanitizeStderrTail(rawStderr, maxLen = 200) {
   return s;
 }
 
-export function surfaceWorkerTurnError({ mainRoot = '', boardDir, workerName, headAtClaim, runRes }) {
+export function surfaceWorkerTurnError({ mainRoot = '', boardDir, workerName, headAtClaim, runRes, epoch }) {
   try {
     withBoardLock(boardDir, () => {
-      const msgs = readAllMessages(boardDir);
-      const postedThisTurn = msgs.some((m) => m.agent === workerName && Number(m.seq || 0) > headAtClaim);
-      if (postedThisTurn) return;
+      const { messages: msgs } = readMessageWindow(boardDir, { since: headAtClaim });
       const roster = readBoardRoster(boardDir);
+      const roundId = roster.members[workerName]?.roundId;
+      if (msgs.some(m => m.agent === workerName && (!roundId || inferRoundStatus(m)))) return;
       const ctrl = roster.members[CLUSTER_CONTROLLER_NAME];
       const target =
         workerName !== CLUSTER_CONTROLLER_NAME && ctrl && ctrl.state !== 'killed' ? CLUSTER_CONTROLLER_NAME : 'coordinator';
       const tail = sanitizeStderrTail(runRes.stderr) || '(empty stderr)';
       const reasonTag = runRes.timedOut ? ' (turn timeout)' : '';
       const meta = readBoardMeta(boardDir);
-      appendBoardMessageUnlocked(boardDir, meta, {
+      withAdmission(mainRoot || path.dirname(path.dirname(boardDir)), () => appendBoardMessageUnlocked(boardDir, meta, {
         agent: workerName,
         text: `@${target} [WORKER_TURN_ERROR] Worker "${workerName}" CLI turn exited with code ${runRes.exitCode}${reasonTag} without posting to the board. stderr tail: ${tail}`,
         kind: 'post',
-      });
+        ...(roundId ? { roundId, roundStatus: 'failed' } : {}),
+      }), { delivery: true, epoch });
       recordSwarmDiagnosticIncident(mainRoot || path.dirname(path.dirname(path.resolve(boardDir))), {
         dimension: 'D4',
         severity: 'P1',
@@ -1679,30 +1735,19 @@ export function computeBoardLogsSignature(boardDir) {
 }
 
 export function hasPendingUnfrozenCliWakeups({ mainRoot, slug = pluginSlug(), boardDir, roster = null }) {
-  const effectiveRoster = roster || readBoardRoster(boardDir);
-  if (!isPlainObject(effectiveRoster?.members)) return false;
-  let allMsgs = null;
-  for (const [mName, m] of Object.entries(effectiveRoster.members)) {
-    if (!isPlainObject(m) || m.executionMode !== 'cli' || m.state !== 'waiting') continue;
-    if (isWorkerFrozenByGovernance(mainRoot, mName, slug)) continue;
-    if (allMsgs === null) allMsgs = readAllMessages(boardDir);
-    const since = Number(m.lastReadSeq || 0);
-    if (allMsgs.some((msg) => Number(msg.seq || 0) > since && messageWakesTarget(msg, mName, m.groupPrefix, true))) {
-      return true;
-    }
-  }
-  return false;
+  return scanRunnable({ mainRoot, boardDir, roster,
+    isFrozen: name => isWorkerFrozenByGovernance(mainRoot, name, slug) }).length > 0;
 }
 
 function classifyReactorWave({ boardDir, mainRoot, slug, headBefore, progressChanged }) {
-  const posted = readAllMessages(boardDir).filter((m) => Number(m.seq || 0) > headBefore);
+  const { messages: posted } = readMessageWindow(boardDir, { since: headBefore });
   if (posted.length === 0) return 'idle';
   if (progressChanged) return 'progress';
   for (const m of posted) {
     const text = String(m.text || '');
     const agent = String(m.agent || '').toLowerCase();
-    if (agent === USER_LIAISON_NAME || agent === 'coordinator' || agent === 'orchestrator') return 'progress';
-    if (m.done === true || /\[done\]/i.test(text) || TERMINAL_STATUS_RE.test(text)) return 'progress';
+    if (m.kind === 'experiment' || agent === USER_LIAISON_NAME || agent === 'coordinator' || agent === 'orchestrator') return 'progress';
+    if (m.roundStatus || m.done === true || /\[done\]/i.test(text) || TERMINAL_STATUS_RE.test(text)) return 'progress';
     if (/KICKOFF_READY|AWAITING_USER_DECISION|USER_DECISION_REQUIRED|RETRO_APPROVAL_REQUIRED|MILESTONE_READY/i.test(text)) {
       return 'progress';
     }
@@ -1772,87 +1817,46 @@ export async function drainReactorPendingTurns({ cwd = process.cwd() } = {}) {
 
   const existing = activeReactorState.get(key);
   if (existing) {
-    existing.nudged = true;
+    if (!existing.signal) {
+      await existing.promise;
+      return drainReactorPendingTurns({ cwd: mainRoot });
+    }
+    existing.signal();
     return existing.promise;
   }
 
-  const stateObj = { nudged: false, promise: null };
-  stateObj.promise = (async () => {
-    const boardDir = boardDirPath(mainRoot, slug);
-    const maxWaves = resolveMaxReactorWaves();
-    let pureChatterStreak = 0;
-    let progressSig = null;
-    let breakerTripped = false;
-    do {
-      stateObj.nudged = false;
-      for (let wave = 0; wave < maxWaves; wave++) {
-        if (!fs.existsSync(path.join(boardDir, 'roster.json'))) break;
-        const scan = withBoardLock(boardDir, () => {
-          const meta = readBoardMeta(boardDir);
-          if (meta.reactorPaused === true) return null;
-          const roster = readBoardRoster(boardDir);
-          const allMsgs = readAllMessages(boardDir);
-          const isolatedNames = [];
-          const sharedMainNames = [];
-          for (const [wName, m] of Object.entries(roster.members)) {
-            if (m.executionMode !== 'cli' || m.state !== 'waiting') continue;
-            if (isWorkerFrozenByGovernance(mainRoot, wName, slug)) continue;
-            const since = Number(m.lastReadSeq || 0);
-            const hasWake = allMsgs.some(
-              (msg) => Number(msg.seq || 0) > since && messageWakesTarget(msg, wName, m.groupPrefix, true)
-            );
-            if (!hasWake) continue;
-            if (!sameResolvedDir(m.cwd || mainRoot, mainRoot)) isolatedNames.push(wName);
-            else sharedMainNames.push(wName);
-          }
-          const headBefore = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || 0) : Number(meta.headSeq || 0);
-          return { isolatedNames, sharedMainNames, headBefore };
-        });
-
-        if (!scan || (scan.isolatedNames.length === 0 && scan.sharedMainNames.length === 0)) break;
-        if (progressSig === null) progressSig = computeEmpiricalProgressSignature(mainRoot, slug, boardDir);
-        const isolatedRan =
-          scan.isolatedNames.length > 0
-            ? await Promise.all(scan.isolatedNames.map((wName) => executeSingleWorkerTurnIfPending(mainRoot, wName)))
-            : [];
-        const sharedRan = [];
-        for (const wName of scan.sharedMainNames) {
-          sharedRan.push(await executeSingleWorkerTurnIfPending(mainRoot, wName));
-        }
-        const ran = [...isolatedRan, ...sharedRan];
-        if (!ran.some(Boolean)) break;
-
-        const nextSig = computeEmpiricalProgressSignature(mainRoot, slug, boardDir);
-        const verdict = classifyReactorWave({
-          boardDir,
-          mainRoot,
-          slug,
-          headBefore: scan.headBefore,
-          progressChanged: nextSig !== progressSig,
-        });
-        progressSig = nextSig;
-        if (verdict === 'chatter') pureChatterStreak++;
-        else if (verdict === 'progress') pureChatterStreak = 0;
-
-        if (pureChatterStreak === CONVERGENCE_NUDGE_STREAK) {
-          queueControllerConvergenceNudge(boardDir);
-        }
-        if (pureChatterStreak >= CONVERGENCE_BREAKER_STREAK) {
-          tripConvergenceBreaker(boardDir, mainRoot);
-          breakerTripped = true;
-          break;
-        }
+  const boardDir = boardDirPath(mainRoot, slug);
+  const state = { signal: null, promise: null };
+  let progressSig, headBefore, pureChatterStreak = 0;
+  const onBatch = wave => {
+    const head = boardMessageHead(boardDir).head;
+    if (wave > 0 && head === headBefore) return true;
+    const nextSig = computeEmpiricalProgressSignature(mainRoot, slug, boardDir);
+    if (wave > 0) {
+      const verdict = classifyReactorWave({ boardDir, mainRoot, slug, headBefore, progressChanged: nextSig !== progressSig });
+      if (verdict === 'chatter') pureChatterStreak++;
+      else if (verdict === 'progress') pureChatterStreak = 0;
+      if (verdict === 'chatter' && pureChatterStreak === CONVERGENCE_NUDGE_STREAK) queueControllerConvergenceNudge(boardDir);
+      if (pureChatterStreak >= CONVERGENCE_BREAKER_STREAK) {
+        tripConvergenceBreaker(boardDir, mainRoot);
+        return false;
       }
-    } while (stateObj.nudged && !breakerTripped);
-  })().finally(() => {
-    activeReactorState.delete(key);
-  });
-
-  activeReactorState.set(key, stateObj);
-  return stateObj.promise;
+    }
+    progressSig = nextSig;
+    headBefore = head;
+    return true;
+  };
+  state.promise = scheduleReadyTurns({
+    mainRoot, boardDir, state, onBatch, maxWaves: resolveMaxReactorWaves(),
+    scan: onDeadline => scanRunnable({ mainRoot, boardDir, onDeadline, isFrozen: name => isWorkerFrozenByGovernance(mainRoot, name, slug) }),
+    run: name => executeSingleWorkerTurnIfPending(mainRoot, name),
+  }).finally(() => activeReactorState.delete(key));
+  activeReactorState.set(key, state);
+  return state.promise;
 }
 
 export function ensureDetachedReactorDaemon(mainRoot) {
+  if (readRuntimeControl(mainRoot).mode !== 'running') return;
   const slug = pluginSlug();
   const boardDir = boardDirPath(mainRoot, slug);
   const daemonFile = path.join(boardDir, 'daemon.json');
@@ -1876,7 +1880,7 @@ export function ensureDetachedReactorDaemon(mainRoot) {
     const daemonEntryScript = path.join(path.dirname(import.meta.filename), 'swarm-mcp-server.mjs');
     const child = spawn(process.execPath, [daemonEntryScript, 'daemon', '--cwd', mainRoot], {
       cwd: os.tmpdir(),
-      env: process.env,
+      env: { ...process.env, EUREKA_SWARM_CONTROL_KEY: undefined },
       detached: true,
       windowsHide: true,
       stdio: 'ignore',

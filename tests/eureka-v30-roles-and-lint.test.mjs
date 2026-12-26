@@ -1,3 +1,4 @@
+import { RELEASE_HOOK_COUNT } from './release-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as fs from 'node:fs';
@@ -73,6 +74,7 @@ function buildCompliantPdfBytes(widthPt = 252, heightPt = 170, fontSubtype = '/T
 
 function seedCompliantFigureBundle(wsDir, topic = 'T1') {
   const base = path.join(wsDir, 'work', 'figures', topic);
+  fs.rmSync(base, { recursive: true, force: true });
   for (const sub of ['contracts', 'src', 'preview', 'export']) {
     fs.mkdirSync(path.join(base, sub), { recursive: true });
   }
@@ -84,7 +86,7 @@ function seedCompliantFigureBundle(wsDir, topic = 'T1') {
       {
         figureId: 'fig1_arch',
         canvas: { preset: 'double', widthMm: 183, heightMm: 82 },
-        panels: [{ panel_id: 'main', plot_type: 'architecture', panel_label: { text: '' } }],
+        panels: [{ panel_id: 'main', plot_type: 'pareto', panel_label: { text: '' } }],
       },
       {
         figureId: 'fig2_ablation',
@@ -134,9 +136,6 @@ function seedCompliantFigureBundle(wsDir, topic = 'T1') {
     '  </diagram>',
     '</mxfile>',
   ].join('\n');
-  fs.writeFileSync(path.join(base, 'src', 'fig1_arch.drawio'), cleanDrawio, 'utf8');
-  fs.writeFileSync(path.join(base, 'export', 'fig1_arch.drawio'), cleanDrawio, 'utf8');
-
   const cleanPy = [
     'import matplotlib.pyplot as plt',
     'fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.20, 2.91), layout="constrained")',
@@ -179,11 +178,11 @@ function seedCompliantFigureBundle(wsDir, topic = 'T1') {
     figures: [
       {
         figureId: 'fig1_arch',
-        kind: 'architecture',
+        kind: 'quantitative',
         caption: {
-          boldLeadTitle: 'System architecture of the sparse routing and feature fusion pipeline.',
-          plainText: 'Input requests pass through the sparse encoder into the feature fusion stage under zero-copy shared memory.',
-          statisticsDisclosure: 'Deterministic schematic architecture diagram (single-run topology).',
+          boldLeadTitle: 'System latency-accuracy Pareto frontier of the sparse routing pipeline.',
+          plainText: 'Pareto trade-off across latency budgets under zero-copy shared memory.',
+          statisticsDisclosure: 'n = 5 independent random seeds; error crosses denote mean ± SD.',
         },
       },
       {
@@ -214,7 +213,7 @@ test('T3001. [v3.0.0 17-Role SSOT Parity, Line Ceilings & 34-Module Acyclic Gate
   const archRes = validateHooksArchitectureContract(PLUGIN_DIR, archErrors);
   assert.deepEqual(archErrors, []);
   assert.deepEqual(archRes.cycles, []);
-  const expectedHookModules = fs.existsSync(path.join(PLUGIN_DIR, 'hooks', 'lib-portal-hero-studio.mjs')) ? 38 : 37;
+  const expectedHookModules = RELEASE_HOOK_COUNT;
   assert.equal(archRes.checkedModules, expectedHookModules);
   assert.equal(FOUNDATION_HOOK_MODULES.has('lib-figure-lint.mjs'), true);
   assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-figure-lint.mjs'], 900);
@@ -243,7 +242,7 @@ test('T3001. [v3.0.0 17-Role SSOT Parity, Line Ceilings & 34-Module Acyclic Gate
   const roleSkillDirs = fs
     .readdirSync(path.join(PLUGIN_DIR, 'skills'), { withFileTypes: true })
     .filter((d) => d.isDirectory() && d.name.startsWith(`${SLUG}-`));
-  assert.equal(roleSkillDirs.length, 18);
+  assert.equal(roleSkillDirs.length, 19);
   for (const dir of roleSkillDirs) {
     const text = fs.readFileSync(path.join(PLUGIN_DIR, 'skills', dir.name, 'SKILL.md'), 'utf8');
     const lc = text.trimEnd().split(/\r?\n/).length;
@@ -258,26 +257,30 @@ test('T3001. [v3.0.0 17-Role SSOT Parity, Line Ceilings & 34-Module Acyclic Gate
   const policyRoleNames = Object.keys(CANONICAL_ROLE_PARTITIONS).sort();
   const exampleOwn = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'examples', 'swarm-ownership.example.json'), 'utf8'));
   const exampleBuiltinRoleNames = Object.keys(exampleOwn).filter((r) => !r.startsWith('ext-')).sort();
-  assert.equal(hostRoleNames.length, 18);
+  assert.equal(hostRoleNames.length, 19);
   assert.deepEqual(policyRoleNames, hostRoleNames);
   assert.deepEqual(exampleBuiltinRoleNames, hostRoleNames);
   assert.equal(BUILTIN_ROSTER_BASE_SET.has('res-visualizer'), true);
   assert.equal(BUILTIN_ROSTER_BASE_SET.has('res-art-critic'), true);
   assert.equal(BUILTIN_ROSTER_BASE_SET.has('res-illustrator'), true);
+  assert.equal(BUILTIN_ROSTER_BASE_SET.has('res-theorist'), true);
   assert.equal(EXPLICIT_ROLE_SUFFIX_MAP.get('visualizer'), 'res-visualizer');
   assert.equal(EXPLICIT_ROLE_SUFFIX_MAP.get('art-critic'), 'res-art-critic');
   assert.equal(EXPLICIT_ROLE_SUFFIX_MAP.get('illustrator'), 'res-illustrator');
+  assert.equal(EXPLICIT_ROLE_SUFFIX_MAP.get('theorist'), 'res-theorist');
   assert.equal(CANONICAL_ROLE_PARTITIONS['res-art-critic'].readonly, true);
   assert.equal(CANONICAL_ROLE_PARTITIONS['res-visualizer'].readonly, false);
   assert.equal(CANONICAL_ROLE_PARTITIONS['res-illustrator'].readonly, false);
+  assert.equal(CANONICAL_ROLE_PARTITIONS['res-theorist'].readonly, false);
 
   const hostCfg = buildAllHostConfigs({ pluginDir: PLUGIN_DIR, runtimeDir: PLUGIN_DIR });
   assert.match(hostCfg.cursor.agents['res-art-critic.md'], /readonly:\s*true/);
   assert.match(hostCfg.cursor.agents['res-visualizer.md'], /readonly:\s*false/);
   assert.match(hostCfg.cursor.agents['res-illustrator.md'], /readonly:\s*false/);
+  assert.match(hostCfg.cursor.agents['res-theorist.md'], /readonly:\s*false/);
 
   const ledgerMod = await import('../plugin/hooks/research-ledger-cli.mjs');
-  assert.equal(Object.keys(ledgerMod).length, 171);
+  assert.equal(Object.keys(ledgerMod).length, 183);
   for (const sym of [
     'VIZ_LINT_RULES',
     'DRAWIO_RESERVED_JS_PROTOTYPE_IDS',
@@ -557,7 +560,7 @@ test('T3003. [v3.0.0 Stop-Gate Contracts & Anti-Impersonation] Verifies @res-vis
     fs.writeFileSync(vrPath, '# Critique\n- Checked color and *_gray.png.\n- Make it prettier please.\n', 'utf8');
     const vagueRevise = verifyArtCriticTurnArtifacts({ cwd: sb.dir, topic: 'T1', verdict: 'REVISE_LAYOUT' });
     assert.equal(vagueRevise.ok, false);
-    assert.match(vagueRevise.detail, /Rule #1\.\.#12/);
+    assert.match(vagueRevise.detail, /Rule #1\.\.#16/);
 
     fs.writeFileSync(
       vrPath,
@@ -695,13 +698,24 @@ test('T3004. [v3.0.0 lib-figure-lint.mjs Complete 9-Class Rule Coverage + Legacy
       );
     }, VIZ_LINT_RULES.PANEL_LABEL_VIOLATION);
 
-    // Class 5: Draw.io JS prototype reserved mxCell IDs (concat, length, name, constructor, etc.)
+    // Class 5: Flowchart / .drawio ban in work/figures/ + Draw.io JS prototype reserved mxCell IDs
     assert.ok(DRAWIO_RESERVED_JS_PROTOTYPE_IDS.includes('concat'));
     assert.ok(DRAWIO_RESERVED_JS_PROTOTYPE_IDS.includes('constructor'));
+    const sampleDrawioXml = [
+      '<mxfile host="Electron" compressed="false" version="24.0.0">',
+      '  <diagram id="arch_1" name="Page-1">',
+      '    <mxGraphModel dx="800" dy="600" grid="1" shadow="0"><root><mxCell id="0" /><mxCell id="1" parent="0" />',
+      '      <mxCell id="op_concat" value="Fusion" style="rounded=1;fillColor=#FFE6CC;strokeColor=#D79B00;" vertex="1" parent="1"><mxGeometry x="40" y="40" width="120" height="40" as="geometry" /></mxCell>',
+      '    </root></mxGraphModel>',
+      '  </diagram>',
+      '</mxfile>',
+    ].join('\n');
+    expectRule((b) => {
+      fs.writeFileSync(path.join(b, 'src', 'fig1_arch.drawio'), sampleDrawioXml, 'utf8');
+    }, VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW);
     for (const badId of ['concat', 'length', 'name', 'constructor', 'toString']) {
       expectRule((b) => {
-        const xml = fs.readFileSync(path.join(b, 'src', 'fig1_arch.drawio'), 'utf8');
-        fs.writeFileSync(path.join(b, 'src', 'fig1_arch.drawio'), xml.replace('id="op_concat"', `id="${badId}"`), 'utf8');
+        fs.writeFileSync(path.join(b, 'src', 'fig1_arch.drawio'), sampleDrawioXml.replace('id="op_concat"', `id="${badId}"`), 'utf8');
       }, VIZ_LINT_RULES.DRAWIO_RESERVED_CELL_ID);
     }
 
@@ -715,10 +729,9 @@ test('T3004. [v3.0.0 lib-figure-lint.mjs Complete 9-Class Rule Coverage + Legacy
     }, VIZ_LINT_RULES.DRAWIO_CHARTJUNK_OR_COMPRESSED);
 
     expectRule((b) => {
-      const xml = fs.readFileSync(path.join(b, 'src', 'fig1_arch.drawio'), 'utf8');
       fs.writeFileSync(
         path.join(b, 'src', 'fig1_arch.drawio'),
-        xml.replace('strokeColor=#6C8EBF', 'strokeColor=#000000;shadow=1;sketch=1'),
+        sampleDrawioXml.replace('strokeColor=#D79B00;', 'strokeColor=#000000;shadow=1;sketch=1;'),
         'utf8'
       );
     }, VIZ_LINT_RULES.DRAWIO_CHARTJUNK_OR_COMPRESSED);
@@ -836,11 +849,11 @@ test('T3005. [v3.0.0 research-ledger-cli.mjs viz-check CLI & checkWorkspaceLayou
     assert.deepEqual(okJson.checkedFigures, ['fig1_arch', 'fig2_ablation']);
     assert.equal(checkWorkspaceLayout({ cwd: sb.dir, strict: true }).ok, true);
 
-    // Inject reserved mxCell id="concat" -> CLI exits 1 and checkWorkspaceLayout --strict catches it!
+    // Inject forbidden .drawio with reserved mxCell id="concat" -> CLI exits 1 and checkWorkspaceLayout --strict catches both FLOWCHART_RESERVED_FOR_HERO_OVERVIEW and DRAWIO_RESERVED_CELL_ID!
     const drawioPath = path.join(base, 'export', 'fig1_arch.drawio');
     fs.writeFileSync(
       drawioPath,
-      fs.readFileSync(drawioPath, 'utf8').replace('id="op_concat"', 'id="concat"'),
+      '<mxfile compressed="false"><diagram id="d1"><mxGraphModel shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="concat" value="Bad" style="rounded=1;" vertex="1" parent="1"><mxGeometry x="10" y="10" width="80" height="30" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>',
       'utf8'
     );
 
@@ -852,11 +865,12 @@ test('T3005. [v3.0.0 research-ledger-cli.mjs viz-check CLI & checkWorkspaceLayou
     assert.equal(failRun.status, 1);
     const failJson = JSON.parse(failRun.stdout);
     assert.equal(failJson.ok, false);
+    assert.ok(failJson.errors.some((e) => e.rule === VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW));
     assert.ok(failJson.errors.some((e) => e.rule === VIZ_LINT_RULES.DRAWIO_RESERVED_CELL_ID));
 
     const layoutRes = checkWorkspaceLayout({ cwd: sb.dir, strict: true });
     assert.equal(layoutRes.ok, false);
-    assert.ok(layoutRes.violations.some((v) => v.rule === VIZ_LINT_RULES.DRAWIO_RESERVED_CELL_ID));
+    assert.ok(layoutRes.violations.some((v) => v.rule === VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW));
   } finally {
     sb.cleanup();
   }

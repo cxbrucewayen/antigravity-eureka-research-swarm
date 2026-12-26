@@ -1444,6 +1444,8 @@ export const VALID_METHOD_MODALITIES = VALID_V13_MODALITIES;
 export const VALID_ROUND_KINDS = new Set(['explore', 'lean-down', 'ablation', 'stress', 'scaling', 'multiseed']);
 export const VALID_EARLY_REASONS = new Set([
   'NONE',
+  'OPT_CAP_REACHED',
+  'FRAMEWORK_ESCAPE',
   'ORACLE_NO_HEADROOM',
   'ALL_MECHANISMS_COLLIDED',
   'MISSING_REQUIRED_HARDWARE',

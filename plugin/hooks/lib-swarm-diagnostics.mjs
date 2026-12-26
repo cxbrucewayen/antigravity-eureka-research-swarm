@@ -13,6 +13,7 @@
  *   4. Three-tier secret & privacy redaction (`redactDiagnosticText`, key-only `extractPayloadKeySkeleton`)
  *      and 12-char SHA-256 fingerprint deduplication with unread surfacing/ack cursor.
  */
+import { readMessageWindow } from './lib-message-index.mjs';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -95,6 +96,7 @@ const UNEXPECTED_INFRA_CODES = new Set([
   'GIT_WORKTREE_ERROR',
   'MERGE_IO_ERROR',
   'BOARD_LOCK_TIMEOUT',
+  'EXPERIMENT_LOG_DAMAGED',
   'DECISION_LOCK_TIMEOUT',
   'RETRO_LOCK_TIMEOUT',
   'WISDOM_LOCK_TIMEOUT',
@@ -327,12 +329,12 @@ export function extractInlineSwarmBugReports(text) {
   return results;
 }
 
-export function computeIncidentFingerprint({ dimension = 'D6', code = 'UNKNOWN', role = 'system', module = '' } = {}) {
+export function computeIncidentFingerprint({ dimension = 'D6', code = 'UNKNOWN', role = 'system', module = '', rootCause = '' } = {}) {
   const dim = normalizeDimension(dimension);
   const normCode = String(code || 'UNKNOWN').trim().toUpperCase();
   const normRole = String(role || 'system').trim().replace(/^@+/, '').toLowerCase() || 'system';
   const normMod = String(module || '').trim();
-  const raw = `${dim.id}:${normCode}:${normRole}:${normMod}`;
+  const raw = `${dim.id}:${normCode}:${normRole}:${normMod}` + (rootCause ? ':' + rootCause : '');
   return crypto.createHash('sha256').update(raw, 'utf8').digest('hex').slice(0, 12);
 }
 
@@ -622,7 +624,7 @@ export function recordSwarmDiagnosticIncident(cwd = process.cwd(), event = {}) {
       event.autoProtectionTaken || '已自动隔离异常并保护当前科研工作区文件',
       200
     );
-    const fingerprint = computeIncidentFingerprint({ dimension: dim.id, code, role, module: moduleName });
+    const fingerprint = computeIncidentFingerprint({ dimension: dim.id, code, role, module: moduleName, rootCause: event.rootCause });
     const nowIso = new Date().toISOString();
 
     const localTarget = resolveProjectDiagnosticsDir(canonicalRoot, {
@@ -645,8 +647,13 @@ export function recordSwarmDiagnosticIncident(cwd = process.cwd(), event = {}) {
 
       if (existing) {
         const wasAcked = Number(existing.seq || 0) <= Number(cursor.lastAckedSeq || 0);
-        const nextSeq = wasAcked ? state.headSeq + 1 : Number(existing.seq || state.headSeq || 1);
-        if (wasAcked) state.headSeq = nextSeq;
+        const upgraded = SEVERITY_RANK[severity] > SEVERITY_RANK[existing.severity];
+        // Persistent conditions are polled, not separate incidents. Ack is not resolution.
+        const changed = event.persistent && detail !== existing.latestDetail;
+        if (event.persistent && !changed && !upgraded) return { recorded: false, incident: existing };
+        const resurface = wasAcked || upgraded || changed;
+        const nextSeq = resurface ? state.headSeq + 1 : Number(existing.seq || state.headSeq || 1);
+        if (resurface) state.headSeq = nextSeq;
         const upgradedSev =
           (SEVERITY_RANK[severity] || 0) > (SEVERITY_RANK[existing.severity] || 0) ? severity : existing.severity;
         incidentRecord = {
@@ -1139,7 +1146,7 @@ function doesProjectMatchRetroGovernanceFields(project, retroSeal) {
   return true;
 }
 
-function retireAutoHealedDiagnosticCode(canonicalRoot, targetCode, { slug = pluginSlug(), env = process.env } = {}) {
+function retireAutoHealedDiagnosticCode(canonicalRoot, targetCode, { slug = pluginSlug(), env = process.env, resolved = null } = {}) {
   try {
     const localTarget = resolveProjectDiagnosticsDir(canonicalRoot, { slug, forceCreateLocal: false });
     if (!localTarget) return false;
@@ -1150,7 +1157,7 @@ function retireAutoHealedDiagnosticCode(canonicalRoot, targetCode, { slug = plug
     const state = readLocalDiagState(diagDir);
     const removedFps = [];
     for (const [fp, inc] of Object.entries(state.incidents)) {
-      if (isPlainObject(inc) && inc.code === targetCode) {
+      if (isPlainObject(inc) && inc.code === targetCode && (!resolved || resolved.has(fp))) {
         removedFps.push(fp);
         delete state.incidents[fp];
       }
@@ -1198,7 +1205,7 @@ function retireAutoHealedDiagnosticCode(canonicalRoot, targetCode, { slug = plug
       const idxPath = path.join(globalDir, 'index.jsonl');
       const existingEntries = readGlobalIndexEntries(globalDir);
       const keptEntries = existingEntries.filter(
-        (e) => !(e.projectHash === projHash && (e.code === targetCode || removedSet.has(e.fingerprint)))
+        (e) => !(e.projectHash === projHash && ((!resolved && e.code === targetCode) || removedSet.has(e.fingerprint)))
       );
       if (keptEntries.length !== existingEntries.length) {
         if (keptEntries.length === 0) {
@@ -1395,25 +1402,16 @@ export function auditSwarmPostTurnInvariants({ mainRoot = process.cwd(), slug = 
         const msgPath = path.join(boardDir, 'messages.jsonl');
         const msgSt = safeLstat(msgPath);
         if (msgSt && !msgSt.isSymbolicLink() && msgSt.isFile()) {
-          const rawLines = fs.readFileSync(msgPath, 'utf8').trim().split(/\r?\n/).filter(Boolean);
           const lastMsgByAgent = new Map();
           let controllerCompleted = false;
-          for (const line of rawLines) {
-            try {
-              const m = JSON.parse(line);
-              if (!isPlainObject(m) || typeof m.agent !== 'string') continue;
-              lastMsgByAgent.set(m.agent.toLowerCase(), m);
-              if (
-                m.agent.toLowerCase() === 'res-controller' &&
-                /\bCONTROLLER_STATUS:\s*COMPLETED\b/i.test(String(m.text || ''))
-              ) {
-                controllerCompleted = true;
-              }
-            } catch {
-              /* skip */
+          for (const m of readMessageWindow(boardDir).messages) {
+            if (typeof m.agent !== 'string') continue;
+            lastMsgByAgent.set(m.agent.toLowerCase(), m);
+            if (m.agent.toLowerCase() === 'res-controller' && /\bCONTROLLER_STATUS:\s*COMPLETED\b/i.test(String(m.text || ''))) {
+              controllerCompleted = true;
             }
           }
-
+          const resolved = new Set();
           const swarmId = typeof metaObj?.swarmId === 'string' ? metaObj.swarmId : '';
           for (const { name: wName, member } of shareCandidates) {
             const lastMsg = lastMsgByAgent.get(wName.toLowerCase());
@@ -1428,22 +1426,26 @@ export function auditSwarmPostTurnInvariants({ mainRoot = process.cwd(), slug = 
             const baseFiles = isPlainObject(baseRec?.files) ? baseRec.files : null;
             const unmergedFiles = collectUnmergedWorkFilesQuick(member.worktreePath, baseFiles, canonicalRoot);
 
+            const condition = {
+              dimension: 'D5', code: 'UNMERGED_DONE_WORKTREE', role: wName,
+              module: 'plugin/hooks/swarm-mcp-server.mjs:mergeWorktreeToMain',
+              rootCause: JSON.stringify([swarmId, member.instanceId || '', member.worktreePath]),
+            };
             if (unmergedFiles.length > 0) {
               const rec = recordSwarmDiagnosticIncident(canonicalRoot, {
-                dimension: 'D5',
+                ...condition,
                 severity: 'P1',
-                code: 'UNMERGED_DONE_WORKTREE',
-                role: wName,
-                module: 'plugin/hooks/swarm-mcp-server.mjs:mergeWorktreeToMain',
+                persistent: true,
                 humanSummary: `@${wName} 在独立工作树 (${member.workspace}) 已报 [done]，但主控尚未调用 swarm merge 合回 ${unmergedFiles.length} 个变更文件 (${unmergedFiles.slice(0, 3).join(', ')})。`,
                 detail: `worker=${wName} workspace=${member.workspace} unmergedCount=${unmergedFiles.length} files=[${unmergedFiles.join(', ')}]`,
                 autoProtectionTaken: '产物仍完好保存在独立工作树目录，提醒主控立即调用 swarm({ action: "merge" }) 合入主目录',
                 slug,
                 env,
               });
-              if (rec?.incident) findings.push(rec.incident);
-            }
+              if (rec?.recorded) findings.push(rec.incident);
+            } else resolved.add(computeIncidentFingerprint(condition));
           }
+          if (resolved.size) retireAutoHealedDiagnosticCode(canonicalRoot, 'UNMERGED_DONE_WORKTREE', { slug, env, resolved });
         }
       }
     }

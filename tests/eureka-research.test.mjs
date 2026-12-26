@@ -2475,7 +2475,7 @@ test('T39. [Gap 1 & Gap 8 · 8 Deliverables, Universal 3-Pillar Conclusions, 60.
   const roleDirs = fs
     .readdirSync(skillsRoot, { withFileTypes: true })
     .filter((d) => d.isDirectory() && d.name.startsWith(`${SLUG}-`));
-  assert.equal(roleDirs.length, 18, `Expected 18 built-in role skill directories, found ${roleDirs.length}`);
+  assert.equal(roleDirs.length, 19, `Expected 19 built-in role skill directories, found ${roleDirs.length}`);
 
   for (const dir of roleDirs) {
     const p = path.join(skillsRoot, dir.name, 'SKILL.md');

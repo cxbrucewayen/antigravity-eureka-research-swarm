@@ -79,46 +79,53 @@ import {
   DEFAULT_OVERVIEW_STYLE, HERO_VIZ_LINT_RULES, OVERVIEW_STYLE_PRESETS,
   lintWorkspaceHeroOverviews, runHeroVizCheck, verifyIllustratorTurnArtifacts,
 } from './lib-hero-overview-lint.mjs';
+import {
+  THEORY_ANALYSIS_MODES, THEORY_ARCHETYPES, THEORY_LINT_RULES, THEORY_WAKE_TRIGGERS,
+  authorizeTopicTheoryAnalysis, evaluateTheoristLaunchGate, inspectTopicTheoryEligibility,
+  lintWorkspaceTheory, readTopicTheoryPolicy, resolveTopicTheoryPolicyPath,
+  runTheoryCheck, verifyTheoristTurnArtifacts,
+} from './lib-math-theory-lint.mjs';
 
 export {
   BANNED_DOC_JARGON_PATTERNS, DEFAULT_OVERVIEW_STYLE, DRAWIO_RESERVED_JS_PROTOTYPE_IDS, HERO_VIZ_LINT_RULES,
   INSPIRATION_ARCHETYPES, INSPIRATION_ARCHETYPE_LABELS, OVERVIEW_IMAGE_POLICIES, OVERVIEW_STYLE_PRESETS,
-  REVIEWER_SUBTRACK_CARDS,
-  REVIEWER_SUBTRACK_IDS, REVIEWER_SUBTRACK_MATERIALITY_RULE, THINKING_MODE_RIGOR_PROFILES, TOPIC_BRAINSTORM_LENSES,
-  TOPIC_BRAINSTORM_LENS_LABELS, TRANSFER_FOUR_PREMISES, ULTRA_REALITY_FIRST_PRINCIPLE, ULTRA_SEARCH_CAP_DEFAULTS,
+  REVIEWER_SUBTRACK_CARDS, REVIEWER_SUBTRACK_IDS, REVIEWER_SUBTRACK_MATERIALITY_RULE,
+  THEORY_ANALYSIS_MODES, THEORY_ARCHETYPES, THEORY_LINT_RULES, THEORY_WAKE_TRIGGERS,
+  THINKING_MODE_RIGOR_PROFILES, TOPIC_BRAINSTORM_LENSES, TOPIC_BRAINSTORM_LENS_LABELS, TRANSFER_FOUR_PREMISES,
+  ULTRA_REALITY_FIRST_PRINCIPLE, ULTRA_SEARCH_CAP_DEFAULTS,
   VALID_CLAIM_TONES, VALID_COLLISION_VERDICTS, VALID_DESIGN_RATIONALE_TYPES, VALID_EARLY_REASONS, VALID_EVOLVE_DECISIONS,
   VALID_FAILURE_KINDS, VALID_MEMORY_QUERIES, VALID_METHOD_MODALITIES, VALID_NOVELTY_STAGES, VALID_NOVELTY_STATUSES,
   VALID_OUTCOME_KINDS, VALID_OUTCOME_TYPES, VALID_PROJECT_MODES, VALID_REVIEWER_CORRECTION_TIERS, VALID_REVIEW_VERDICTS,
   VALID_ROUND_KINDS, VALID_THINKING_MODES, VALID_ULTRA_ENTRY_MODES, VIZ_LINT_RULES,
-  appendLedgerEntry, applyRetro, approveDecision, approveSchedule, autoRefreshProjectPortalSafe,
+  appendLedgerEntry, applyRetro, approveDecision, approveSchedule, authorizeTopicTheoryAnalysis, autoRefreshProjectPortalSafe,
   baselinesFilePath, blackboardFilePath, budgetConsume, budgetFilePath, buildProjectPortal,
   buildTransferPremiseChecklist, buildWorkerWisdomInjection, cacheFilePath, candidatesFilePath, canonicalizeSpec, challengesFilePath,
   checkHumanDocs, checkNoveltyAudit, checkWorkspaceLayout, clearImageProviderConfig, collectProjectPortalDataset,
   computeConfigFingerprint, computeExplorationBalanceAdvisor, computeThinkingGearShiftAdvisor, configurePortalHost, consumeBudget,
   decisionStatus, detectPercentagePointAmbiguity, detectSearchBranchHomogeneity, distillUltraWisdomCards, donorsRootDirPath,
   ensureProjectPortalConfig, ensureWisdomInitialized, evaluateExperimentalSetupCompleteness, evaluateIllustratorLaunchGate,
-  evaluateObjectiveReviewerTriage,
-  evaluateSixBridgeCompletenessRadar, evaluateTheoryRealityAlignment, eventsFilePath, evolutionAuditChallenge, evolutionChallenge,
+  evaluateObjectiveReviewerTriage, evaluateSixBridgeCompletenessRadar, evaluateTheoristLaunchGate, evaluateTheoryRealityAlignment,
+  eventsFilePath, evolutionAuditChallenge, evolutionChallenge,
   evolutionFreezeMatrix, evolutionPropose, experienceBoardFilePath, exportWisdomBundle, formatSalvageBoxMarkdown,
   getBudgetStatus, getPortalStatus, getQueueStatus, getRetroStatus, harvestSessionSignals, importWisdomBundle, initHumanDocs,
-  initProjectWorkspace, initResearchWorkspace, inspectWisdomHealth, kickoffApprove, kickoffStatus,
-  ledgerAppend, ledgerFilePath, lintWorkspaceFigures, lintWorkspaceHeroOverviews, lookupCache, markRetroTurnYielded, maskApiKey,
+  initProjectWorkspace, initResearchWorkspace, inspectTopicTheoryEligibility, inspectWisdomHealth, kickoffApprove, kickoffStatus,
+  ledgerAppend, ledgerFilePath, lintWorkspaceFigures, lintWorkspaceHeroOverviews, lintWorkspaceTheory, lookupCache, markRetroTurnYielded, maskApiKey,
   memoryAddTopic, memoryConcludeTopic, memoryDirPath, memoryExportLineage, memoryLockBaselines, memoryQuery,
   memoryRecordRound, memoryReplay, normalizeInterventionSiteStem, normalizeRelayBaseUrl, normalizeThinkingMode, portfolioFilePath,
   probeImageProviderConnectivity, projectFilePath, promoteMethodologyToPlugin,
   proposeRetro, queryReviewerSubtrackChecklist, queryWisdom, readDecisionHistory, readLedgerEntries, readOpenChallenges,
-  readPortalHostConfig, readTopicChallenges, readTopicOverviewPolicy, recordCacheFailure, recordCacheSuccess, recordSmokeGate,
+  readPortalHostConfig, readTopicChallenges, readTopicOverviewPolicy, readTopicTheoryPolicy, recordCacheFailure, recordCacheSuccess, recordSmokeGate,
   recordTopicBrainstorm, recordTopicBrainstormCore, recordUltraMicroProbe, recordUltraMicroProbeCore,
   recordUltraTransferSession, recordUltraTransferSessionCore,
   releaseSlot, renderPortalHtml, renderWisdomTree, requestOrRecordDecision, resolveEffectiveImageProvider,
-  resolveImageProviderConfigPath, resolveInsideWorkspace,
-  resolvePortalHostConfigPath, resolveWisdomDir, rollbackWisdom, roundsFilePath, runExperimentalRigorCheck,
-  runHeroVizCheck, runImageConfigCliCommand, runVizCheck, runWorkspaceRigorCheck, sanitizeWisdomText, saveImageProviderConfig,
+  resolveImageProviderConfigPath, resolveInsideWorkspace, resolvePortalHostConfigPath, resolveTopicTheoryPolicyPath, resolveWisdomDir,
+  rollbackWisdom, roundsFilePath, runExperimentalRigorCheck, runHeroVizCheck, runImageConfigCliCommand, runTheoryCheck,
+  runVizCheck, runWorkspaceRigorCheck, sanitizeWisdomText, saveImageProviderConfig,
   setDecisionPolicy, setRetroPolicy, setThinkingMode, setTopicOverviewPolicy, smokeGate,
   startPortalHttpServer, summarizeLedger, topicMemoryDirPath, translateJargon, validateCappedPriorArtAudit,
   validateConcreteEvidenceRequest, validateFreeCombinationThreeQuestions, validateHardMechanismSource,
   validateRetroProposal, validateThreeWayCounterfactual, verifyArtCriticTurnArtifacts, verifyIllustratorTurnArtifacts,
-  verifyVisualizerTurnArtifacts, voteWisdom,
+  verifyTheoristTurnArtifacts, verifyVisualizerTurnArtifacts, voteWisdom,
 };
 
 const KNOWN_CLI_BOOLEAN_FLAGS = new Set([
@@ -134,12 +141,12 @@ const KNOWN_CLI_BOOLEAN_FLAGS = new Set([
   'uses-oracle-prior', 'uses-unobservable-oracle-prior', 'empirical-passed', 'probe-passed', 'assumptions-violated',
   'claims-strict-proof', 'variance-verified', 'modified-proof-verified', 'exam-integrity-ok', 'leakage-detected',
   'core-claim-invalidated', 'missing-table-units', 'missing-table-units-or-directions', 'mixed-config-row',
-  'mixed-config-in-single-row', 'claim-overreach', 'empirical-overrides-theory', 'probe-quick', 'quick',
+  'mixed-config-in-single-row', 'claim-overreach', 'empirical-overrides-theory', 'probe-quick', 'quick', 'authorize',
 ]);
 
 const KNOWN_POSITIONAL_CMDS = new Set([
   'init', 'project-init', 'init-project', 'thinking-mode', 'brainstorm', 'ultra-transfer', 'ultra-probe', 'rigor-check',
-  'kickoff', 'decision', 'retro', 'portal', 'layout-check', 'viz-check', 'hero-viz-check', 'image-config',
+  'kickoff', 'decision', 'retro', 'portal', 'layout-check', 'viz-check', 'hero-viz-check', 'theory-check', 'image-config',
   'evolution', 'memory', 'novelty-check', 'doc', 'budget',
   'smoke-gate', 'schedule-approve', 'slot-release', 'queue-status', 'ledger', 'cache',
 ]);
@@ -255,34 +262,20 @@ if (isMain) {
       console.log(asJson ? JSON.stringify(res, null, 2) : `LEDGER_INIT: ${res.budgetPath}`);
     } else if (cmd === 'project-init' || cmd === 'init-project') {
       const res = initProjectWorkspace({
-        cwd,
-        mode: flags.mode || 'auto',
-        csDomain: flags.domain || 'general-cs',
-        preset: flags.preset || 'standard',
-        entryType: flags.entry || 'C',
-        roundsPerTopic: flags['rounds-per-topic'] ?? 10,
-        mountPaths: flags['mount-paths'] || '',
-        mountData: flags['mount-data'] || '',
-        mountCode: flags['mount-code'] || '',
-        topic: flags.topic || 'T1',
-        topics: flags.topics || '',
-        title: flags.title || 'Primary Research Topic',
-        maxRounds: flags['max-rounds'],
-        maxGpuHours: flags['max-gpu-hours'] ?? 8,
-        maxWallMinutes: flags['max-wall-minutes'] ?? 240,
-        maxApiUsd: flags['max-api-usd'] ?? 20,
-        maxTokens: flags['max-tokens'] ?? 2000000,
-        maxActiveSlots: flags['max-active-slots'] ?? 2,
-        minSignificantDelta: flags['min-delta'] ?? 0.005,
-        diminishingReturnsLimit: flags['diminishing-limit'] ?? 0,
-        requireKickoff: flags['require-kickoff'],
-        kickoffGate: flags['kickoff-gate'] || '',
-        autoApproveKickoff: flags['auto-approve-kickoff'],
-        interactionMode: flags['interaction-mode'] || 'autonomous',
-        retroMode: flags['retro-mode'] || '',
-        thinkingMode: flags['thinking-mode'] || flags.thinking || 'standard',
-        userSeed: flags['user-seed'] || '',
-        force: parseStrictBoolean(flags.force, 'force', false),
+        cwd, mode: flags.mode || 'auto', csDomain: flags.domain || 'general-cs', preset: flags.preset || 'standard',
+        entryType: flags.entry || 'C', roundsPerTopic: flags['rounds-per-topic'] ?? 10,
+        maxOptRoundsPerTopic: flags['max-opt-rounds-per-topic'] ?? flags['max-opt-rounds'],
+        paradigmStagnationTopics: flags['paradigm-stagnation-topics'],
+        incubationTopicsPerGen: flags['incubation-topics'] ?? flags['incubation-topics-per-gen'],
+        mountPaths: flags['mount-paths'] || '', mountData: flags['mount-data'] || '', mountCode: flags['mount-code'] || '',
+        topic: flags.topic || 'T1', topics: flags.topics || '', title: flags.title || 'Primary Research Topic',
+        maxRounds: flags['max-rounds'], maxGpuHours: flags['max-gpu-hours'] ?? 8, maxWallMinutes: flags['max-wall-minutes'] ?? 240,
+        maxApiUsd: flags['max-api-usd'] ?? 20, maxTokens: flags['max-tokens'] ?? 2000000, maxActiveSlots: flags['max-active-slots'] ?? 2,
+        minSignificantDelta: flags['min-delta'] ?? 0.005, diminishingReturnsLimit: flags['diminishing-limit'] ?? 0,
+        requireKickoff: flags['require-kickoff'], kickoffGate: flags['kickoff-gate'] || '',
+        autoApproveKickoff: flags['auto-approve-kickoff'], interactionMode: flags['interaction-mode'] || 'autonomous',
+        retroMode: flags['retro-mode'] || '', thinkingMode: flags['thinking-mode'] || flags.thinking || 'standard',
+        userSeed: flags['user-seed'] || '', force: parseStrictBoolean(flags.force, 'force', false),
       });
       promoteRecentWorkspaceStickySession(cwd, { source: 'ledger:project-init' });
       console.log(
@@ -341,7 +334,7 @@ if (isMain) {
         );
       } else {
         const scopeVal =
-          (sub === 'topic' || sub === 'method' ? sub : '') ||
+          (sub === 'topic' || sub === 'method' || sub === 'paradigm' ? sub : '') ||
           flags.scope ||
           filePayload?.scope ||
           (flags.topic || filePayload?.topicId ? 'method' : 'topic');
@@ -354,6 +347,11 @@ if (isMain) {
           candidates: flags.candidates !== undefined ? parseListFlagParam(flags.candidates) : filePayload?.candidates || [],
           selected: flags.selected !== undefined ? parseListFlagParam(flags.selected) : filePayload?.selected || [],
           discarded: flags.discarded !== undefined ? parseListFlagParam(flags.discarded) : filePayload?.discarded || [],
+          archGeneration: flags['arch-generation'] || flags.generation || filePayload?.archGeneration || 'G2',
+          exhaustedFamily: flags['exhausted-family'] || filePayload?.exhaustedFamily || '',
+          exhaustedParadigms: flags['exhausted-paradigms'] !== undefined ? parseListFlagParam(flags['exhausted-paradigms']) : filePayload?.exhaustedParadigms || [],
+          stagnantTopics: flags['stagnant-topics'] !== undefined ? parseListFlagParam(flags['stagnant-topics']) : filePayload?.stagnantTopics || [],
+          frameworkAutopsy: flags['framework-autopsy'] || flags.autopsy || filePayload?.frameworkAutopsy || '',
         });
         console.log(asJson ? JSON.stringify(res, null, 2) : `BRAINSTORM_RECORDED: ${res.summary} (${res.recordRelPath})`);
       }
@@ -391,6 +389,8 @@ if (isMain) {
         theoryDeviationNote: flags['theory-deviation-note'] ?? flags['assumption-deviations'] ?? filePayload?.theoryDeviationNote ?? '',
         assumptionDeviations: flags['assumption-deviations'] ?? filePayload?.assumptionDeviations ?? '',
         empiricalTakeaway: flags['empirical-takeaway'] ?? filePayload?.empiricalTakeaway ?? '',
+        probeScope: flags['probe-scope'] || flags.scope || filePayload?.probeScope || 'micro',
+        hostDependency: flags['host-dependency'] || filePayload?.hostDependency || '',
         empiricalOverridesTheory:
           flags['empirical-overrides-theory'] !== undefined
             ? parseStrictBoolean(flags['empirical-overrides-theory'], 'empirical-overrides-theory', true)
@@ -497,6 +497,7 @@ if (isMain) {
         cwd,
         topic: flags.topic || 'T1',
         round: flags.round ?? 1,
+        roundMode: flags['round-mode'] || flags.mode || 'search',
         branch: flags.branch || 'b1',
         layer: flags.layer || 'L3',
         operator: flags.operator || 'local_mutation',
@@ -513,6 +514,14 @@ if (isMain) {
         bottleneckEvidence: flags['bottleneck-evidence'] || '',
         competingExplanation: flags['competing-explanation'] || '',
         inspirationArchetype: flags['inspiration-archetype'] || flags.archetype || '',
+        paradigmFamily: flags['paradigm-family'] || '',
+        originTrack: flags['origin-track'] || '',
+        strippedComponents: flags['stripped-components'] || flags['pruned-components'] || '',
+        claimId: flags['claim-id'] || flags['claim-ids'] || '',
+        ablationRole: flags['ablation-role'] || '',
+        paperRowLabel: flags['paper-row-label'] || '',
+        rqLabel: flags['rq-label'] || '',
+        costRatio: flags['cost-ratio'],
         predictedMetrics: flags['predicted-metrics'] ?? null,
         mechanisms: flags.mechanisms || '',
         innovationCount: flags['innovation-count'],
@@ -528,6 +537,8 @@ if (isMain) {
         topic: flags.topic || 'T1',
         round: flags.round ?? 1,
         mode: flags.mode || flags['round-mode'] || 'search',
+        kind: flags.kind || '',
+        claims: flags.claims ?? null,
         feedbackSummary: flags['feedback-summary'] || flags.feedback || '',
         waves: flags.waves,
         thinkingMode: flags['thinking-mode'] || '',
@@ -581,6 +592,10 @@ if (isMain) {
         bottleneckTarget: flags['bottleneck-target'] || '',
         thinkingMode: flags['thinking-mode'] || flags.mode,
         userSeed: flags['user-seed'] || '',
+        archGeneration: flags['arch-generation'] || flags.generation || '',
+        paradigmFamily: flags['paradigm-family'] || '',
+        originTrack: flags['origin-track'] || '',
+        maxOptRoundsPerTopic: flags['max-opt-rounds-per-topic'] ?? flags['max-opt-rounds'],
       });
       console.log(asJson ? JSON.stringify(res, null, 2) : `MEMORY_TOPIC_ADDED: ${res.topicId} (${res.status} thinkingMode=${res.thinkingMode})`);
     } else if (cmd === 'memory' && sub === 'lock-baselines') {
@@ -636,6 +651,9 @@ if (isMain) {
         e2LifecycleCostVerified: flags['e2-lifecycle-cost-verified'],
         r2ReversalBoundaryVerified: flags['r2-reversal-boundary-verified'],
         bridgesVerified: flags['bridges-verified'],
+        occamTolerance: flags['occam-tolerance'],
+        claims: flags.claims ?? null,
+        requestPruningDecision: flags['request-pruning-decision'],
         prune: flags.prune !== undefined ? flags.prune : true,
       });
       if (asJson) {
@@ -1203,43 +1221,21 @@ if (isMain) {
           host: flags.host ? String(flags.host) : '127.0.0.1',
           port: flags.port !== undefined ? flags.port : 8788,
           ...(flags.prefix !== undefined ? { prefix: String(flags.prefix) } : {}),
-        })
-          .then((srv) => {
-            const payload = {
-              ok: true,
-              host: srv.host,
-              port: srv.port,
-              prefix: srv.prefix,
-              webRoot: srv.webRoot,
-              baseUrl: srv.baseUrl,
-            };
-            console.log(
-              asJson
-                ? JSON.stringify(payload)
-                : `PORTAL_SERVING: ${srv.baseUrl}/ -> ${srv.webRoot} (read-only GET/HEAD, autoindex=off)`
-            );
-            const shutdown = () => {
-              srv.close().then(() => process.exit(0));
-            };
-            process.once('SIGINT', shutdown);
-            process.once('SIGTERM', shutdown);
-          })
-          .catch((srvErr) => {
-            recordUnexpectedCliException(cwd, 'research-ledger-cli.mjs', srvErr);
-            const code = srvErr?.code || 'PORTAL_SERVE_ERROR';
-            const message = srvErr instanceof Error ? srvErr.message : String(srvErr);
-            if (asJson) {
-              console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
-            } else {
-              console.error(message);
-            }
-            process.exit(2);
-          });
+        }).then((srv) => {
+          const payload = { ok: true, host: srv.host, port: srv.port, prefix: srv.prefix, webRoot: srv.webRoot, baseUrl: srv.baseUrl };
+          console.log(asJson ? JSON.stringify(payload) : `PORTAL_SERVING: ${srv.baseUrl}/ -> ${srv.webRoot} (read-only GET/HEAD, autoindex=off)`);
+          const shutdown = () => srv.close().then(() => process.exit(0));
+          process.once('SIGINT', shutdown);
+          process.once('SIGTERM', shutdown);
+        }).catch((srvErr) => {
+          recordUnexpectedCliException(cwd, 'research-ledger-cli.mjs', srvErr);
+          const code = srvErr?.code || 'PORTAL_SERVE_ERROR', message = srvErr instanceof Error ? srvErr.message : String(srvErr);
+          if (asJson) console.log(JSON.stringify({ ok: false, code, error: message }, null, 2));
+          else console.error(message);
+          process.exit(2);
+        });
       } else {
-        throw makeError(
-          'UNKNOWN_PORTAL_SUBCOMMAND',
-          `Unknown portal subcommand "${sub}" (expected host-config, config, build, status, or serve).`
-        );
+        throw makeError('UNKNOWN_PORTAL_SUBCOMMAND', `Unknown portal subcommand "${sub}" (expected host-config, config, build, status, or serve).`);
       }
     } else if (cmd === 'viz-check') {
       const res = runVizCheck({ cwd, topic: flags.topic ? String(flags.topic) : '', dir: flags.dir ? String(flags.dir) : sub && !sub.startsWith('--') ? String(sub) : '', style: flags.style ? String(flags.style) : 'nature', strict: parseStrictBoolean(flags.strict, 'strict', false) });
@@ -1253,6 +1249,17 @@ if (isMain) {
       else if (res.ok) console.log(res.summary);
       else console.error(`${res.summary}\n${res.errors.map((e) => `  - [${e.rule}] ${e.file}:${e.line} ${e.detail}`).join('\n')}`);
       process.exit(res.ok ? 0 : 1);
+    } else if (cmd === 'theory-check') {
+      if (parseStrictBoolean(flags.authorize, 'authorize', false)) {
+        const res = authorizeTopicTheoryAnalysis(cwd, { topic: flags.topic ? String(flags.topic) : '', trigger: flags.trigger ? String(flags.trigger) : 'user-requested', note: flags.note ? String(flags.note) : '' });
+        console.log(asJson ? JSON.stringify(res, null, 2) : `THEORY_AUTHORIZED [${res.topicId}]: trigger=${res.trigger} (${res.policyPath})`);
+      } else {
+        const res = runTheoryCheck({ cwd, topic: flags.topic ? String(flags.topic) : '', dir: flags.dir ? String(flags.dir) : sub && !sub.startsWith('--') ? String(sub) : '', strict: parseStrictBoolean(flags.strict, 'strict', false) });
+        if (asJson) console.log(JSON.stringify(res, null, 2));
+        else if (res.ok) console.log(res.summary);
+        else console.error(`${res.summary}\n${res.errors.map((e) => `  - [${e.rule}] ${e.file}:${e.line} ${e.detail}`).join('\n')}`);
+        process.exit(res.ok ? 0 : 1);
+      }
     } else if (cmd === 'image-config') {
       runImageConfigCliCommand({ sub: sub || 'status', flags, cwd, asJson }).then(({ exitCode }) => process.exit(exitCode)).catch((icErr) => {
         recordUnexpectedCliException(cwd, 'research-ledger-cli.mjs', icErr);
@@ -1261,7 +1268,7 @@ if (isMain) {
       });
     } else {
       console.log(
-        'Commands: project-init | thinking-mode [<lite|standard|ultra|status>] | brainstorm [topic|method] | ultra-transfer | ultra-probe | rigor-check [setup|theory-reality|reviewer-triage|subtrack] | kickoff <status|approve> | decision <status|request|approve|policy> | retro <init|status|tree|query|harvest|validate|propose|apply|vote|rollback|policy|export|import|promote> | portal <host-config|config|build|status|serve> | layout-check | viz-check | hero-viz-check | image-config <set|status|test|set-policy|clear> | evolution <propose|freeze-matrix|challenge|audit-challenge> | memory <init|add-topic|thinking-mode|lock-baselines|record-round|conclude-topic|query|replay|export-lineage|check-novelty> | novelty-check | doc <init|check> | init | budget <status|consume> | smoke-gate | schedule-approve | slot-release | queue-status | ledger <append|summary> | cache <fingerprint|lookup|record-success|record-failure>'
+        'Commands: project-init | thinking-mode [<lite|standard|ultra|status>] | brainstorm [topic|method] | ultra-transfer | ultra-probe | rigor-check [setup|theory-reality|reviewer-triage|subtrack] | kickoff <status|approve> | decision <status|request|approve|policy> | retro <init|status|tree|query|harvest|validate|propose|apply|vote|rollback|policy|export|import|promote> | portal <host-config|config|build|status|serve> | layout-check | viz-check | hero-viz-check | theory-check | image-config <set|status|test|set-policy|clear> | evolution <propose|freeze-matrix|challenge|audit-challenge> | memory <init|add-topic|thinking-mode|lock-baselines|record-round|conclude-topic|query|replay|export-lineage|check-novelty> | novelty-check | doc <init|check> | init | budget <status|consume> | smoke-gate | schedule-approve | slot-release | queue-status | ledger <append|summary> | cache <fingerprint|lookup|record-success|record-failure>'
       );
       process.exit(cmd ? 2 : 0);
     }

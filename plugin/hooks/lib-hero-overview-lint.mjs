@@ -10,7 +10,7 @@ import * as path from 'node:path';
 import { isPlainObject, pluginSlug, readProjectConfig, resolveCanonicalProjectRoot } from './lib-swarm-scope.mjs';
 import {
   HOST_PERSONAL_PATH_RE, HYPE_CAPTION_RE, ensureSafeInsideRoot, lineNumberAt,
-  lintDrawioFile, lintPdfFile, lintSvgFile, stripHtmlTags,
+  lintPdfFile, lintSvgFile, stripHtmlTags,
 } from './lib-figure-lint.mjs';
 
 export const OVERVIEW_STYLE_PRESETS = Object.freeze([
@@ -28,6 +28,8 @@ export const HERO_VIZ_LINT_RULES = Object.freeze({
   HERO_INHERITED_NATURE_BASELINE: 'HERO_INHERITED_NATURE_BASELINE',
   HERO_UNDECLARED_CONTAINER_COLLISION: 'HERO_UNDECLARED_CONTAINER_COLLISION',
   HERO_MISSING_GRAY_OR_CAPTION_MANIFEST: 'HERO_MISSING_GRAY_OR_CAPTION_MANIFEST',
+  HERO_HOLLOW_SCHEMATIC_DETAIL: 'HERO_HOLLOW_SCHEMATIC_DETAIL',
+  HERO_DRAWIO_RETIRED_PURE_SVG: 'HERO_DRAWIO_RETIRED_PURE_SVG',
 });
 
 const STYLE_PRESET_SET = new Set(OVERVIEW_STYLE_PRESETS);
@@ -41,13 +43,8 @@ const SECRET_API_KEY_RE = /\b(?:sk|rk)-[A-Za-z0-9_-]{12,}\b/;
 const HERO_EXTRA_HYPE_RE = /\b(?:revolutionary|paradigm[-\s]+shifting|groundbreaking|unprecedented|state[-\s]+of[-\s]+the[-\s]+art\s+domination)\b/i;
 const ALLOWED_CODE_ANCHOR_PREFIX_RE = /^work\/(?:topics\/[^/]+\/methods|framework|baselines|deliverables)\//;
 
-function safeLstat(p) {
-  try { return fs.lstatSync(p); } catch { return null; }
-}
-
-function escapeRe(s) {
-  return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
+function safeLstat(p) { try { return fs.lstatSync(p); } catch { return null; } }
+function escapeRe(s) { return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
 function findHexColorInBlueprintValue(val, keyPath = '') {
   if (typeof val === 'string') {
@@ -55,17 +52,11 @@ function findHexColorInBlueprintValue(val, keyPath = '') {
     return m ? { hex: m[0], keyPath: keyPath || 'root' } : null;
   }
   if (Array.isArray(val)) {
-    for (let i = 0; i < val.length; i++) {
-      const hit = findHexColorInBlueprintValue(val[i], `${keyPath}[${i}]`);
-      if (hit) return hit;
-    }
+    for (let i = 0; i < val.length; i++) { const hit = findHexColorInBlueprintValue(val[i], `${keyPath}[${i}]`); if (hit) return hit; }
     return null;
   }
   if (isPlainObject(val)) {
-    for (const [k, v] of Object.entries(val)) {
-      const hit = findHexColorInBlueprintValue(v, keyPath ? `${keyPath}.${k}` : k);
-      if (hit) return hit;
-    }
+    for (const [k, v] of Object.entries(val)) { const hit = findHexColorInBlueprintValue(v, keyPath ? `${keyPath}.${k}` : k); if (hit) return hit; }
   }
   return null;
 }
@@ -74,12 +65,10 @@ function scanSecretsAndPersonalPaths(rawText, relFile, pushError) {
   const lines = String(rawText || '').split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     if (HOST_PERSONAL_PATH_RE.test(lines[i])) {
-      pushError(HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE, relFile, i + 1,
-        'Hardcoded personal home or program installation path detected inside Hero Overview artifact.');
+      pushError(HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE, relFile, i + 1, 'Hardcoded personal home or program installation path detected inside Hero Overview artifact.');
     }
     if (SECRET_API_KEY_RE.test(lines[i])) {
-      pushError(HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE, relFile, i + 1,
-        'Plaintext secret API key token (sk-...) leaked inside Hero Overview artifact.');
+      pushError(HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE, relFile, i + 1, 'Plaintext secret API key token (sk-...) leaked inside Hero Overview artifact.');
     }
   }
 }
@@ -90,13 +79,9 @@ function extractBalancedGroupMarkup(svgText, openTagStartIdx) {
   tagRe.lastIndex = openTagStartIdx;
   while ((m = tagRe.exec(svgText)) !== null) {
     const tok = m[0];
-    if (tok.startsWith('</')) {
-      if (--depth <= 0) return svgText.slice(openTagStartIdx, m.index + tok.length);
-    } else if (!/\/>$/.test(tok)) {
-      depth++;
-    } else if (depth === 0) {
-      return tok;
-    }
+    if (tok.startsWith('</')) { if (--depth <= 0) return svgText.slice(openTagStartIdx, m.index + tok.length); }
+    else if (!/\/>$/.test(tok)) depth++;
+    else if (depth === 0) return tok;
   }
   return svgText.slice(openTagStartIdx);
 }
@@ -224,19 +209,25 @@ function inspectHeroSvgAndCollisions(svgText, svgRel, modules, edges, pushError)
       pushError(HERO_VIZ_LINT_RULES.HERO_CONTAINER_NOT_PRIMITIVE, svgRel, lineNumberAt(svgText, gm.index),
         `Module container "${modId}" lacks a clean geometric primitive (<rect>, <polygon>, <ellipse>, or <=12-segment <path>).`);
     }
+    const rm = /<rect\b([^>]*)>/i.exec(groupMarkup);
+    const rectBox = rm ? parseBboxTuple([
+      /\bx\s*=\s*["'](-?[0-9.]+)["']/i.exec(rm[1])?.[1], /\by\s*=\s*["'](-?[0-9.]+)["']/i.exec(rm[1])?.[1],
+      /\bwidth\s*=\s*["']([0-9.]+)["']/i.exec(rm[1])?.[1], /\bheight\s*=\s*["']([0-9.]+)["']/i.exec(rm[1])?.[1],
+    ]) : null;
     const parsedAttrBbox = parseBboxTuple(/\bdata-bbox\s*=\s*["']([^"']+)["']/i.exec(gm[1])?.[1]);
-    if (parsedAttrBbox) {
-      svgBboxes.set(modId, parsedAttrBbox);
-    } else {
-      const rm = /<rect\b([^>]*)>/i.exec(groupMarkup);
-      if (rm) {
-        const rectBox = parseBboxTuple([
-          /\bx\s*=\s*["'](-?[0-9.]+)["']/i.exec(rm[1])?.[1], /\by\s*=\s*["'](-?[0-9.]+)["']/i.exec(rm[1])?.[1],
-          /\bwidth\s*=\s*["']([0-9.]+)["']/i.exec(rm[1])?.[1], /\bheight\s*=\s*["']([0-9.]+)["']/i.exec(rm[1])?.[1],
-        ]);
-        if (rectBox) svgBboxes.set(modId, rectBox);
-      }
+    if (rectBox || parsedAttrBbox) svgBboxes.set(modId, rectBox || parsedAttrBbox);
+  }
+
+  const l3Open = /<g\b[^>]*\bid\s*=\s*["']layer_03_illustrations["'][^>]*>/i.exec(svgText);
+  if (l3Open && modules.length >= 2) {
+    const l3Markup = extractBalancedGroupMarkup(svgText, l3Open.index);
+    if (!/<(?:rect|circle|ellipse|path|polygon|polyline|line|use)\b/i.test(l3Markup)) {
+      pushError(HERO_VIZ_LINT_RULES.HERO_HOLLOW_SCHEMATIC_DETAIL, svgRel, lineNumberAt(svgText, l3Open.index),
+        'layer_03_illustrations is completely empty; Figure 1 must depict white-box operator micro-circuits or domain data glyphs rather than hollow name boxes.');
     }
+  }
+  if (/\b(?:TODO_FORMULA|PLACEHOLDER_FORMULA|DUMMY_OPERATOR)\b/i.test(svgText)) {
+    pushError(HERO_VIZ_LINT_RULES.HERO_HOLLOW_SCHEMATIC_DETAIL, svgRel, 1, 'Forbidden placeholder formula/operator token detected inside Figure 1 SVG.');
   }
 
   const l2Open = /<g\b[^>]*\bid\s*=\s*["']layer_02_containers["'][^>]*>/i.exec(svgText);
@@ -329,6 +320,13 @@ function lintSingleHeroOverviewDir(rootAbs, overviewAbs, overviewRel, pushError)
       if (!Array.isArray(blueprint.edges) || blueprint.edges.length < 1) {
         pushError(HERO_VIZ_LINT_RULES.HERO_MISSING_OR_INVALID_BLUEPRINT, bpRel, 1, 'overview-blueprint.json must declare at least 1 directed edge.');
       }
+      if (Array.isArray(blueprint.zoomCallouts)) {
+        for (const zc of blueprint.zoomCallouts) {
+          if (isPlainObject(zc) && (!Array.isArray(zc.substeps) || zc.substeps.length === 0) && (!Array.isArray(zc.operators) || zc.operators.length === 0)) {
+            pushError(HERO_VIZ_LINT_RULES.HERO_HOLLOW_SCHEMATIC_DETAIL, bpRel, 1, `Zoom callout "${zc.calloutId || zc.panelId || 'zoom'}" lacks white-box substeps/operators.`);
+          }
+        }
+      }
     } else if (blueprint !== null) {
       pushError(HERO_VIZ_LINT_RULES.HERO_MISSING_OR_INVALID_BLUEPRINT, bpRel, 1, `"${bpRel}" root must be a JSON object.`);
       blueprint = null;
@@ -395,14 +393,14 @@ function lintSingleHeroOverviewDir(rootAbs, overviewAbs, overviewRel, pushError)
     lintPdfFile(pdfAbs, pdfRel, figId, forwardBaselineIssue);
   }
 
-  const drawioAbs = path.join(overviewAbs, 'export', `${figId}.drawio`), drawioRel = `${overviewRel}/export/${figId}.drawio`;
-  const drawioSt = safeLstat(drawioAbs);
-  if (!drawioSt || drawioSt.isSymbolicLink() || !drawioSt.isFile() || drawioSt.size === 0) {
-    pushError(HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE, drawioRel, 1, `Missing or empty editable Draw.io source "${drawioRel}".`);
-  } else {
-    checkedFiles++;
-    const drawioRaw = lintDrawioFile(drawioAbs, drawioRel, figId, 'nature', singlePanelIds, forwardBaselineIssue);
-    scanSecretsAndPersonalPaths(drawioRaw, drawioRel, pushError);
+  const expDirAbs = path.join(overviewAbs, 'export');
+  if (safeLstat(expDirAbs)?.isDirectory()) {
+    for (const f of fs.readdirSync(expDirAbs)) {
+      if (/\.drawio$/i.test(f)) {
+        pushError(HERO_VIZ_LINT_RULES.HERO_DRAWIO_RETIRED_PURE_SVG, `${overviewRel}/export/${f}`, 1,
+          `Draw.io artifact "${overviewRel}/export/${f}" is retired; Figure 1 uses pure 6-layer editable SVG as single source of truth.`);
+      }
+    }
   }
 
   const hasGrayPng = [path.join(overviewAbs, 'preview', `${figId}_gray.png`), path.join(overviewAbs, 'export', `${figId}_gray.png`)]

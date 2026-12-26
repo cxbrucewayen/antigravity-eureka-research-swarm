@@ -1525,6 +1525,10 @@ export function runEurekaDoctor({ pluginDir = PLUGIN_SRC, homeDir, workspaceDir 
     fs.existsSync(path.join(runtimeDir, 'hooks', 'lib-sticky-session.mjs')) &&
     fs.existsSync(path.join(runtimeDir, 'hooks', 'lib-swarm-diagnostics.mjs')) &&
     fs.existsSync(path.join(runtimeDir, 'hooks', 'lib-write-attribution.mjs')) &&
+    ['runtime-control', 'control-channel', 'state-lock', 'message-index', 'reactor-scheduler', 'context-router',
+      'round-barrier', 'decision-packet', 'round-coordination',
+      'candidate-lifecycle', 'experiment-evidence', 'experiment-journal', 'experiment-channel', 'feedback-gate']
+      .every(name => fs.existsSync(path.join(runtimeDir, 'hooks', 'lib-' + name + '.mjs'))) &&
     fs.existsSync(path.join(runtimeDir, 'hooks', 'lib-portal-collector.mjs')) &&
     fs.existsSync(path.join(runtimeDir, 'hooks', 'lib-portal-renderer.mjs')) &&
     selfUpdateInstalled &&

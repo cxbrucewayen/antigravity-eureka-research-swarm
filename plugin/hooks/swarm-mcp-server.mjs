@@ -9,6 +9,11 @@
  *
  * Strictly acyclic top-level entrypoint (`lib-board-store -> lib-worktree-sandbox -> lib-swarm-reactor -> swarm-mcp-server`).
  */
+import {
+  CONTROL_ACTIONS, assertControllerInputCurrent, controlStatus, createControlConnection, rememberForeground, runControlAction,
+} from './lib-control-channel.mjs';
+import { assertAdmission, readRuntimeControl, watchRuntimeControl, withAdmission } from './lib-runtime-control.mjs';
+import { runDomainAdapterAction } from './lib-domain-adapter-runtime.mjs';
 import { spawn } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
@@ -23,6 +28,10 @@ import {
   resolveCanonicalProjectRoot,
 } from './lib-swarm-scope.mjs';
 import { DECISION_BRIEF_REL_PATH } from './lib-decision-gate.mjs';
+import {
+  bindRound, cancelRoundSlot, nativeRoundWait, nativeWakeAllowed, prepareRoundPost, roundCutoff, roundDeadlineSchema,
+  roundIdSchema, roundOptions, roundStatusSchema, roundStatusView, workerRoundHint,
+} from './lib-round-coordination.mjs';
 import { RETRO_REPORT_REL_PATH } from './lib-retro-curator.mjs';
 import { promoteRecentWorkspaceStickySession } from './lib-sticky-session.mjs';
 import { commitAcceptedWorkspaceState } from './lib-worktree-guard.mjs';
@@ -97,6 +106,7 @@ import {
   ensureDetachedReactorDaemon,
   hasActiveInProcessReactor,
   hasPendingUnfrozenCliWakeups,
+  isWorkerFrozenByGovernance,
   killProcessTree,
   parseRunnerStdout,
   parseWorkerAddSpecsAndCheckGovernance,
@@ -131,7 +141,7 @@ export {
 // Outer-Loop Liaison <-> Controller Primitives (`dispatch`, `talk`, `handover`)
 // ============================================================================
 
-function postLiaisonMessageToController({ mainRoot, boardDir, slug, tag, message, title, runner, model, executionMode }) {
+function postLiaisonMessageToController({ mainRoot, boardDir, slug, tag, message, title, runner, model, executionMode, options }) {
   const text = String(message || '').trim();
   if (!text) {
     throw makeError('MISSING_MESSAGE', `swarm "${tag}" requires a non-empty "message" (or "brief").`);
@@ -144,18 +154,20 @@ function postLiaisonMessageToController({ mainRoot, boardDir, slug, tag, message
       try {
         commitAcceptedWorkspaceState(mainRoot, { slug });
       } catch {
-        /* non-fatal baseline anchor on board reuse */
       }
     }
     activateClusterLeaseUnlocked(meta, title);
     const ctrl = ensureClusterControllerUnlocked({ mainRoot, boardDir, slug, meta, roster, runner, model, executionMode });
+    const control = assertAdmission(mainRoot);
+    const roundId = bindRound({ boardDir, roster, meta, control, options, caller: USER_LIAISON_NAME, freshDispatch: tag === 'dispatch' });
     writeBoardRoster(boardDir, roster);
-    const msg = appendBoardMessageUnlocked(boardDir, meta, {
+    const msg = withAdmission(mainRoot, () => appendBoardMessageUnlocked(boardDir, meta, {
       agent: USER_LIAISON_NAME,
       text: `@${CLUSTER_CONTROLLER_NAME} [liaison-${tag}] ${text}`,
       kind: 'post',
-    });
-    if (ctrl.member.executionMode === 'subagent') {
+      roundId,
+    }));
+    if (ctrl.member.executionMode === 'subagent' && nativeWakeAllowed({ boardDir, roster, member: ctrl.member, meta, control })) {
       refreshSubagentWakeSnapshotUnlocked({
         member: ctrl.member,
         roster,
@@ -166,9 +178,11 @@ function postLiaisonMessageToController({ mainRoot, boardDir, slug, tag, message
       });
       if (Array.isArray(ctrl.subagentDispatch) && ctrl.subagentDispatch[0]) {
         ctrl.subagentDispatch[0].turnId = ctrl.member.activeTurnId;
+        if (roundId) ctrl.subagentDispatch[0].brief += '\n' + msg.text;
       }
       writeBoardRoster(boardDir, roster);
     }
+    assertAdmission(mainRoot);
     return {
       seq: msg.seq,
       head: meta.headSeq,
@@ -179,30 +193,9 @@ function postLiaisonMessageToController({ mainRoot, boardDir, slug, tag, message
   });
 }
 
-async function handleSwarmTalk({
-  mainRoot,
-  boardDir,
-  slug,
-  message,
-  title,
-  runner,
-  model,
-  executionMode,
-  wait,
-  timeout_sec,
-  spawnReactorInProcess,
-}) {
-  const posted = postLiaisonMessageToController({
-    mainRoot,
-    boardDir,
-    slug,
-    tag: 'talk',
-    message,
-    title,
-    runner,
-    model,
-    executionMode,
-  });
+async function handleSwarmTalk({ wait, timeout_sec, spawnReactorInProcess, ...input }) {
+  const { mainRoot, slug } = input;
+  const posted = postLiaisonMessageToController({ ...input, tag: 'talk' });
   const base = {
     ok: true,
     action: 'talk',
@@ -274,7 +267,12 @@ export function handleSwarmAction({
   active = false,
   note = '',
   severity = 'P1',
-} = {}) {
+  experiment,
+  instanceId = '',
+  turnId = '',
+  roundId,
+  roundDeadlineAt,
+} = {}, channel = null) {
   const slug = pluginSlug();
   const mainRoot = resolveCanonicalProjectRoot(cwd, slug);
   const boardDir = boardDirPath(mainRoot, slug);
@@ -282,6 +280,24 @@ export function handleSwarmAction({
 
   const callerCtx = resolveSwarmCallerContext({ cwd, mainRoot, slug, requestedCaller: callerRole });
   const { effectiveCaller, isCoordinatorCaller } = callerCtx;
+  if (channel) rememberForeground(channel, mainRoot, callerCtx);
+  if (act === 'experiment') {
+    const {wakeCli, ...out} = runDomainAdapterAction({
+      adapterId: 'candidate-evaluation',
+      mainRoot, cwd, channel, name, instanceId, turnId, experiment,
+      isFrozen:role => isWorkerFrozenByGovernance(mainRoot, role, slug),
+    });
+    if (wakeCli && !callerCtx.workerModeCli) triggerReactorForMainRoot(mainRoot, spawnReactorInProcess);
+    return out;
+  }
+  if (CONTROL_ACTIONS.includes(act)) {
+    const out = runControlAction({ mainRoot, action: act, callerCtx, channel, name, turnId, message: message || brief });
+    if (out.mode === 'running' && (act === 'resume' || out.executionMode === 'cli')) {
+      triggerReactorForMainRoot(mainRoot, spawnReactorInProcess);
+    }
+    return out;
+  }
+  if (['add', 'dispatch', 'talk', 'model'].includes(act)) assertAdmission(mainRoot);
 
   if (isCoordinatorCaller && (act === 'dispatch' || act === 'talk' || act === 'title' || act === 'add')) {
     promoteRecentWorkspaceStickySession(mainRoot, { source: `swarm:${act}`, slug });
@@ -291,19 +307,13 @@ export function handleSwarmAction({
     return recordSwarmBugReportAction({ mainRoot, slug, name, effectiveCaller, severity, message, brief, note });
   }
 
-  if (act === 'dispatch') {
-    assertOuterAuthorityOrThrow(`swarm "${act}"`, callerCtx);
-    const posted = postLiaisonMessageToController({
-      mainRoot,
-      boardDir,
-      slug,
-      tag: 'dispatch',
+  if (act === 'dispatch' || act === 'talk') {
+    assertOuterAuthorityOrThrow('swarm "' + act + '"', callerCtx);
+    const input = { mainRoot, boardDir, slug, title, runner, model, executionMode,
       message: String(message || '').trim() || String(brief || '').trim(),
-      title,
-      runner,
-      model,
-      executionMode,
-    });
+      options: roundOptions(roundId, roundDeadlineAt) };
+    if (act === 'talk') return handleSwarmTalk({ ...input, wait, timeout_sec, spawnReactorInProcess });
+    const posted = postLiaisonMessageToController({ ...input, tag: 'dispatch' });
     if (posted.executionMode === 'cli') triggerReactorForMainRoot(mainRoot, spawnReactorInProcess);
     auditSwarmPostTurnInvariants({ mainRoot, slug });
     const diag = consumeUnreadDiagnosticsForLiaison(mainRoot, { markSurfaced: true, slug });
@@ -326,23 +336,6 @@ export function handleSwarmAction({
         : {}),
       ...(diag ? { swarmDiagnostics: diag } : {}),
     };
-  }
-
-  if (act === 'talk') {
-    assertOuterAuthorityOrThrow(`swarm "${act}"`, callerCtx);
-    return handleSwarmTalk({
-      mainRoot,
-      boardDir,
-      slug,
-      message: String(message || '').trim() || String(brief || '').trim(),
-      title,
-      runner,
-      model,
-      executionMode,
-      wait,
-      timeout_sec,
-      spawnReactorInProcess,
-    });
   }
 
   if (act === 'handover') {
@@ -385,7 +378,9 @@ export function handleSwarmAction({
     const statusObj = withBoardLock(boardDir, () => {
       const runners = detectAvailableRunners();
       const availableCli = SUPPORTED_CLI_RUNNERS.filter((r) => Boolean(runners[r]?.available));
-      return buildBoardStatusSnapshotUnlocked({ mainRoot, boardDir, slug, availableCli, executionMode });
+      const control = readRuntimeControl(mainRoot);
+      return { ...buildBoardStatusSnapshotUnlocked({ mainRoot, boardDir, slug, availableCli, executionMode }),
+        control, ...roundStatusView({ boardDir, meta: readBoardMeta(boardDir), control }) };
     });
     const diag = isOuterStatusCaller
       ? consumeUnreadDiagnosticsForLiaison(mainRoot, { markSurfaced: false, slug })
@@ -442,7 +437,7 @@ export function handleSwarmAction({
       }
       if (resolved.executionMode === 'subagent') {
         const hasPendingWake = Number(m.lastReadSeq || 0) < Number(meta.headSeq || 0) || m.snapshotActiveTurn === true;
-        if (hasPendingWake) {
+        if (hasPendingWake && nativeWakeAllowed({ boardDir, roster, member: m, meta, control: readRuntimeControl(mainRoot) })) {
           refreshSubagentWakeSnapshotUnlocked({ member: m, roster, mainRoot, meta, slug, wakingCaller: effectiveCaller });
         } else {
           discardMemberActiveSnapshot(m);
@@ -483,19 +478,29 @@ export function handleSwarmAction({
       ? mergeWorktreeToMain({ cwd: mainRoot, name: targetName, cleanup: false, callerRole: effectiveCaller })
       : null;
 
-    return withBoardLock(boardDir, () => {
+    let wakeCli = false;
+    const result = withBoardLock(boardDir, () => {
       const meta = readBoardMeta(boardDir);
       const roster = readBoardRoster(boardDir);
       migrateBoardStateUnlocked({ mainRoot, boardDir, meta, roster, slug });
       const m = roster.members[targetName];
       if (!m) throw makeError('UNKNOWN_WORKER', `Worker "${targetName}" not found in roster.`);
-      if (!abortActiveWorkerProcess(targetName, 'killed') && m.pid && isPidAlive(m.pid)) {
+      if (!abortActiveWorkerProcess(targetName, 'killed', mainRoot) && m.pid && isPidAlive(m.pid)) {
         killProcessTree(m.pid);
       }
       if (m.worktreePath) {
         removeIsolatedWorktree(mainRoot, m);
       }
+      const control = readRuntimeControl(mainRoot);
+      const notify = m.state !== 'killed' && cancelRoundSlot({ boardDir, roster, member: m, meta, control, caller: effectiveCaller });
       revokeAndMarkMemberKilledUnlocked({ roster, member: m });
+      if (notify) {
+        const controller = roster.members[CLUSTER_CONTROLLER_NAME];
+        wakeCli = controller.executionMode === 'cli';
+        if (!wakeCli && nativeWakeAllowed({ boardDir, roster, member: controller, meta, control })) {
+          refreshSubagentWakeSnapshotUnlocked({ member: controller, roster, mainRoot, meta, slug, wakingCaller: effectiveCaller });
+        }
+      }
       writeBoardRoster(boardDir, roster);
       delete meta.manualLeaseOverride;
       const leaseReleased = releaseStaleTerminatedClusterLeaseUnlocked(boardDir, meta, roster, 'all_members_killed');
@@ -509,6 +514,8 @@ export function handleSwarmAction({
         ...(harvestResult ? { harvest: harvestResult } : {}),
       };
     });
+    if (wakeCli) triggerReactorForMainRoot(mainRoot, spawnReactorInProcess);
+    return result;
   }
 
   if (act === 'add') {
@@ -516,10 +523,13 @@ export function handleSwarmAction({
     const wsKind = resolveEffectiveWorkspaceKind({ rawWsKind: workspace, baseName, mainRoot });
     const specsToSpawn = parseWorkerAddSpecsAndCheckGovernance({ mainRoot, slug, baseName, brief, tasks, n });
     const addedBy = callerRole || process.env.EUREKA_SWARM_ROLE || 'coordinator';
+    const options = roundOptions(roundId, roundDeadlineAt);
 
     const addResult = withBoardLock(boardDir, () => {
       const meta = readBoardMeta(boardDir);
       const roster = readBoardRoster(boardDir);
+      const control = assertAdmission(mainRoot);
+      assertControllerInputCurrent(boardDir, roster.members[effectiveCaller]);
       migrateBoardStateUnlocked({ mainRoot, boardDir, meta, roster, slug });
       if (!isCoordinatorCaller && roster.members[effectiveCaller]?.state === 'killed') {
         recordSwarmDiagnosticIncident(mainRoot, {
@@ -547,6 +557,7 @@ export function handleSwarmAction({
       const subagentDispatch = [];
       let latestSeq = meta.headSeq || 0;
       let resolvedMode = 'cli';
+      const inheritedRoundId = bindRound({ boardDir, roster, meta, control, caller: effectiveCaller, options });
 
       for (const item of specsToSpawn) {
         const existing = roster.members[item.workerName];
@@ -578,7 +589,11 @@ export function handleSwarmAction({
           fork,
           addedBy,
           wakingCaller: effectiveCaller,
+          roundId: inheritedRoundId,
         });
+        // Commit each admitted shard before preparing the next worktree. A
+        // concurrent pause may reject the next shard without orphaning this one.
+        if (specsToSpawn.length > 1) writeBoardRoster(boardDir, roster);
         latestSeq = msg.seq;
         added.push({
           name: item.workerName,
@@ -600,13 +615,13 @@ export function handleSwarmAction({
             cwd: workerCwd,
             seq: msg.seq,
             skillPath: skillFolder ? path.join(pluginRoot(), 'skills', skillFolder, 'SKILL.md') : null,
-            brief: taggedBrief,
+            brief: [taggedBrief, workerRoundHint(memberRecord)].filter(Boolean).join('\n'),
             instruction: `Dispatch your host's built-in subagent for @${item.workerName} in cwd="${workerCwd}". When done, call post_message({ as: "${item.workerName}", instanceId: "${memberRecord.instanceId}", text: "@..." }) on ${slug}-board.`,
           });
         }
       }
 
-      writeBoardRoster(boardDir, roster);
+      if (specsToSpawn.length === 1) writeBoardRoster(boardDir, roster);
       return {
         ok: true,
         action: 'add',
@@ -624,6 +639,7 @@ export function handleSwarmAction({
       };
     });
 
+    assertAdmission(mainRoot);
     if (addResult.executionMode === 'cli') {
       triggerReactorForMainRoot(mainRoot, spawnReactorInProcess);
     }
@@ -632,7 +648,7 @@ export function handleSwarmAction({
 
   throw makeError(
     'UNKNOWN_SWARM_ACTION',
-    `Unknown swarm action "${action}" (expected title, status, models, add, model, kill, merge, dispatch, talk, handover, or report_bug).`
+    `Unknown swarm action "${action}" (expected title, status, models, add, model, kill, merge, dispatch, talk, handover, experiment, or report_bug).`
   );
 }
 
@@ -642,6 +658,8 @@ export function handlePostMessage({
   as = '',
   instanceId = '',
   turnId = '',
+  roundId,
+  roundStatus,
   spawnReactorInProcess = false,
 } = {}) {
   const slug = pluginSlug();
@@ -675,6 +693,15 @@ export function handlePostMessage({
     const roster = readBoardRoster(boardDir);
     migrateBoardStateUnlocked({ mainRoot, boardDir, meta, roster, slug });
     const member = !isOuterIdentityName(sender) ? roster.members[sender] : null;
+    const admission = { delivery: Boolean(member && (member.state === 'working' || member.snapshotActiveTurn)),
+      epoch: member?.executionMode === 'subagent' ? (member.controlEpoch || 0) : undefined };
+    const control = assertAdmission(mainRoot, admission);
+    // Include shard/group hand-offs and stale status reports, not just exact member mentions.
+    assertControllerInputCurrent(boardDir, member);
+    if (member?.executionMode === 'subagent' && (member.confirmedStopTurnId ||
+        (control.interruptEpoch > 0 && (!reqTurnId || reqTurnId !== member.activeTurnId)))) {
+      throw makeError('STALE_WORKER_CREDENTIAL', 'Native delivery requires the current post-interrupt turnId.');
+    }
 
     const credReject = validateMemberPostCredentialsUnlocked({
       mainRoot,
@@ -687,6 +714,7 @@ export function handlePostMessage({
       diagnosticModule: 'plugin/hooks/swarm-mcp-server.mjs:handlePostMessage',
     });
     if (credReject) return credReject;
+    const { fields: report, commit } = prepareRoundPost({ boardDir, roster, meta, control, sender, roundId, roundStatus, text: msgText });
 
     let preservedConflictFiles = [];
     let preservedConflicts = [];
@@ -705,6 +733,7 @@ export function handlePostMessage({
         priorSubagentTurnId,
         frictionModule: 'plugin/hooks/swarm-mcp-server.mjs:handlePostMessage',
         evaluateStopContractFn: evaluateStopContract,
+        terminalReport: Boolean(report.roundStatus),
       });
       if (gateRes.rejected) return gateRes.rejected;
       preservedConflictFiles = gateRes.preservedConflictFiles;
@@ -714,17 +743,24 @@ export function handlePostMessage({
     if (sender === 'coordinator' || sender === 'orchestrator' || sender === USER_LIAISON_NAME) {
       clearReactorPauseUnlocked(meta);
     }
-    const msg = appendBoardMessageUnlocked(boardDir, meta, { agent: sender, text: msgText, kind: 'post' });
+    const msg = withAdmission(mainRoot, () =>
+      appendBoardMessageUnlocked(boardDir, meta, {
+        agent: sender,
+        text: msgText,
+        kind: 'post',
+        ...report,
+      }), admission);
+    commit?.();
     maybeReleaseLeaseOnClosingDoneUnlocked({ boardDir, meta, roster, msg, sender });
     recordInlinePostBugReports({ mainRoot, slug, sender, seq: msg.seq, msgText });
 
-    let rosterDirty = false;
-    const hasCliTarget = Object.entries(roster.members).some(
-      ([wName, m]) => m.executionMode === 'cli' && m.state !== 'killed' && messageWakesTarget(msg, wName, m.groupPrefix, true)
-    );
-
-    for (const [wName, m] of Object.entries(roster.members)) {
-      if (m.executionMode === 'subagent' && m.state !== 'killed' && messageWakesTarget(msg, wName, m.groupPrefix, true)) {
+    let rosterDirty = Boolean(commit);
+    const canWake = readRuntimeControl(mainRoot).mode === 'running';
+    const wakes = m => canWake && m.state !== 'killed' && (messageWakesTarget(msg, m.name, m.groupPrefix) ||
+      (m.name === CLUSTER_CONTROLLER_NAME && sender !== m.name && msg.roundStatus && msg.roundId === m.roundId));
+    const hasCliTarget = Object.values(roster.members).some(m => m.executionMode === 'cli' && wakes(m));
+    for (const m of Object.values(roster.members)) {
+      if (m.executionMode === 'subagent' && wakes(m) && nativeWakeAllowed({ boardDir, roster, member: m, meta, control })) {
         refreshSubagentWakeSnapshotUnlocked({ member: m, roster, mainRoot, meta, slug, wakingCaller: sender });
         m.updatedAt = msg.time;
         rosterDirty = true;
@@ -732,7 +768,7 @@ export function handlePostMessage({
     }
 
     if (member && member.executionMode === 'subagent') {
-      const isInterimContinuation = !msg.done && !SUBAGENT_TERMINAL_OR_MILESTONE_POST_RE.test(msgText);
+      const isInterimContinuation = canWake && !msg.roundStatus && !msg.done && !SUBAGENT_TERMINAL_OR_MILESTONE_POST_RE.test(msgText);
       if (isInterimContinuation) {
         refreshSubagentWakeSnapshotUnlocked({
           member,
@@ -785,11 +821,11 @@ export function handlePostMessage({
   return publicRes;
 }
 
-export function handleReadBoard({ cwd = process.cwd(), since, limit = 20, seqs, status = false } = {}) {
+export function handleReadBoard({ cwd = process.cwd(), since, limit = 20, seqs, status = false, target = '' } = {}) {
   const slug = pluginSlug();
   const mainRoot = resolveCanonicalProjectRoot(cwd, slug);
   const boardDir = boardDirPath(mainRoot, slug);
-  return queryBoardMessagesOrStatus({ boardDir, since, limit, seqs, status });
+  return queryBoardMessagesOrStatus({ boardDir, since, limit, seqs, status, target });
 }
 
 export async function handleSwarmWait({
@@ -824,7 +860,7 @@ export async function handleSwarmWait({
     payload,
     { timedOut = false, hasActiveMembers = false, hasLiveWorkingPid = false, progressSignature = '' } = {}
   ) => {
-    if (!isOuterWaitCaller) return payload;
+    if (!isOuterWaitCaller || payload.control) return payload;
     recordSwarmWaitOutcome(mainRoot, {
       caller,
       woke: !timedOut && Boolean(payload?.woke),
@@ -843,9 +879,20 @@ export async function handleSwarmWait({
 
   const checkDecisionInterrupt = () =>
     probeSwarmWaitGovernanceInterrupt({ mainRoot, boardDir, slug, caller, milestoneMode, sinceNum });
-  const checkHit = () =>
-    probeSwarmWaitBoardHit({ boardDir, caller, milestoneMode, mentionsOnly, sinceNum });
+  const checkHit = () => {
+    if (caller === CLUSTER_CONTROLLER_NAME) {
+      const cutoff = waitEpoch.discard ? roundCutoff(readBoardMeta(boardDir), waitEpoch) : 0;
+      const round = nativeRoundWait({ boardDir, sinceNum, mentionsOnly, cutoff });
+      if (round) return round;
+    }
+    return probeSwarmWaitBoardHit({ boardDir, caller, milestoneMode, mentionsOnly, sinceNum });
+  };
 
+  const waitEpoch = readRuntimeControl(mainRoot);
+  const interrupted = state => ({
+    woke: true, control: controlStatus(mainRoot, state), head: sinceNum, messages: [], elapsedMs: 0,
+  });
+  if (waitEpoch.mode !== 'running') return interrupted(waitEpoch);
   const initialDecision = checkDecisionInterrupt();
   if (initialDecision) {
     return finalizeWaitPayload({ ...initialDecision, elapsedMs: 0 });
@@ -885,10 +932,17 @@ export async function handleSwarmWait({
     let watcher = null;
     let pollTimer = null;
     let deadlineTimer = null;
+    let roundTimer, validating;
+    const unwatchControl = watchRuntimeControl(mainRoot, state => {
+      if (state.mode !== 'running' || state.controlEpoch !== waitEpoch.controlEpoch) {
+        finish({ ...interrupted(state), elapsedMs: Date.now() - startedAt });
+      }
+    });
 
     const finish = (payload, waitMeta = {}) => {
       if (settled) return;
       settled = true;
+      unwatchControl();
       if (watcher) {
         try {
           watcher.close();
@@ -898,11 +952,17 @@ export async function handleSwarmWait({
       }
       if (pollTimer) clearInterval(pollTimer);
       if (deadlineTimer) clearTimeout(deadlineTimer);
+      clearTimeout(roundTimer);
       resolve(finalizeWaitPayload(payload, waitMeta));
     };
 
     const probeNow = () => {
       if (settled) return;
+      const control = readRuntimeControl(mainRoot);
+      if (control.mode !== 'running' || control.controlEpoch !== waitEpoch.controlEpoch) {
+        finish({ ...interrupted(control), elapsedMs: Date.now() - startedAt });
+        return;
+      }
       const decHit = checkDecisionInterrupt();
       if (decHit) {
         finish({ ...decHit, elapsedMs: Date.now() - startedAt });
@@ -912,6 +972,9 @@ export async function handleSwarmWait({
         void drainReactorPendingTurns({ cwd: mainRoot });
       }
       const cur = checkHit();
+      validating = cur.validating;
+      clearTimeout(roundTimer);
+      if (cur.nextDeadline) roundTimer = setTimeout(probeNow, Math.min(2 ** 31 - 1, Math.max(1, cur.nextDeadline - Date.now())));
       if (cur.hit) {
         finish({
           messages: cur.messages,
@@ -920,36 +983,35 @@ export async function handleSwarmWait({
           elapsedMs: Date.now() - startedAt,
           ...cur.extras,
         });
+        return;
       }
     };
 
     try {
       watcher = fs.watch(boardDir, (_eventType, filename) => {
-        if (!filename || filename === 'wakeup.seq' || filename === 'messages.jsonl') {
-          probeNow();
-        }
+        if (!filename || filename === 'wakeup.seq' || filename === 'messages.jsonl' || (validating && filename === 'roster.json')) probeNow();
       });
-    } catch {
-      watcher = null;
-    }
+    } catch { /* poll fallback */ }
 
     probeNow();
     if (settled) return;
-
     let lastSeenMtime = fs.existsSync(wakeupFile) ? fs.statSync(wakeupFile).mtimeMs : 0;
     pollTimer = setInterval(() => {
       try {
         const mtime = fs.existsSync(wakeupFile) ? fs.statSync(wakeupFile).mtimeMs : 0;
-        if (mtime !== lastSeenMtime) {
+        if (mtime !== lastSeenMtime || validating) {
           lastSeenMtime = mtime;
           probeNow();
         }
-      } catch {
-        /* ignore */
-      }
+      } catch { /* deleted concurrently */ }
     }, 120);
 
     deadlineTimer = setTimeout(() => {
+      const control = readRuntimeControl(mainRoot);
+      if (control.mode !== 'running' || control.controlEpoch !== waitEpoch.controlEpoch) {
+        finish({ ...interrupted(control), elapsedMs: Date.now() - startedAt });
+        return;
+      }
       const decHit = checkDecisionInterrupt();
       if (decHit) {
         finish({ ...decHit, elapsedMs: Date.now() - startedAt });
@@ -957,13 +1019,7 @@ export async function handleSwarmWait({
       }
       const cur = checkHit();
       if (cur.hit) {
-        finish({
-          messages: cur.messages,
-          head: cur.head,
-          woke: true,
-          elapsedMs: Date.now() - startedAt,
-          ...cur.extras,
-        });
+        finish({ messages: cur.messages, head: cur.head, woke: true, elapsedMs: Date.now() - startedAt, ...cur.extras });
         return;
       }
       const roster = readBoardRoster(boardDir);
@@ -1010,7 +1066,7 @@ export async function handleSwarmWait({
             tool: 'swarm_wait',
             arguments: milestoneMode
               ? { since: cur.head, milestone_only: true, as: USER_LIAISON_NAME }
-              : { since: cur.head, mentions_only: mentionsOnly },
+              : { since: cur.validating ? sinceNum : cur.head, mentions_only: mentionsOnly, ...(cur.extras?.round ? { as: caller } : {}) },
           },
         },
         {
@@ -1032,14 +1088,14 @@ const MCP_TOOLS_MANIFEST = [
   {
     name: 'swarm',
     description:
-      'Manage the Eureka Research Swarm roster, shared/isolated git worktrees, and cross-CLI runners (actions: status, models, add, model, kill, title, merge), plus v2.3 outer-loop liaison primitives: dispatch (lease work/** to @res-controller), talk (multi-turn @user-liaison <-> @res-controller dialogue, waits for milestones), handover (release/re-acquire the cluster lease).',
+      'Manage the Eureka Research Swarm roster, shared/isolated git worktrees, and cross-CLI runners (actions: status, models, add, model, kill, title, merge), plus v2.3 outer-loop liaison primitives: dispatch (lease work/** to @res-controller), talk (multi-turn @user-liaison <-> @res-controller dialogue, waits for milestones), handover (release/re-acquire the cluster lease). The optional experiment action belongs to the candidate-evaluation adapter and has no effect on generic dispatch or Reactor scheduling.',
     inputSchema: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
-          enum: ['status', 'models', 'add', 'model', 'kill', 'title', 'merge', 'dispatch', 'talk', 'handover', 'report_bug'],
-          description: 'What to do: status, models, add, model, kill, title, merge, dispatch, talk, handover, or report_bug.',
+          enum: ['status', 'models', 'add', 'model', 'kill', 'title', 'merge', 'dispatch', 'talk', 'handover', 'report_bug', ...CONTROL_ACTIONS, 'experiment'],
+          description: 'pause interrupts CLI, drain finishes running turns, stop discards queued work, resume reopens admission. control-status lists confirmations; inject/reprioritize send controller-only input. experiment is an explicit candidate-evaluation adapter action.',
         },
         name: { type: 'string', description: 'Worker roster name (e.g. res-lead, res-specialist, res-reviewer).' },
         brief: { type: 'string', description: 'Worker assignment brief posted publicly on the board.' },
@@ -1067,7 +1123,12 @@ const MCP_TOOLS_MANIFEST = [
         all: { type: 'boolean', description: 'For models: include all fallback entries.' },
         title: { type: 'string', description: 'Short title for the swarm.' },
         cleanup: { type: 'boolean', description: 'For merge: remove worktree after clean merge.' },
-        message: { type: 'string', description: 'For dispatch/talk: the liaison message sent to @res-controller.' },
+        instanceId: { type: 'string' },
+        turnId: { type: 'string', description: 'Native control-ack or experiment (with name + instanceId).' },
+        roundId: roundIdSchema,
+        roundDeadlineAt: roundDeadlineSchema,
+        experiment: { type: 'object', description: 'Optional candidate-evaluation adapter payload: {topic,candidateId,state,...} or {op:get|queue|events|receipt,...}; receipt requires path.' },
+        message: { type: 'string', description: 'For inject/reprioritize/dispatch/talk: the liaison message sent to @res-controller.' },
         wait: { type: 'boolean', description: 'For talk: wait for the next @res-controller milestone reply (default true).' },
         timeout_sec: { type: 'number', description: 'For talk: maximum wait window before returning a heartbeat.' },
         active: {
@@ -1093,7 +1154,9 @@ const MCP_TOOLS_MANIFEST = [
         text: { type: 'string', description: 'The message text to post.' },
         as: { type: 'string', description: 'Optional sender role identity in Mode B subagent mode.' },
         instanceId: { type: 'string', description: 'Optional worker instance credential from subagentDispatch.' },
-        turnId: { type: 'string', description: 'Optional worker turn credential from subagentDispatch.' },
+        turnId: { type: 'string', description: 'Current native turnId (required after an interrupt).' },
+        roundId: roundIdSchema,
+        roundStatus: roundStatusSchema,
       },
       required: ['text'],
     },
@@ -1106,6 +1169,7 @@ const MCP_TOOLS_MANIFEST = [
       properties: {
         since: { type: 'integer', description: 'Return oldest messages strictly after this sequence number.' },
         limit: { type: 'integer', description: 'Maximum messages to return (default 20).' },
+        target: { type: 'string', description: 'Only messages addressing this worker, its group, or all.' },
         seqs: { type: 'array', items: { type: 'integer' }, description: 'Return exact sequence numbers.' },
         status: { type: 'boolean', description: 'Return member roster summary instead of messages.' },
       },
@@ -1324,6 +1388,9 @@ function forwardMcpRpcToUpgradedDiskScript({ bootScriptPath, effectiveCwd, execu
 export function startMcpStdioServer({ cwd = process.cwd(), executionMode = '', scriptPath = '' } = {}) {
   const slug = pluginSlug();
   const baseCwd = path.resolve(cwd);
+  const controlConnection = createControlConnection();
+  const baseRoot = resolveCanonicalProjectRoot(baseCwd, slug);
+  rememberForeground(controlConnection, baseRoot, resolveSwarmCallerContext({ cwd: baseCwd, mainRoot: baseRoot, slug }));
   const bootScriptPath = path.resolve(scriptPath || import.meta.filename);
   const isHotForwardedChild = process.env.EUREKA_MCP_HOT_FORWARDED === '1';
   const isOnDiskMcpScriptUpgraded = createMcpModuleUpgradeDetector(bootScriptPath, isHotForwardedChild);
@@ -1435,7 +1502,7 @@ export function startMcpStdioServer({ cwd = process.cwd(), executionMode = '', s
             cwd: effectiveCwd,
             executionMode: args.executionMode || executionMode,
             spawnReactorInProcess: isTalk ? true : !isHotForwardedChild,
-          });
+          }, controlConnection);
         } else if (toolName === 'post_message') {
           out = handlePostMessage({
             ...args,
@@ -1620,7 +1687,7 @@ function renderWatchSnapshot(mainRoot) {
 
 const KNOWN_SWARM_SUBCOMMANDS = new Set([
   'mcp', 'title', 'status', 'models', 'add', 'model', 'kill', 'merge',
-  'dispatch', 'talk', 'handover', 'report_bug', 'diagnose', 'post', 'read', 'wait', 'watch', 'daemon',
+  ...CONTROL_ACTIONS, 'experiment', 'dispatch', 'talk', 'handover', 'report_bug', 'diagnose', 'post', 'read', 'wait', 'watch', 'daemon',
 ]);
 
 const CLI_BOOLEAN_FLAGS = new Set([
@@ -1667,7 +1734,7 @@ if (isMain) {
 
   if (flags.help) {
     console.log(
-      'Usage: swarm-mcp-server.mjs [--mcp | mcp | title | status | models | add | model | kill | merge | dispatch | talk | handover | report_bug | diagnose | post | read | wait | watch] [--cwd <dir>] [--execution-mode <auto|cli|subagent>] [--json]'
+      'Usage: swarm-mcp-server.mjs [--mcp | mcp | title | status | models | add | model | kill | merge | dispatch | talk | handover | pause | drain | stop | resume | control-status | control-bind | control-ack | inject | reprioritize | experiment (--data <json> | --receipt <path>) | report_bug | diagnose | post | read | wait | watch] [--cwd <dir>] [--execution-mode <auto|cli|subagent>] [--json]'
     );
     process.exit(0);
   }
@@ -1705,8 +1772,10 @@ if (isMain) {
             cleanup: Boolean(flags.cleanup),
             harvest: Boolean(flags.harvest || flags.merge),
             executionMode,
+            roundId: flags['round-id'] ?? flags.roundId,
+            roundDeadlineAt: flags['round-deadline-at'] ?? flags.roundDeadlineAt,
           });
-        } else if (sub === 'dispatch' || sub === 'talk' || sub === 'handover') {
+        } else if (CONTROL_ACTIONS.includes(sub) || sub === 'dispatch' || sub === 'talk' || sub === 'handover') {
           const messageText =
             typeof flags['message-file'] === 'string' && fs.existsSync(flags['message-file'])
               ? fs.readFileSync(flags['message-file'], 'utf8')
@@ -1714,6 +1783,8 @@ if (isMain) {
           out = await handleSwarmAction({
             cwd,
             action: sub,
+            name: flags.name || '',
+            turnId: flags['turn-id'] || '',
             message: String(messageText ?? ''),
             title: flags.title || '',
             model: flags.model || '',
@@ -1723,8 +1794,19 @@ if (isMain) {
             timeout_sec: flags.timeout ?? flags['timeout-sec'],
             active: flags.active === true || /^(?:true|1|yes)$/i.test(String(flags.active ?? '')),
             note: flags.note || '',
+            roundId: flags['round-id'] ?? flags.roundId,
+            roundDeadlineAt: flags['round-deadline-at'] ?? flags.roundDeadlineAt,
             spawnReactorInProcess: sub === 'talk',
           });
+        } else if (sub === 'experiment') {
+          let experiment;
+          if (typeof flags.receipt === 'string' && flags.data === undefined) {
+            experiment = {op:'receipt', path:flags.receipt};
+          } else if (typeof flags.data === 'string' && flags.receipt === undefined) {
+            try { experiment = JSON.parse(flags.data); } catch { /* adapter reports INVALID_EXPERIMENT */ }
+          }
+          out = handleSwarmAction({cwd, action:sub, experiment, name:flags.name,
+            instanceId:flags['instance-id'], turnId:flags['turn-id']});
         } else if (sub === 'report_bug') {
           const bugText =
             typeof flags['message-file'] === 'string' && fs.existsSync(flags['message-file'])
@@ -1759,6 +1841,8 @@ if (isMain) {
             as: flags.as || '',
             instanceId: flags['instance-id'] || flags.instanceId || '',
             turnId: flags['turn-id'] || flags.turnId || '',
+            roundId: flags['round-id'] ?? flags.roundId,
+            roundStatus: flags['round-status'] ?? flags.roundStatus,
           });
         } else if (sub === 'read') {
           out = handleReadBoard({
@@ -1766,6 +1850,7 @@ if (isMain) {
             since: flags.since,
             limit: flags.limit ?? 20,
             seqs: flags.seqs,
+            target: flags.target,
             status: Boolean(flags.status),
           });
         } else if (sub === 'wait') {
@@ -1794,7 +1879,7 @@ if (isMain) {
           return;
         } else {
           console.log(
-            'Commands: mcp | title | status | models | add | model | kill | merge | dispatch | talk | handover | report_bug | diagnose | post | read | wait | watch'
+            'Commands: mcp | title | status | models | add | model | kill | merge | dispatch | talk | handover | pause | drain | stop | resume | control-status | control-bind | control-ack | inject | reprioritize | experiment | report_bug | diagnose | post | read | wait | watch'
           );
           process.exit(sub ? 2 : 0);
         }

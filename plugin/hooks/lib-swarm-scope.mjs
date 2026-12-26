@@ -14,6 +14,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 import {
   FOREGROUND_EXPERIMENT_WORK_SUBDIRS,
   inspectCanonicalProjectCoordinates,
@@ -31,6 +32,8 @@ export const VALID_RETRO_MODES = new Set(['manual', 'auto', 'off']);
 export const VALID_DECISION_KINDS = new Set([
   'TACTICAL_PIVOT',
   'TOPIC_SWITCH',
+  'PARADIGM_ESCAPE',
+  'PRUNING_CHAMPION_SELECTION',
   'STRATEGIC_REFRAME',
   'NOVELTY_COLLISION',
   'PROTOCOL_CHANGE',
@@ -109,6 +112,19 @@ export function isIllustratorRole(role, baseRole = '') {
     b === 'illustrator' ||
     r.endsWith('-illustrator') ||
     b.endsWith('-illustrator')
+  );
+}
+
+export function isTheoristRole(role, baseRole = '') {
+  const r = String(role || '').toLowerCase();
+  const b = String(baseRole || '').toLowerCase() || r.replace(/-\d+$/, '');
+  return (
+    r === 'res-theorist' ||
+    b === 'res-theorist' ||
+    r === 'theorist' ||
+    b === 'theorist' ||
+    r.endsWith('-theorist') ||
+    b.endsWith('-theorist')
   );
 }
 
@@ -209,6 +225,7 @@ export const BUILT_IN_INVARIANTS = [
       'work/repro-reports/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/visual-reviews/**',
     ],
     message: (role, filePath) =>
@@ -221,6 +238,7 @@ export const BUILT_IN_INVARIANTS = [
     denyGlobs: [
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/data/**',
       'work/topics/**',
       'work/baselines/**',
@@ -243,6 +261,7 @@ export const BUILT_IN_INVARIANTS = [
     allowOnlyGlobs: ['work/figures/**'],
     denyGlobs: [
       'work/overview/**',
+      'work/theory/**',
       'work/data/**',
       'work/topics/**',
       'work/baselines/**',
@@ -266,6 +285,7 @@ export const BUILT_IN_INVARIANTS = [
     allowOnlyGlobs: ['work/overview/**'],
     denyGlobs: [
       'work/figures/**',
+      'work/theory/**',
       'work/visual-reviews/**',
       'work/data/**',
       'work/topics/**',
@@ -284,6 +304,30 @@ export const BUILT_IN_INVARIANTS = [
       `Zero-Trust Illustrator Guard: "@${role}" may only write Hero Method Overview blueprints, assets, previews, and exports under work/overview/** (blocked "${filePath}").`,
   },
   {
+    name: 'theorist-theory-sandbox-isolation',
+    matchRole: isTheoristRole,
+    allowOnlyGlobs: ['work/theory/**'],
+    denyGlobs: [
+      'work/figures/**',
+      'work/overview/**',
+      'work/visual-reviews/**',
+      'work/data/**',
+      'work/topics/**',
+      'work/baselines/**',
+      'work/deliverables/**',
+      'work/drafts/**',
+      'work/experiments/**',
+      'work/framework/**',
+      'work/extensions/**',
+      'work/plan/**',
+      'work/literature/**',
+      'work/reviews/**',
+      'work/repro-reports/**',
+    ],
+    message: (role, filePath) =>
+      `Zero-Trust Theorist Guard: "@${role}" may only write code-anchored mathematical proofs, verify_theory.py verification scripts, and complexity analyses under work/theory/** (blocked "${filePath}").`,
+  },
+  {
     name: 'reproducer-cleanroom-isolation',
     matchRole: isReproducerRole,
     allowOnlyGlobs: ['work/repro-reports/**'],
@@ -299,6 +343,7 @@ export const BUILT_IN_INVARIANTS = [
       'work/visual-reviews/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/plan/**',
     ],
     message: (role, filePath) =>
@@ -318,10 +363,11 @@ export const BUILT_IN_INVARIANTS = [
       'work/visual-reviews/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/repro-reports/**',
     ],
     message: (role, filePath) =>
-      `Zero-Trust Planner/Lead Guard: "@${role}" cannot directly edit raw experiments, framework code, figures, overviews, or final deliverables ("${filePath}").`,
+      `Zero-Trust Planner/Lead Guard: "@${role}" cannot directly edit raw experiments, framework code, figures, overviews, theory proofs, or final deliverables ("${filePath}").`,
   },
   {
     name: 'controller-portfolio-plan-and-control-plane-only',
@@ -338,10 +384,11 @@ export const BUILT_IN_INVARIANTS = [
       'work/visual-reviews/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/repro-reports/**',
     ],
     message: (role, filePath) =>
-      `Zero-Trust Controller Guard: "@${role}" is the internal Swarm cluster controller and may only edit work/PORTFOLIO.md, work/plan/**, work/topics/*/TOPIC.md, and control-plane state (blocked "${filePath}"). Delegate methods, experiments, framework code, figures, overviews, reviews, and deliverables to the owning specialist on the swarm board.`,
+      `Zero-Trust Controller Guard: "@${role}" is the internal Swarm cluster controller and may only edit work/PORTFOLIO.md, work/plan/**, work/topics/*/TOPIC.md, and control-plane state (blocked "${filePath}"). Delegate methods, experiments, framework code, figures, overviews, theory, reviews, and deliverables to the owning specialist on the swarm board.`,
   },
   {
     name: 'curator-plan-and-memory-only',
@@ -357,6 +404,7 @@ export const BUILT_IN_INVARIANTS = [
       'work/visual-reviews/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/repro-reports/**',
     ],
     message: (role, filePath) =>
@@ -590,6 +638,14 @@ export function stateRoot() {
   if (process.env.SWARM_STATE_ROOT) return process.env.SWARM_STATE_ROOT;
   if (process.env.PLUGIN_DATA) return process.env.PLUGIN_DATA;
   return path.join(homeDir(), '.antigravity-swarms', pluginSlug());
+}
+
+/** Private per-project namespaces shared by otherwise independent runtime services. */
+export function projectGuardDir(mainRoot, domain) {
+  const p = path.resolve(mainRoot);
+  const key = pluginSlug() + ':' + (process.platform === 'win32' ? p.toLowerCase() : p);
+  const id = createHash('sha256').update(key).digest('hex');
+  return path.join(stateRoot(), 'guards', domain, id);
 }
 
 export function locksDir() {
@@ -2135,6 +2191,13 @@ function enforceHardControlFileLocks(
       reason: `[${slug}-lock] OVERVIEW_POLICY_DIRECT_WRITE_FORBIDDEN (Zero-Trust Image Policy Guard): Direct write_file/edit_file access to "${filePath}" is forbidden; use "research-ledger-cli.mjs image-config set-policy".`,
     };
   }
+  if (/^memory\/topics\/[^/]+\/theory-policy\.json$/i.test(sub)) {
+    return {
+      allowed: false,
+      code: 'THEORY_POLICY_DIRECT_WRITE_FORBIDDEN',
+      reason: `[${slug}-lock] THEORY_POLICY_DIRECT_WRITE_FORBIDDEN (Zero-Trust Theory Policy Guard): Direct write_file/edit_file access to "${filePath}" is forbidden; use "research-ledger-cli.mjs theory-check --authorize".`,
+    };
+  }
   return null;
 }
 
@@ -2249,8 +2312,8 @@ export function inspectTopicFinalizationEligibility(
   const rawStatus = String(bb?.status || portTopic?.status || 'ACTIVE').trim().toUpperCase();
   const rawVerdict = String(bb?.verdict || portTopic?.verdict || '').trim().toUpperCase();
   const isPivotedOrQueued =
-    /^(?:PIVOTED|ABANDONED|DEAD_END|REJECTED|QUEUED|CANCELLED)/i.test(rawStatus) ||
-    /^(?:PIVOTED|ABANDONED|DEAD_END|REJECTED)/i.test(rawVerdict);
+    /^(?:PIVOTED|ABANDONED|DEAD_END|REJECTED|QUEUED|CANCELLED|SUPERSEDED)/i.test(rawStatus) ||
+    /^(?:PIVOTED|ABANDONED|DEAD_END|REJECTED|SUPERSEDED)/i.test(rawVerdict);
   if (isPivotedOrQueued) {
     return {
       eligible: false,
@@ -2305,50 +2368,169 @@ export function inspectTopicFinalizationEligibility(
   };
 }
 
-function validateCanonicalOrOverviewPath({
-  filePath = '',
-  relPosix: explicitRelPosix = '',
-  projectRoot = process.cwd(),
-  slug = 'eureka-research-swarm',
-  project = null,
-  coords: precomputedCoords = null,
-  enforceDocZoneScripts = true,
-} = {}) {
-  const rootAbs = precomputedCoords ? precomputedCoords.projectRoot : path.resolve(projectRoot);
-  let relPosix = explicitRelPosix;
-  if (!relPosix && filePath) {
-    const targetAbs = path.isAbsolute(filePath) ? path.resolve(filePath) : path.resolve(rootAbs, filePath);
-    const rel = path.relative(rootAbs, targetAbs);
-    if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
-      relPosix = rel.replace(/\\/g, '/').replace(/\/+$/g, '');
-    }
+export function inspectTopicTheoryEligibility(
+  baseDir = process.cwd(),
+  { topic = '', slug = pluginSlug(), project = null } = {}
+) {
+  let canonicalRoot;
+  try {
+    canonicalRoot = readWorktreeLink(path.resolve(baseDir), slug).mainRoot;
+  } catch {
+    return {
+      eligible: false,
+      code: 'CORRUPT_WORKTREE_LINK',
+      topicId: String(topic || 'T1').trim() || 'T1',
+      trigger: null,
+      reason: 'CORRUPT_WORKTREE_LINK: Unable to resolve canonical workspace root.',
+    };
   }
-  if (relPosix === 'work/overview' || (typeof relPosix === 'string' && relPosix.startsWith('work/overview/'))) {
-    const coords = precomputedCoords || inspectCanonicalProjectCoordinates(rootAbs, { slug, project });
-    if (!coords.hasProject) return { ok: true, skipped: true };
-    const segs = relPosix.split('/').filter(Boolean);
-    if (segs.length >= 3 && !coords.registeredTopicSet.has(segs[2])) {
-      const detail = `Overview directory "work/overview/${segs[2]}" ("${relPosix}") is not a registered topic (registered: [${coords.registeredTopics.join(', ')}]). Active topic is "${coords.activeTopic}"; place next iteration code under "work/topics/${coords.activeTopic}/methods/${coords.nextRoundId}/b1/".`;
+  const projState = isPlainObject(project)
+    ? { exists: true, corrupt: false, project }
+    : readProjectConfig(canonicalRoot, slug);
+  if (!projState.exists) {
+    return {
+      eligible: false,
+      code: 'THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST',
+      topicId: String(topic || 'T1').trim() || 'T1',
+      trigger: null,
+      reason: 'THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST: Research workspace project.json is not initialized yet.',
+    };
+  }
+  if (projState.corrupt) {
+    return {
+      eligible: false,
+      code: 'CORRUPT_PROJECT_MANIFEST',
+      topicId: String(topic || 'T1').trim() || 'T1',
+      trigger: null,
+      reason: projState.reason,
+    };
+  }
+  const projObj = projState.project;
+  const ctrlMemDir = path.join(canonicalRoot, `.${slug}`, 'memory');
+  const portfolio = readControlJsonObjSafe(path.join(ctrlMemDir, 'portfolio.json'));
+  const topicId =
+    String(topic || '').trim() ||
+    String(projObj.activeTopic || portfolio?.activeTopic || 'T1').trim() ||
+    'T1';
+
+  if (projObj.kickoffRequired === true && projObj.kickoffApproved !== true) {
+    return {
+      eligible: false,
+      code: 'THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST',
+      topicId,
+      trigger: null,
+      reason: 'THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST: Phase 0 kickoff has not been approved yet; @res-theorist and work/theory/** remain in 0-Token hibernation.',
+    };
+  }
+  if (isPlainObject(projObj.pendingUserDecision)) {
+    return {
+      eligible: false,
+      code: 'USER_DECISION_REQUIRED',
+      topicId,
+      trigger: null,
+      reason: `USER_DECISION_REQUIRED: Pending decision "${projObj.pendingUserDecision.decisionId}" blocks @res-theorist execution.`,
+    };
+  }
+  if (isPlainObject(projObj.pendingRetroApproval)) {
+    return {
+      eligible: false,
+      code: 'RETRO_APPROVAL_REQUIRED',
+      topicId,
+      trigger: null,
+      reason: `RETRO_APPROVAL_REQUIRED: Pending retro "${projObj.pendingRetroApproval.retroId}" blocks @res-theorist execution.`,
+    };
+  }
+
+  const coords = inspectCanonicalProjectCoordinates(canonicalRoot, { slug, project: projObj });
+  if (coords.hasProject && !coords.registeredTopicSet.has(topicId)) {
+    return {
+      eligible: false,
+      code: 'UNREGISTERED_TOPIC_PATH_FORBIDDEN',
+      topicId,
+      trigger: null,
+      reason: `UNREGISTERED_TOPIC_PATH_FORBIDDEN: Topic "${topicId}" is not registered in this workspace (registered: [${coords.registeredTopics.join(', ')}]).`,
+    };
+  }
+
+  const bb = readControlJsonObjSafe(path.join(ctrlMemDir, 'topics', topicId, 'blackboard.json'));
+  const portTopic = Array.isArray(portfolio?.topics)
+    ? portfolio.topics.find((t) => isPlainObject(t) && t.topicId === topicId) || null
+    : null;
+  const thPolicy = readControlJsonObjSafe(path.join(ctrlMemDir, 'topics', topicId, 'theory-policy.json'));
+  const rawStatus = String(bb?.status || portTopic?.status || 'ACTIVE').trim().toUpperCase();
+  const rawVerdict = String(bb?.verdict || portTopic?.verdict || '').trim().toUpperCase();
+  const thinkingMode = String(bb?.thinkingMode || portTopic?.thinkingMode || projObj.thinkingMode || 'standard').trim().toLowerCase();
+  const contributionType = String(bb?.contributionType || portTopic?.contributionType || projObj.contributionType || '').trim().toLowerCase();
+
+  const isPivotedOrQueued =
+    /^(?:PIVOTED|ABANDONED|DEAD_END|REJECTED|QUEUED|CANCELLED|SUPERSEDED|ELIMINATED|DROPPED|SKIPPED)/i.test(rawStatus) ||
+    /^(?:PIVOTED|ABANDONED|DEAD_END|REJECTED|SUPERSEDED|ELIMINATED)/i.test(rawVerdict);
+
+  if (
+    isPlainObject(thPolicy) &&
+    thPolicy.authorized === true &&
+    ['finalization', 'paper-draft', 'user-requested'].includes(String(thPolicy.trigger || ''))
+  ) {
+    if (isPivotedOrQueued && thPolicy.trigger !== 'user-requested') {
       return {
-        ok: false,
-        code: 'UNREGISTERED_TOPIC_PATH_FORBIDDEN',
-        rule: 'UNREGISTERED_TOPIC_PATH_FORBIDDEN',
-        path: relPosix,
-        detail,
-        reason: `[${slug}-lock] UNREGISTERED_TOPIC_PATH_FORBIDDEN: ${detail}`,
+        eligible: false,
+        code: 'THEORY_FORBIDDEN_ON_ELIMINATED_TOPIC',
+        topicId,
+        trigger: null,
+        reason: `THEORY_FORBIDDEN_ON_ELIMINATED_TOPIC: Topic "${topicId}" is inactive/pivoted (${rawStatus}); @res-theorist runs only on the winning finalization topic unless explicitly user-requested.`,
       };
     }
-    return { ok: true };
+    return { eligible: true, code: 'OK', topicId, trigger: String(thPolicy.trigger), reason: '' };
   }
-  return validateCanonicalWorkspacePath({
-    filePath,
-    relPosix: explicitRelPosix,
-    projectRoot: rootAbs,
-    slug,
-    project,
-    coords: precomputedCoords,
-    enforceDocZoneScripts,
-  });
+
+  if (isPivotedOrQueued) {
+    return {
+      eligible: false,
+      code: 'THEORY_FORBIDDEN_ON_ELIMINATED_TOPIC',
+      topicId,
+      trigger: null,
+      reason: `THEORY_FORBIDDEN_ON_ELIMINATED_TOPIC: Topic "${topicId}" has status "${rawStatus || rawVerdict}" — pivoted/eliminated topics keep @res-theorist in 0-Token hibernation.`,
+    };
+  }
+
+  const paperDraftRequested =
+    projObj.withPaperDraft === true ||
+    projObj.paperDraftRequested === true ||
+    bb?.withPaperDraft === true ||
+    bb?.paperDraftRequested === true;
+  if (paperDraftRequested) {
+    return { eligible: true, code: 'OK', topicId, trigger: 'paper-draft', reason: '' };
+  }
+
+  if (contributionType === 'theory') {
+    return { eligible: true, code: 'OK', topicId, trigger: 'user-requested', reason: '' };
+  }
+
+  const finalStatusRe =
+    /^(?:SUCCEEDED|CONCLUDED|FINALIZING|FINALIZED|COMPLETED|SOLVED|PROVEN|NEGATIVE_RESULT_VERIFIED|COUNTEREXAMPLE_FOUND|BOUNDARY_ESTABLISHED|READY_FOR_SYNTHESIS|SYNTHESIZING)$/i;
+  const isFinalizing =
+    finalStatusRe.test(rawStatus) ||
+    finalStatusRe.test(rawVerdict) ||
+    finalStatusRe.test(String(projObj.phase || '').trim()) ||
+    bb?.reproPassed === true ||
+    bb?.finalizationAuthorized === true ||
+    projObj.finalizationAuthorized === true;
+
+  if (isFinalizing && thinkingMode !== 'lite') {
+    return { eligible: true, code: 'OK', topicId, trigger: 'finalization', reason: '' };
+  }
+
+  return {
+    eligible: false,
+    code: 'THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST',
+    topicId,
+    trigger: null,
+    reason: `THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST: Topic "${topicId}" is in "${rawStatus}" (thinkingMode=${thinkingMode}). @res-theorist and work/theory/** remain in 0-Token hibernation outside explicit Phase 3 finalization (COMPLETED), paper-draft writing (--with-paper-draft), or explicit user request (unlock via: research-ledger-cli.mjs theory-check --authorize --topic ${topicId} --trigger <finalization|paper-draft|user-requested>).`,
+  };
+}
+
+function validateCanonicalOrOverviewPath(opts = {}) {
+  return validateCanonicalWorkspacePath(opts);
 }
 
 function enforceRawAntiDeadlockPolicy(normFile, filePath, slug, proposedContent) {
@@ -2450,6 +2632,7 @@ function enforceProjectDynamicGuards({
       'work/reviews/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/visual-reviews/**',
     ];
     const hitKickoffBlock = kickoffBlockedGlobs.some(
@@ -2480,6 +2663,7 @@ function enforceProjectDynamicGuards({
       'work/extensions/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
     ];
     const hitDecisionBlock = decisionBlockedGlobs.some(
       (g) => globToRegExp(g, baseDir).test(normFile) || globToRegExp(g.replace(/\/\*\*$/, ''), baseDir).test(normFile)
@@ -2508,6 +2692,7 @@ function enforceProjectDynamicGuards({
       'work/extensions/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
     ];
     const hitRetroBlock = retroBlockedGlobs.some(
       (g) => globToRegExp(g, baseDir).test(normFile) || globToRegExp(g.replace(/\/\*\*$/, ''), baseDir).test(normFile)
@@ -2535,6 +2720,25 @@ function enforceProjectDynamicGuards({
       return {
         allowed: false,
         code: elig.code || 'HERO_OVERVIEW_RESERVED_FOR_FINALIZATION',
+        reason: `[${slug}-lock] ${elig.reason}`,
+      };
+    }
+  }
+
+  // (0e) v3.3.0 Strict 3-Trigger Mathematical Theory Hibernation Gate (`work/theory/**`):
+  //      Wakes ONLY on explicit finalization (COMPLETED in standard/ultra), paper-draft writing, or explicit user request.
+  if (globToRegExp('work/theory/**', baseDir).test(normFile) || globToRegExp('work/theory', baseDir).test(normFile)) {
+    const relTheory = path.relative(baseDir, path.resolve(baseDir, filePath)).replace(/\\/g, '/');
+    const theoryTopicSeg = /^work\/theory\/([^/]+)(?:\/|$)/.exec(relTheory)?.[1] || '';
+    const elig = inspectTopicTheoryEligibility(canonicalBaseDir, {
+      topic: theoryTopicSeg,
+      slug,
+      project,
+    });
+    if (!elig.eligible && elig.code !== 'UNREGISTERED_TOPIC_PATH_FORBIDDEN') {
+      return {
+        allowed: false,
+        code: elig.code || 'THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST',
         reason: `[${slug}-lock] ${elig.reason}`,
       };
     }
@@ -2721,6 +2925,12 @@ function enforceHardKernelInvariants({
       reason: `[${slug}-lock] Zero-Trust Overview Sandbox Guard: Only "@res-illustrator" may write under "work/overview/" (blocked "@${role}" targeting "${filePath}").`,
     };
   }
+  if (globToRegExp('work/theory/**', baseDir).test(normFile) && !isTheoristRole(role, baseRole)) {
+    return {
+      allowed: false,
+      reason: `[${slug}-lock] Zero-Trust Theory Sandbox Guard: Only "@res-theorist" may write under "work/theory/" (blocked "@${role}" targeting "${filePath}").`,
+    };
+  }
   if (globToRegExp('work/repro-reports/**', baseDir).test(normFile) && !isReproducerRole(role, baseRole)) {
     return {
       allowed: false,
@@ -2846,6 +3056,7 @@ function enforceHardKernelInvariants({
       'work/visual-reviews/**',
       'work/figures/**',
       'work/overview/**',
+      'work/theory/**',
       'work/repro-reports/**',
       'work/experiments/**/raw/**',
       'work/deliverables/**',
@@ -2883,6 +3094,8 @@ export const EXPLICIT_ROLE_SUFFIX_MAP = new Map([
   ['art-critic', 'res-art-critic'],
   ['illustrator', 'res-illustrator'],
   ['res-illustrator', 'res-illustrator'],
+  ['theorist', 'res-theorist'],
+  ['res-theorist', 'res-theorist'],
   ['planner', 'lead-planner'],
   ['producer', 'producer'],
   ['verifier', 'auditor'],
@@ -2903,6 +3116,7 @@ export const BUILTIN_ROSTER_BASE_SET = new Set([
   'res-visualizer',
   'res-art-critic',
   'res-illustrator',
+  'res-theorist',
   'fw-architect',
   'fw-developer',
   'fw-integrator',

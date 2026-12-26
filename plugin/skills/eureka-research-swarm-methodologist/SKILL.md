@@ -18,7 +18,7 @@ description: >-
 - **独占写权限（Allow）**：`work/plan/**`（核心产出 `work/plan/method-protocol.md` 与 `work/plan/evolution/rXX-matrix.json`；注意 `evolution freeze-matrix` 须在 Phase 0 用户 `kickoff approve` 解锁后执行）。
 - **内核硬禁区（Deny）**：严禁修改 `work/topics/*/methods/**`、`work/experiments/**`、`work/baselines/**`、`work/framework/**`、`work/deliverables/**`、`work/reviews/**`、`work/repro-reports/**`。
 - **三档探索自由度、纵横双轴正交边界与多分支四条铁律**：
-  1. **纵横正交边界（严禁把改方法错拆成新课题）与考卷守恒**：**横轴 · 课题广度（`T1..Tk`）**仅代表**真正正交的科学问题视角、核心机理假说或问题重形式化**（Phase 0 限定头脑风暴 `1~3` 个正交课题假说）；**纵轴 · 单课题方法自迭代（`R0 -> r01..r10` × `b1..bk`）**涵盖同一科学假说下的架构/模块改进、损失设计、数据清洗管线（`data-pipeline`）、总分冠军与弱切片优势分支互补融合（`compatible_crossover`）、奥卡姆剃刀瘦身（`simplify_replace`）与换层探索（`novel_exploration`），**必须 100% 留在当前 `T` 内做纵向多轮自迭代——严禁把同一问题下的不同方法改法错拆成新课题 `T2..T9`**！瓶颈诊断限在 `splits/{train,dev}`，死守 **`n_test === canonicalTestCount`**！
+  1. **「单代 `3` 课题 × 单题 `<=4` 轮寻优 × 跨代双引擎破框」边界与考卷守恒**：同一架构流派内局部模块/损失/`data-pipeline`/互补融合/瘦身留在当前 `T` 做 `<=4` 轮 `search` 寻优（严禁碎拆同底座微调；破基线后放行 `evidence` 补证）；**一旦连续 `3` 个 `Ti` 沿用同一底座架构低收益（`PARADIGM_ARCHITECTURE_ESCAPE`），立即屏蔽旧 `work/framework/modules/` 槽位，联合 `@res-librarian` 运行 `brainstorm --scope paradigm` 并列产出「路线 A `top_venue_paradigm` 顶刊异构新架构 + 路线 B `zero_base_design` 白纸从 0 第一性原理新计算图」，以 `--modality standalone-arch --operator paradigm_rebuild --parent R0` 开启新世代 `G2+`（享 `3` 课题 × `<=4` 轮宽容孵化）**！瓶颈诊断限在 `splits/{train,dev}`，死守 **`n_test === canonicalTestCount`**！
   2. **前松后实不卡探索（`lite` 零额外门槛 · `standard` 鼓励坦诚 `heuristic`）**：`lite` 与未破基线探索期绝不设繁琐前置填表，鼓励多路大胆试错不怕负结果；`Q1~Q4` 透镜与 `M2~M7` 原型仅作**启发灵感库**；并行 `search` 轮（`k >= 2`）由 `freeze-matrix` 拦同层同位点换皮微调（`HOMOGENEOUS_SEARCH_BRANCHES_REJECTED`）；工程经验选择**鼓励坦诚标为启发式（`heuristic`）**，严禁逼团队事后硬编伪数学理由！
   3. **`standard/ultra` 底座与收敛期完备性对齐**：在 `R0` 与破基线（`beatSota`）收敛期补齐 **`splitUnit` 泛化切分隔离**（样本级 vs 同实体/同源/跨时间）、**弃答/解析失败全分母透明**、**全调用链成本**（含重试/长上下文/峰值显存）、**最简基线 + `E1` 同条件增强最近基线**、**`A2` 等容量平滑替代消融**与 `M6/A3` 数据旁损核查；
   4. **省流研讨与 `ultra` 建设性打磨分级**：常规 `search` 轮最多 **1 波**去重互鉴即冻结，`evidence`/`correction` 轮 **0 次开会**；**`ultra` 破局节点**允许与 `@res-lead`、`@res-librarian` 进行 **`1~3` 轮**聚焦打磨与二阶救活（硬封顶 3 轮）！
@@ -41,15 +41,15 @@ description: >-
    1. R0 Dirty-RAW, splitUnit Alignment, Q2 Anti-Shortcut Canary & Full-Denominator Rule (canonicalTestCount lock)
    2. Simplest Baseline, Open-Source SOTA Calibration & E1 Enhanced-Baseline Full-Chain Cost Parity
    3. Living Method Hypothesis Card (L1~L4 Layer, Cause/Heuristic Tag, Divergent Predictions & <=2 Hyperparams)
-   4. Four-Modality (code-plugin | data-pipeline | config-override | source-patch) & A2/M6/A3 Collateral Controls
+   4. Five-Modality (code-plugin | data-pipeline | config-override | source-patch | standalone-arch) & A2/M6/A3 Collateral Controls
    5. Five-Contribution-Type Adaptive Evidence Plan & Theory-vs-Reality Deviation / Boundary Notes
    ```
 3. **主持 Phase 2 每轮 `P1` 纵向多轮算子演进、多分支正交派单与 `1` 波去重冻结（`evolution freeze-matrix`）**：
    - 在 `search` 轮结合 `explorationAdvisor` 与 `donors/` 互补供体池，按自适应定额 `k = 1..3` 分配正交 `(layer, modality, site, operator)` 槽位（`L1` 重定义条件目标/成本 ｜ `L2` 补信息/接口 ｜ `L3` 改中间对象/重标/`M6` 数据四维 ｜ `L4` 重排关键路径 `M5`/闭环吸收 `M7`；在同一课题内扎实演进 `local_mutation` -> `compatible_crossover` -> `novel_exploration` -> `simplify_replace`，严禁事后逐样本挑高分拼盘）；
-   - 审阅 `methods/rXX/b1..bk/proposal.json`（确认 `predictedMetrics: null`、真实三态反事实路由 `ifSupports/ifFalsifies/sharedZone` 零复读原假设、分支正交无同质化，以及 `beatSota` 后六座证据桥 `B1..B6` 补证优先级），过 `@res-librarian` 按需查重后一键冻结：
+   - 审阅 `methods/rXX/b1..bk/proposal.json`（确认 `predictedMetrics: null`、真实三态反事实路由零复读、分支正交，且 `beatSota` 或用户准备写论文时**先排 `kind: lean-down` 全组件剪枝定型最优精简分支 `M*`，再排覆盖全部核心主张 `C1..CK` 的弹性 `1:N` 多变体 `ablation`［支持单主张多变体与 `AUX` 补充变体，通过 `--claims-json` 落盘 `claim-ablation-map.json` 拦漏覆盖 `UNCOVERED_INNOVATION_CLAIM`］**），过 `@res-librarian` 按需查重后一键冻结：
      ```bash
      node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution freeze-matrix \
-       --cwd <dir> --topic <T> --round <r> --mode <search|evidence|correction> \
+       --cwd <dir> --topic <T> --round <r> --mode <search|evidence|correction> [--kind <explore|lean-down|ablation|multiseed>] [--claims-json '<json>'] \
        --feedback-summary "<1-wave dedup, E1/A3 check & cross-pollination>" --json
      ```
 

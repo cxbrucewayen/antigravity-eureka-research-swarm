@@ -16,6 +16,7 @@
  *      process isolation, automatic per-turn yield to foreign swarms (`$gstack`, `/gstack-swarm`), and explicit
  *      natural-language opt-out (`"退出科研 swarm"` / `"eureka sticky off"`).
  */
+import { promptControl } from './lib-control-channel.mjs';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -721,6 +722,22 @@ export function evaluatePrePromptSticky(payload = {}, options = {}) {
   const existing = readStickySession(host, sessionKeys, { env, slug, nowMs });
   const wasAlreadyStickyActive = Boolean(existing?.active === true);
   const wasExplicitlyOptedOut = Boolean(existing && existing.active === false && existing.deactivatedAt);
+
+  if (hookEventName !== 'SessionStart' && env.EUREKA_SWARM_ACTIVE !== '1') {
+    try {
+      const control = promptControl({ cwd, host, sessionKeys, isExplicit, active: wasAlreadyStickyActive, prompt, slug });
+      if (control) return {
+        inject: true, host, hookEventName, action: 'runtime-control', control,
+        context: 'Swarm runtime state: ' + JSON.stringify(control) +
+          '. No polling or redispatch. Resume only on an explicit user request.',
+      };
+    } catch (err) {
+      if (err.code === 'FORBIDDEN_SWARM_ACTION' || err.code === 'SWARM_CONTROL_BLOCKED') {
+        return { inject: true, host, hookEventName, action: 'control-denied',
+          context: 'Swarm control not applied: ' + err.code + '. Check control-status in the bound foreground session.' };
+      }
+    }
+  }
 
   // 5A. Post-upgrade pending handoff auto-claim for a brand-new conversation in `cwd`
   // (or an explicit `"继续"` / `"continue"` turn in place after self-upgrade).

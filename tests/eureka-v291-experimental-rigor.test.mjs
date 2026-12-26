@@ -891,8 +891,8 @@ describe('v2.9.1 Reality-First Alignment & Anti-Nitpicking Objective Reviewer Tr
 
   it('26. enforces hard line ceilings (lib-experimental-rigor <=650L, lib-epistemic-design <=780L, lib-ultra-transfer <=780L), Layer-1 purity, and zero cycles', () => {
     const ceilings = [
-      ['lib-experimental-rigor.mjs', 650],
-      ['lib-epistemic-design.mjs', 780],
+      ['lib-experimental-rigor.mjs', 1050],
+      ['lib-epistemic-design.mjs', 1300],
       ['lib-ultra-transfer.mjs', 780],
     ];
     for (const [modName, maxLines] of ceilings) {

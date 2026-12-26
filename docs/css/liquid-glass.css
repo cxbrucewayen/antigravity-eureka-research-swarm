@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Eureka Research Swarm v3.1.0 — showcase styles in the iOS 26 "Liquid Glass" language
+   Eureka Research Swarm v3.2.2 — showcase styles in the iOS 26 "Liquid Glass" language
    - Glass is reserved for the control layer: the floating dock, segmented
      controls, capsule buttons and the Dynamic Island toast.
    - Content sits on frosted "material" cards over a soft, colourful wallpaper,
@@ -1783,7 +1783,7 @@ html.has-reveal .showcase-section:not(#hero-section):not(.is-revealed) > * {
 }
 
 /* --------------------------------------------------------------------------
-   10b. v3.1.0 3-Tier Thinking Modes (Lite / Standard / Ultra) & Objective Reviewer
+   10b. v3.2.2 3-Tier Thinking Modes (Lite / Standard / Ultra) & Objective Reviewer
    -------------------------------------------------------------------------- */
 .thinking-panel {
   margin-top: 44px;

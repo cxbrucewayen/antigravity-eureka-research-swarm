@@ -21,6 +21,11 @@ import {
 } from './lib-swarm-scope.mjs';
 import { redactDiagnosticText } from './lib-swarm-diagnostics.mjs';
 import {
+  VALID_EXPLORATION_AXES,
+  computeExplorationBalanceAdvisor,
+  countSearchOptimizationRounds,
+} from './lib-epistemic-design.mjs';
+import {
   MAX_HERO_STUDIO_BYTES,
   harvestTopicHeroOverview,
   sanitizeHeroOverviewSvg,
@@ -53,6 +58,7 @@ const JARGON_MAP = Object.freeze({
     structural_graft: Object.freeze({ zh: '跨分支结构嫁接', en: 'Structural Grafting' }),
     simplify_replace: Object.freeze({ zh: '奥卡姆剃刀精简', en: 'Occam Simplification' }),
     novel_exploration: Object.freeze({ zh: '正交新路径探索', en: 'Orthogonal Exploration' }),
+    paradigm_rebuild: Object.freeze({ zh: '跨代架构重构', en: 'Cross-Generation Architecture Rebuild' }),
   }),
   modality: Object.freeze({
     'code-plugin': Object.freeze({ zh: '模块化算法插件', en: 'Modular Method Plugin' }),
@@ -61,6 +67,7 @@ const JARGON_MAP = Object.freeze({
     'code-patch': Object.freeze({ zh: '核心源码补丁', en: 'Core Code Patch' }),
     'config-override': Object.freeze({ zh: '受控参数/消融配置', en: 'Controlled Config Override' }),
     'data-pipeline': Object.freeze({ zh: '训练集数据管线', en: 'Train-Split Data Pipeline' }),
+    'standalone-arch': Object.freeze({ zh: '独立端到端新架构', en: 'Standalone End-to-End Architecture' }),
   }),
   roundMode: Object.freeze({
     search: Object.freeze({ zh: '机制探索轮', en: 'Mechanism Exploration' }),
@@ -70,8 +77,8 @@ const JARGON_MAP = Object.freeze({
   }),
   roundKind: Object.freeze({
     explore: Object.freeze({ zh: '核心机制试探', en: 'Mechanism Search' }),
-    'lean-down': Object.freeze({ zh: '复杂度瘦身消融', en: 'Complexity Lean-Down' }),
-    ablation: Object.freeze({ zh: '单变量剥离消融', en: 'Controlled Ablation' }),
+    'lean-down': Object.freeze({ zh: '写论文前全组件剪枝瘦身', en: 'Pre-Paper Component Pruning' }),
+    ablation: Object.freeze({ zh: '创新点对齐多变体消融', en: 'Claim-Aligned Multi-Variant Ablation' }),
     stress: Object.freeze({ zh: '分布偏移与极端压测', en: 'Stress & Boundary Test' }),
     scaling: Object.freeze({ zh: '规模与超参敏感度', en: 'Scaling & Sensitivity' }),
     multiseed: Object.freeze({ zh: '多随机种子统计核验', en: 'Multi-Seed Verification' }),
@@ -96,18 +103,23 @@ const JARGON_MAP = Object.freeze({
     PIVOTED_EARLY_VERIFIED: Object.freeze({ zh: '独立核实上限锁死 · 提前止损', en: 'Verified Ceiling · Early Stop' }),
     PIVOTED_EARLY: Object.freeze({ zh: '前置条件受阻 · 提前切题', en: 'Early Topic Pivot' }),
     PIVOTED_AFTER_10: Object.freeze({ zh: '跑满轮次未超 SOTA · 诚实负结果封存', en: 'Full Rounds · Honest Negative Result' }),
+    PIVOTED_AFTER_OPT_CAP: Object.freeze({ zh: '满单题寻优上限未破 SOTA · 及时收束切题', en: 'Opt-Cap Reached · Clean Topic Pivot' }),
+    PIVOTED_FRAMEWORK_ESCAPE: Object.freeze({ zh: '连续多课题底座见顶 · 封存并启动跨代破框', en: 'Framework Ceiling · Cross-Gen Escape' }),
+    SUPERSEDED_BY_PARADIGM_ESCAPE: Object.freeze({ zh: '同旧底座备选题已随跨代破框废止', en: 'Superseded by Paradigm Escape' }),
   }),
   challengeKind: Object.freeze({
     BOTTLENECK_MISMATCH: Object.freeze({ zh: '主瓶颈错位质询', en: 'Bottleneck Mismatch' }),
     CEILING_LOCKED: Object.freeze({ zh: '理论/数据天花板锁死', en: 'Ceiling Locked' }),
     EVAL_FLAW: Object.freeze({ zh: '评测口径失真吹哨', en: 'Evaluation Metric Flaw' }),
     SERENDIPITY: Object.freeze({ zh: '意外高价值反常发现', en: 'Serendipitous Discovery' }),
+    FRAMEWORK_LOCAL_OPTIMUM: Object.freeze({ zh: '底座框架级局部最优吹哨', en: 'Framework-Level Local Optimum' }),
   }),
   auditVerdict: Object.freeze({
     REJECT_SLOPPY_TRY: Object.freeze({ zh: '驳回草率止损 · 要求修复重测', en: 'Rejected Sloppy Try (Retest)' }),
     APPROVE_TACTICAL_PIVOT: Object.freeze({ zh: '批准课题内技术改道', en: 'Approved Tactical Pivot' }),
     EARLY_STOP_SWITCH_TOPIC: Object.freeze({ zh: '独立确认死路 · 批准止损切题', en: 'Approved Early-Stop Switch' }),
     ESCALATE_STRATEGIC_REFRAME: Object.freeze({ zh: '升级重审开题大前提', en: 'Escalated Strategic Reframe' }),
+    APPROVE_PARADIGM_ESCAPE: Object.freeze({ zh: '确认底座见顶 · 批准跨代双引擎破框', en: 'Approved Cross-Gen Paradigm Escape' }),
   }),
   epistemic: Object.freeze({
     E1: Object.freeze({ zh: '同算力公平增强开源基线', en: 'Compute-Matched Enhanced Baseline' }),
@@ -120,6 +132,8 @@ const JARGON_MAP = Object.freeze({
   decisionKind: Object.freeze({
     TACTICAL_PIVOT: Object.freeze({ zh: '课题内技术路线改道', en: 'Tactical Route Pivot' }),
     TOPIC_SWITCH: Object.freeze({ zh: '候选课题止损切换', en: 'Candidate Topic Switch' }),
+    PARADIGM_ESCAPE: Object.freeze({ zh: '跨代双引擎框架破局', en: 'Dual-Engine Paradigm Escape' }),
+    PRUNING_CHAMPION_SELECTION: Object.freeze({ zh: '写论文前全组件剪枝最优分支定型', en: 'Pre-Paper Component Pruning Selection' }),
     STRATEGIC_REFRAME: Object.freeze({ zh: '开题前提与基准重审', en: 'Strategic Premise Reframe' }),
     NOVELTY_COLLISION: Object.freeze({ zh: '文献查重重叠处置', en: 'Literature Overlap Resolution' }),
     PROTOCOL_CHANGE: Object.freeze({ zh: '评测裁判口径校准', en: 'Evaluation Protocol Calibration' }),
@@ -141,6 +155,10 @@ const JARGON_MAP = Object.freeze({
     HORIZONTAL_TOPIC_PIVOT: Object.freeze({
       zh: '优先横向止损切题（切换正交科学假说）',
       en: 'Horizontal Topic Pivot',
+    }),
+    PARADIGM_ARCHITECTURE_ESCAPE: Object.freeze({
+      zh: '触发跨代框架破局（顶刊异构寻源 + 从零重构架构）',
+      en: 'Macro-Framework Escape (Top-Venue Heterogeneous + Clean-Slate Design)',
     }),
     CONVERGED_READY_TO_FINALIZE: Object.freeze({
       zh: '核心实证已达标（可正式结题或横向扩展）',
@@ -930,7 +948,7 @@ function detectLatestArtVerdictForTopic(canonicalRoot, topicId) {
     if (!prefixRe.test(entry.name)) continue;
     const raw = readTextFileSafe(canonicalRoot, path.join(visDir, entry.name), 64 * 1024);
     if (!raw) continue;
-    const m = /\bART_VERDICT\s*:\s*(PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY)\b/i.exec(raw);
+    const m = /\bART_VERDICT\s*:\s*(PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY|REVISE_STORYTELLING|REVISE_DETAIL)\b/i.exec(raw);
     if (!m) continue;
     const strikeMatch = /(?:strike|round)[-_]?0*(\d+)/i.exec(entry.name);
     const seqNum = strikeMatch ? Number(strikeMatch[1]) : 0;
@@ -967,7 +985,7 @@ function harvestTopicFigureBundles(canonicalRoot, { topicId = '', paperKitResult
   const manifestByStem = readFigureManifestMap(canonicalRoot, [workExportDir, pkFiguresDir]);
   const topicArtVerdict = detectLatestArtVerdictForTopic(canonicalRoot, topicId);
 
-  const supportedExts = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.pdf', '.drawio']);
+  const supportedExts = new Set(['.svg', '.png', '.jpg', '.jpeg', '.webp', '.pdf']);
   const displayMimeByExt = {
     '.svg': 'image/svg+xml',
     '.png': 'image/png',
@@ -975,7 +993,6 @@ function harvestTopicFigureBundles(canonicalRoot, { topicId = '', paperKitResult
     '.jpeg': 'image/jpeg',
     '.webp': 'image/webp',
     '.pdf': 'application/pdf',
-    '.drawio': 'application/xml',
   };
 
   // Map<stem, { stem, filesByExt: Map<extKey, { absPath, relPath, sizeBytes }>, grayAbsPath }>
@@ -1117,7 +1134,7 @@ function harvestTopicFigureBundles(canonicalRoot, { topicId = '', paperKitResult
       grayDataUri = grayEnc.dataUri;
     }
 
-    // 3. Encode remaining archival/editable formats (`pdf`, `drawio`, etc.) within remaining budget
+    // 3. Encode remaining archival/editable formats (`pdf`, etc.) within remaining budget
     for (const [extKey, rec] of bundle.filesByExt.entries()) {
       if (Object.hasOwn(formats, extKey)) continue;
       const enc = encodeAssetIfWithinBudget(rec.absPath, rec.ext);
@@ -1129,7 +1146,7 @@ function harvestTopicFigureBundles(canonicalRoot, { topicId = '', paperKitResult
     }
 
     // Skip legacy oversized-only raster files if no display URI and no manifest/multi-format bundle exists
-    if (!primaryDataUri && !mEntry && !formats.pdf && !formats.drawio) {
+    if (!primaryDataUri && !mEntry && !formats.pdf) {
       continue;
     }
 
@@ -1213,7 +1230,7 @@ function harvestTopicPaperKit(canonicalRoot, paperKitLoc, higherIsBetter, { topi
   const hasWorkFigures =
     Boolean(workExportDir) &&
     listDirEntriesSafe(canonicalRoot, workExportDir).some(
-      (e) => e.isFile() && /\.(?:svg|png|jpg|jpeg|webp|pdf|drawio)$/i.test(e.name)
+      (e) => e.isFile() && /\.(?:svg|png|jpg|jpeg|webp|pdf)$/i.test(e.name)
     );
   if (!paperKitLoc && !hasWorkFigures) return null;
   const absDir = paperKitLoc ? paperKitLoc.absDir : '';
@@ -1548,6 +1565,62 @@ function harvestTopicPaperKit(canonicalRoot, paperKitLoc, higherIsBetter, { topi
   };
 }
 
+function harvestTopicMathTheory(canonicalRoot, { topicId = '', paperKit = null } = {}) {
+  const candidates = [];
+  if (topicId) candidates.push(path.join(canonicalRoot, 'work', 'theory', topicId));
+  if (paperKit?.relDir) candidates.push(path.join(canonicalRoot, paperKit.relDir, 'theory'));
+  for (const dirAbs of candidates) {
+    const man = readJsonFileSafe(canonicalRoot, path.join(dirAbs, 'theory-manifest.json'));
+    if (!isPlainObject(man)) continue;
+    const mode = man.mode === 'THEOREM_PROVEN' || man.mode === 'HONEST_COMPLEXITY_ONLY' ? man.mode : '';
+    if (!mode) continue;
+    const rep = readJsonFileSafe(canonicalRoot, path.join(dirAbs, 'verification-report.json'));
+    const mdRaw = readTextFileSafe(canonicalRoot, path.join(dirAbs, 'THEORY_ANALYSIS.md'), 64 * 1024);
+    const comp = isPlainObject(man.complexityBill) ? man.complexityBill : {};
+    const claims = Array.isArray(man.claims)
+      ? man.claims.slice(0, 4).filter(isPlainObject).map((c, idx) => ({
+          id: scrubPortalText(c.id || `THM-${idx + 1}`, 24),
+          archetype: scrubPortalText(c.archetype || '', 48),
+          title: scrubPortalText(c.title || '', 180),
+          statement: scrubPortalText(c.statement || '', 420),
+          assumptions: Array.isArray(c.assumptions) ? c.assumptions.slice(0, 6).map((a) => scrubPortalText(a, 180)).filter(Boolean) : [],
+          assumptionVsCodeGap: scrubPortalText(c.assumptionVsCodeGap || '', 360),
+          codeAnchor: isPlainObject(c.codeAnchor)
+            ? {
+                file: scrubPortalText(c.codeAnchor.file || '', 160),
+                symbol: scrubPortalText(c.codeAnchor.symbol || '', 80),
+                lineStart: Number(c.codeAnchor.lineStart || 0),
+                lineEnd: Number(c.codeAnchor.lineEnd || 0),
+              }
+            : null,
+        }))
+      : [];
+    return {
+      mode,
+      complexityBill: {
+        time: scrubPortalText(comp.time || '—', 140),
+        space: scrubPortalText(comp.space || '—', 140),
+        communication: comp.communication ? scrubPortalText(comp.communication, 140) : '',
+      },
+      claims,
+      failureBoundaries: Array.isArray(man.failureBoundaries)
+        ? man.failureBoundaries.slice(0, 6).map((b) => scrubPortalText(b, 260)).filter(Boolean)
+        : [],
+      verification: isPlainObject(rep)
+        ? {
+            allChecksPassed: rep.allChecksPassed === true,
+            randomTrials: Number(rep.randomTrials || 0),
+            counterexamplesFound: Number(rep.counterexamplesFound || 0),
+            solverVerified: rep.solverVerified === true,
+            tightnessVerified: rep.tightnessVerified === true,
+          }
+        : null,
+      analysisPreview: mdRaw ? scrubPortalText(mdRaw, 8000) : '',
+    };
+  }
+  return null;
+}
+
 function collectRoundMarkdownMap(canonicalRoot, topicId) {
   const roundsDir = path.join(canonicalRoot, 'work', 'topics', topicId, 'rounds');
   const map = new Map();
@@ -1691,281 +1764,8 @@ function discoverAllTopicIds(canonicalRoot, slug, portfolioObj, projectObj) {
   return [...found].sort(naturalCompare);
 }
 
-const PORTAL_CONCLUDED_STATUSES = new Set([
-  'SUCCEEDED',
-  'PIVOTED_AFTER_10',
-  'PIVOTED_EARLY',
-  'PIVOTED_EARLY_VERIFIED',
-]);
-
-const PORTAL_VALID_AXES = new Set([
-  'VERTICAL_METHOD_ITERATION',
-  'BALANCED_DUAL_TRACK',
-  'HORIZONTAL_TOPIC_PIVOT',
-  'CONVERGED_READY_TO_FINALIZE',
-]);
-
 function escapeRegExpForPortal(raw) {
   return String(raw ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function synthesizePortalExplorationAdvisor({
-  topicId = 'T1',
-  bb = {},
-  rounds = [],
-  candidates = [],
-  portfolio = null,
-} = {}) {
-  const safeBb = isPlainObject(bb) ? bb : {};
-  const safeRounds = Array.isArray(rounds) ? rounds.filter(isPlainObject) : [];
-  const safeCandidates = Array.isArray(candidates) ? candidates.filter(isPlainObject) : [];
-  const safePortfolio = isPlainObject(portfolio) ? portfolio : null;
-  const safeTopicId = String(topicId || safeBb.topicId || 'T1').trim() || 'T1';
-
-  const rawCompleted = Number(safeBb.completedRounds ?? safeRounds.length ?? 0);
-  const completedRounds = Math.max(
-    Number.isFinite(rawCompleted) && rawCompleted >= 0 ? Math.floor(rawCompleted) : 0,
-    safeRounds.length
-  );
-  const rawMax = Number(safeBb.roundsPerTopic || safePortfolio?.roundsPerTopic || 10);
-  const roundsPerTopic = Number.isFinite(rawMax) && rawMax >= 1 ? Math.floor(rawMax) : 10;
-  const rawStag = Number(safeBb.stagnationCounter || 0);
-  const stagnationCounter = Number.isFinite(rawStag) && rawStag >= 0 ? Math.floor(rawStag) : 0;
-  const status = String(safeBb.verdict || safeBb.status || 'ACTIVE').trim().toUpperCase() || 'ACTIVE';
-
-  const checklist = isPlainObject(safeBb.evidenceChecklist) ? safeBb.evidenceChecklist : {};
-  const beatSota = Boolean(checklist.beatSota || safeBb.champion?.beatSota);
-
-  const layerSet = new Set();
-  const opSet = new Set();
-  const modSet = new Set();
-  for (const item of [...safeRounds, ...safeCandidates]) {
-    const l = String(item.layer || '').trim().toUpperCase();
-    if (['L1', 'L2', 'L3', 'L4'].includes(l)) layerSet.add(l);
-    const op = String(item.operator || '').trim().toLowerCase();
-    if (op && !FORBIDDEN_OBJECT_KEYS.has(op)) opSet.add(op);
-    const mod = String(item.modality || '').trim().toLowerCase();
-    if (mod && !FORBIDDEN_OBJECT_KEYS.has(mod)) modSet.add(mod);
-  }
-  if (isPlainObject(safeBb.champion)) {
-    const cOp = String(safeBb.champion.operator || '').trim().toLowerCase();
-    if (cOp && !FORBIDDEN_OBJECT_KEYS.has(cOp)) opSet.add(cOp);
-    const cMod = String(safeBb.champion.modality || '').trim().toLowerCase();
-    if (cMod && !FORBIDDEN_OBJECT_KEYS.has(cMod)) modSet.add(cMod);
-  }
-
-  const triedLayers = ['L1', 'L2', 'L3', 'L4'].filter((l) => layerSet.has(l));
-  const untriedLayers = ['L1', 'L2', 'L3', 'L4'].filter((l) => !layerSet.has(l));
-  const triedOperators = [...opSet].sort();
-  const untriedDataAxis = !modSet.has('data-pipeline');
-
-  const compArchive = Array.isArray(safeBb.complementaryArchive)
-    ? safeBb.complementaryArchive.filter(isPlainObject)
-    : [];
-  const complementaryDonorCount = compArchive.length;
-  const hasUnusedCrossoverOpportunity =
-    complementaryDonorCount > 0 && !triedOperators.includes('compatible_crossover');
-
-  const exhaustedSites = isPlainObject(safeBb.siteTracker)
-    ? Object.entries(safeBb.siteTracker)
-        .filter(
-          ([siteName, s]) =>
-            !FORBIDDEN_OBJECT_KEYS.has(siteName) &&
-            isPlainObject(s) &&
-            String(s.status || '').toUpperCase() === 'EXHAUSTED'
-        )
-        .map(([siteName]) => siteName)
-    : [];
-
-  const hasVerifiedCeilingOrNoHeadroom =
-    (typeof safeBb.oracleHeadroom === 'number' && Number.isFinite(safeBb.oracleHeadroom) && safeBb.oracleHeadroom <= 0) ||
-    safeBb.earlyStopAuthorized === true ||
-    (Array.isArray(safeBb.openChallenges) &&
-      safeBb.openChallenges.some((c) => isPlainObject(c) && String(c.kind || '').toUpperCase() === 'CEILING_LOCKED'));
-
-  const queuedCandidateTopics = Array.isArray(safePortfolio?.topics)
-    ? safePortfolio.topics
-        .filter(
-          (t) =>
-            isPlainObject(t) &&
-            isValidTopicToken(t.topicId) &&
-            String(t.topicId).trim() !== safeTopicId &&
-            ['QUEUED', 'CANDIDATE', 'PENDING'].includes(String(t.status || '').trim().toUpperCase())
-        )
-        .map((t) => String(t.topicId).trim())
-    : [];
-
-  const contrib = String(safeBb.contributionType || '').trim().toLowerCase();
-  const champMetrics = isPlainObject(safeBb.champion?.metrics) ? safeBb.champion.metrics : {};
-  const theoryReady =
-    contrib === 'theory' &&
-    Boolean(
-      (checklist.formalProofOrCounterexample ||
-        checklist.proofVerified ||
-        beatSota ||
-        champMetrics.proofVerified === true ||
-        champMetrics.counterexampleVerified === true) &&
-        (checklist.assumptionTightness ||
-          checklist.stress ||
-          checklist.scaling ||
-          champMetrics.assumptionTightness === true)
-    );
-  const coreEvidenceReady = Boolean((checklist.ablation && checklist.multiseed) || theoryReady);
-
-  let recommendedAxis = 'VERTICAL_METHOD_ITERATION';
-  if (status === 'SUCCEEDED' || (!PORTAL_CONCLUDED_STATUSES.has(status) && beatSota && coreEvidenceReady)) {
-    recommendedAxis = 'CONVERGED_READY_TO_FINALIZE';
-  } else if (
-    PORTAL_CONCLUDED_STATUSES.has(status) ||
-    hasVerifiedCeilingOrNoHeadroom ||
-    (completedRounds >= roundsPerTopic && !beatSota) ||
-    (!beatSota &&
-      completedRounds >= 3 &&
-      stagnationCounter >= 3 &&
-      (triedLayers.length >= 2 || exhaustedSites.length >= 1) &&
-      !hasUnusedCrossoverOpportunity)
-  ) {
-    recommendedAxis = 'HORIZONTAL_TOPIC_PIVOT';
-  } else if (
-    !beatSota &&
-    completedRounds >= 3 &&
-    (stagnationCounter === 2 ||
-      (stagnationCounter >= 3 && (untriedLayers.length >= 2 || hasUnusedCrossoverOpportunity)))
-  ) {
-    recommendedAxis = 'BALANCED_DUAL_TRACK';
-  }
-
-  const nextRoundId = `r${String(completedRounds + 1).padStart(2, '0')}`;
-  const championRoundId =
-    isPlainObject(safeBb.champion) && typeof safeBb.champion.roundId === 'string' && safeBb.champion.roundId.trim()
-      ? safeBb.champion.roundId.trim()
-      : 'R0';
-  const nextCandidateTopic = queuedCandidateTopics[0] || '';
-  const firstDonorId =
-    typeof compArchive[0]?.donorId === 'string' && compArchive[0].donorId.trim()
-      ? compArchive[0].donorId.trim()
-      : '';
-  const axisLabels = translateJargon('recommendedAxis', recommendedAxis);
-
-  let recommendedOperator = 'local_mutation';
-  let verticalPlanZh = '';
-  let verticalPlanEn = '';
-  if (recommendedAxis === 'CONVERGED_READY_TO_FINALIZE') {
-    recommendedOperator = 'simplify_replace';
-    verticalPlanZh = `当前最优轮次 ${championRoundId} 已超越开源基线且核心消融与多随机种子实证齐备；按需可在 ${nextRoundId} 执行奥卡姆剃刀精简或边界复核。`;
-    verticalPlanEn = `Champion ${championRoundId} beats open-source SOTA with core ablation and multi-seed evidence complete; optional ${nextRoundId} simplification or boundary check may be run.`;
-  } else if (PORTAL_CONCLUDED_STATUSES.has(status)) {
-    recommendedOperator = 'novel_exploration';
-    verticalPlanZh = `课题 ${safeTopicId} 已封存（${status}），不再追加同课题纵向轮次；现有受控对比数据作为负结果与失效边界证据保留。`;
-    verticalPlanEn = `Topic ${safeTopicId} is sealed (${status}); no further in-topic vertical rounds are scheduled.`;
-  } else if (beatSota && !coreEvidenceReady) {
-    recommendedOperator = !checklist.leanDown ? 'simplify_replace' : 'local_mutation';
-    verticalPlanZh = !checklist.leanDown
-      ? `下一轮 ${nextRoundId} 建议基于最优轮次 ${championRoundId} 执行奥卡姆瘦身（simplify_replace），剥离冗余结构并补齐单变量消融与多随机种子统计核验。`
-      : `下一轮 ${nextRoundId} 建议锁定最优轮次 ${championRoundId} 补齐单变量剥离消融、极端边界压测与多随机种子统计核验。`;
-    verticalPlanEn = !checklist.leanDown
-      ? `In next round ${nextRoundId}, run Occam simplification (simplify_replace) on champion ${championRoundId}, followed by controlled ablation and multi-seed verification.`
-      : `In next round ${nextRoundId}, complete controlled ablation, stress-boundary checks, and multi-seed verification on champion ${championRoundId}.`;
-  } else if (hasUnusedCrossoverOpportunity) {
-    recommendedOperator = 'compatible_crossover';
-    verticalPlanZh = `下一轮 ${nextRoundId} 建议以最优轮次 ${championRoundId} 为主干，联合${firstDonorId ? `供体池互补分支 ${firstDonorId}` : '供体池互补保留分支'}执行互补分支融合（compatible_crossover）。`;
-    verticalPlanEn = `In next round ${nextRoundId}, run complementary fusion (compatible_crossover) combining champion ${championRoundId} with ${firstDonorId || 'retained donor branches'}.`;
-  } else if (stagnationCounter >= 2 || exhaustedSites.length > 0) {
-    recommendedOperator = 'novel_exploration';
-    verticalPlanZh = `下一轮 ${nextRoundId} 建议跳出趋缓位点，从 ${championRoundId} 出发执行换层正交探索（novel_exploration），切入${untriedLayers[0] ? `未试层级 ${untriedLayers[0]}` : '新正交位点'}${untriedDataAxis ? '或训练集数据管线' : ''}。`;
-    verticalPlanEn = `In next round ${nextRoundId}, run orthogonal exploration (novel_exploration) from ${championRoundId} targeting ${untriedLayers[0] || 'an orthogonal site'}${untriedDataAxis ? ' or train-split data-pipeline' : ''}.`;
-  } else if (completedRounds === 0) {
-    recommendedOperator = 'local_mutation';
-    verticalPlanZh = `下一轮 ${nextRoundId} 建议从地基锚点 ${championRoundId} 出发，对准开发集首要瓶颈位点执行最小核心机制试探（local_mutation）。`;
-    verticalPlanEn = `In next round ${nextRoundId}, launch from baseline anchor ${championRoundId} with a minimal targeted mechanism (local_mutation) on the primary dev-split bottleneck.`;
-  } else {
-    recommendedOperator = 'local_mutation';
-    verticalPlanZh = `下一轮 ${nextRoundId} 建议沿最优轮次 ${championRoundId} 继续在同课题内做定向改进（local_mutation），聚焦最弱短板切片深挖净增益${untriedLayers[0] ? `（亦可探索 ${untriedLayers[0]} 层）` : ''}。`;
-    verticalPlanEn = `In next round ${nextRoundId}, continue in-topic targeted refinement (local_mutation) from champion ${championRoundId} on the weakest subgroup slice${untriedLayers[0] ? ` (or probe ${untriedLayers[0]})` : ''}.`;
-  }
-
-  let rationaleZh = '';
-  let rationaleEn = '';
-  let horizontalPlanZh = '';
-  let horizontalPlanEn = '';
-  if (recommendedAxis === 'CONVERGED_READY_TO_FINALIZE') {
-    rationaleZh = `课题 ${safeTopicId} 最优轮次 ${championRoundId} 已超越开源基线且核心消融与多随机种子验证齐备，满足正式结题标准。`;
-    rationaleEn = `Topic ${safeTopicId} champion ${championRoundId} beats open-source SOTA with core ablation and multi-seed evidence verified.`;
-    horizontalPlanZh = nextCandidateTopic
-      ? `可正式结题导出精简论文素材包（paper-kit/），或按需横向启动备选课题 ${nextCandidateTopic} 拓宽跨假说对比面。`
-      : `建议锁定胜出方案执行洁净室复现并导出精简论文素材包（paper-kit/），或按需横向拓展正交对比场景。`;
-    horizontalPlanEn = nextCandidateTopic
-      ? `Finalize ${safeTopicId} and export paper-kit/, or optionally activate queued candidate topic ${nextCandidateTopic}.`
-      : `Finalize ${safeTopicId} with clean-room reproduction and export paper-kit/, or optionally expand horizontally.`;
-  } else if (recommendedAxis === 'HORIZONTAL_TOPIC_PIVOT') {
-    rationaleZh = hasVerifiedCeilingOrNoHeadroom
-      ? `课题 ${safeTopicId} 已检出理论/数据上限锁死信号，果断横向切换正交科学假说可避免沉没成本空转。`
-      : `课题 ${safeTopicId} 已跑 ${completedRounds}/${roundsPerTopic} 轮（连续停滞 ${stagnationCounter} 轮），纵向边际收益见底，宜优先横向切题。`;
-    rationaleEn = hasVerifiedCeilingOrNoHeadroom
-      ? `Topic ${safeTopicId} hit a verified ceiling with no remaining headroom; pivot horizontally to avoid sunk-cost waste.`
-      : `Topic ${safeTopicId} ran ${completedRounds}/${roundsPerTopic} rounds (stagnation=${stagnationCounter}) with saturated vertical returns; pivot horizontally.`;
-    horizontalPlanZh = nextCandidateTopic
-      ? `当前主推横向切题：封存 ${safeTopicId} 失效边界与避坑清单，横向切换至正交备选课题 ${nextCandidateTopic}（复用已锁定的评测底座与开源基线）。`
-      : `当前主推横向拓展：及时止损封存 ${safeTopicId}，围绕实测暴露的深层瓶颈横向凝练全新正交科学假说（或以严谨负结果收官）。`;
-    horizontalPlanEn = nextCandidateTopic
-      ? `Primary recommendation: seal ${safeTopicId} and switch horizontally to queued candidate topic ${nextCandidateTopic}, reusing the locked evaluation harness.`
-      : `Primary recommendation: seal ${safeTopicId} and frame an orthogonal candidate topic hypothesis from the exposed bottleneck.`;
-  } else if (recommendedAxis === 'BALANCED_DUAL_TRACK') {
-    rationaleZh = `课题 ${safeTopicId} 已演化 ${completedRounds}/${roundsPerTopic} 轮且连续 ${stagnationCounter} 轮趋缓，但仍保留未试正交层（${untriedLayers.join('/') || '数据管线'}）${nextCandidateTopic ? `与备选课题 ${nextCandidateTopic}` : ''}；纵横两轴具对等探索价值。`;
-    rationaleEn = `Topic ${safeTopicId} ran ${completedRounds}/${roundsPerTopic} rounds with ${stagnationCounter} stagnant rounds, yet retains untried orthogonal layers (${untriedLayers.join('/') || 'data-pipeline'})${nextCandidateTopic ? ` alongside queued topic ${nextCandidateTopic}` : ''}; both axes carry equal weight.`;
-    horizontalPlanZh = nextCandidateTopic
-      ? `对等横向方案：封存 ${safeTopicId} 阶段性结论与避坑清单，零重复基线成本横向切入正交备选课题 ${nextCandidateTopic}。`
-      : `对等横向方案：封存 ${safeTopicId} 阶段性结论，围绕实测暴露病根横向立项正交新课题视角。`;
-    horizontalPlanEn = nextCandidateTopic
-      ? `Equal-weight horizontal option: archive ${safeTopicId}'s interim findings and switch to orthogonal candidate topic ${nextCandidateTopic}.`
-      : `Equal-weight horizontal option: archive ${safeTopicId}'s interim findings and frame an orthogonal candidate topic.`;
-  } else {
-    rationaleZh = beatSota
-      ? `课题 ${safeTopicId} 最优轮次 ${championRoundId} 已突破开源基线，优先在同课题内纵向完成瘦身、消融与多随机种子稳健性闭环。`
-      : `课题 ${safeTopicId} 当前仅演化 ${completedRounds}/${roundsPerTopic} 轮（连续停滞 ${stagnationCounter} 轮），纵向方法空间与正交层级远未挖透。`;
-    rationaleEn = beatSota
-      ? `Topic ${safeTopicId} champion ${championRoundId} beats open-source SOTA; completing in-topic simplification, ablation, and multi-seed verification carries highest priority.`
-      : `Topic ${safeTopicId} is at ${completedRounds}/${roundsPerTopic} rounds (stagnation=${stagnationCounter}) with substantial untried vertical method leverage.`;
-    horizontalPlanZh = nextCandidateTopic
-      ? `暂不建议过早横向切往备选课题 ${nextCandidateTopic}：${safeTopicId} 无上限锁死且方法空间充裕，留在 ${safeTopicId} 做纵向方法自迭代的性价比高于频繁换题。`
-      : `暂不建议过早拆分或切换新课题：${safeTopicId} 处于有效推进窗口且无上限锁死，优先留在同课题深挖纵向方法自迭代。`;
-    horizontalPlanEn = nextCandidateTopic
-      ? `Hold off switching to queued topic ${nextCandidateTopic}: ${safeTopicId} has no ceiling lock and rich vertical leverage, making in-topic iteration higher-value.`
-      : `Hold off splitting into a new topic: ${safeTopicId} has no ceiling lock, making in-topic vertical method iteration higher-value.`;
-  }
-
-  return {
-    topicId: safeTopicId,
-    recommendedAxis,
-    axisLabelZh: axisLabels.zh,
-    axisLabelEn: axisLabels.en,
-    rationaleZh,
-    rationaleEn,
-    verticalPlanZh,
-    verticalPlanEn,
-    horizontalPlanZh,
-    horizontalPlanEn,
-    signals: {
-      completedRounds,
-      roundsPerTopic,
-      nextRoundId,
-      championRoundId,
-      stagnationCounter,
-      status,
-      beatSota,
-      coreEvidenceReady,
-      triedLayers,
-      untriedLayers,
-      triedOperators,
-      untriedDataAxis,
-      complementaryDonorCount,
-      hasUnusedCrossoverOpportunity,
-      exhaustedSites,
-      hasVerifiedCeilingOrNoHeadroom,
-      queuedCandidateTopics,
-      recommendedOperator,
-    },
-  };
 }
 
 export function collectTopicExplorationAdvisor({
@@ -1980,13 +1780,13 @@ export function collectTopicExplorationAdvisor({
   const safeTopicId = scrubPortalText(String(topicId || 'T1').trim(), 32) || 'T1';
   const stored =
     isPlainObject(bb?.explorationAdvisor) &&
-    PORTAL_VALID_AXES.has(String(bb.explorationAdvisor.recommendedAxis || '').trim().toUpperCase())
+    VALID_EXPLORATION_AXES.has(String(bb.explorationAdvisor.recommendedAxis || '').trim().toUpperCase())
       ? bb.explorationAdvisor
       : null;
 
-  const synthesized = synthesizePortalExplorationAdvisor({
+  const synthesized = computeExplorationBalanceAdvisor({
     topicId: safeTopicId,
-    bb,
+    blackboard: bb,
     rounds,
     candidates,
     portfolio: isolatedMode ? null : portfolio,
@@ -1994,7 +1794,7 @@ export function collectTopicExplorationAdvisor({
 
   const base = stored || synthesized;
   const rawAxis = String(base.recommendedAxis || synthesized.recommendedAxis).trim().toUpperCase();
-  const recommendedAxis = PORTAL_VALID_AXES.has(rawAxis) ? rawAxis : synthesized.recommendedAxis;
+  const recommendedAxis = VALID_EXPLORATION_AXES.has(rawAxis) ? rawAxis : synthesized.recommendedAxis;
   const fallbackLabels = translateJargon('recommendedAxis', recommendedAxis);
   const baseSignals = isPlainObject(base.signals) ? base.signals : synthesized.signals;
 
@@ -2080,11 +1880,22 @@ export function collectTopicExplorationAdvisor({
     signals: {
       completedRounds: Number(baseSignals?.completedRounds ?? synthesized.signals.completedRounds ?? 0),
       roundsPerTopic: Number(baseSignals?.roundsPerTopic ?? synthesized.signals.roundsPerTopic ?? 10),
+      searchRoundsCompleted: Number(baseSignals?.searchRoundsCompleted ?? synthesized.signals.searchRoundsCompleted ?? 0),
+      maxOptRoundsPerTopic: Number(baseSignals?.maxOptRoundsPerTopic ?? synthesized.signals.maxOptRoundsPerTopic ?? 4),
+      archGeneration: scrubPortalText(baseSignals?.archGeneration || synthesized.signals.archGeneration || 'G1', 12),
+      paradigmFamily: scrubPortalText(baseSignals?.paradigmFamily || synthesized.signals.paradigmFamily || 'default-shared-harness', 64),
+      recommendParadigmEscape: Boolean(baseSignals?.recommendParadigmEscape ?? synthesized.signals.recommendParadigmEscape),
       nextRoundId: scrubPortalText(baseSignals?.nextRoundId || synthesized.signals.nextRoundId || 'r01', 16),
       championRoundId: scrubPortalText(baseSignals?.championRoundId || synthesized.signals.championRoundId || 'R0', 16),
       stagnationCounter: Number(baseSignals?.stagnationCounter ?? synthesized.signals.stagnationCounter ?? 0),
       beatSota: Boolean(baseSignals?.beatSota ?? synthesized.signals.beatSota),
       coreEvidenceReady: Boolean(baseSignals?.coreEvidenceReady ?? synthesized.signals.coreEvidenceReady),
+      prePaperPruningRecommended: Boolean(
+        baseSignals?.prePaperPruningRecommended ?? synthesized.signals.prePaperPruningRecommended
+      ),
+      accumulatedComponentCount: Number(
+        baseSignals?.accumulatedComponentCount ?? synthesized.signals.accumulatedComponentCount ?? 0
+      ),
       triedLayers: Array.isArray(baseSignals?.triedLayers)
         ? baseSignals.triedLayers.map((x) => scrubPortalText(x, 12)).filter(Boolean)
         : synthesized.signals.triedLayers,
@@ -2856,6 +2667,83 @@ function extractSingleTopicDataset({
     isolatedMode,
     redactSiblingFn,
   });
+  const mathTheory = harvestTopicMathTheory(canonicalRoot, { topicId, paperKit });
+
+  const rawPruning = isPlainObject(bb.pruningReport) ? bb.pruningReport : null;
+  const pruningReport = rawPruning
+    ? {
+        evaluatedAt: typeof rawPruning.evaluatedAt === 'string' ? rawPruning.evaluatedAt : null,
+        recommendedBranchId: scrubPortalText(
+          rawPruning.recommendedBranchId || rawPruning.recommendedBranch?.branchId || '',
+          24
+        ),
+        recommendedLabel: scrubPortalText(
+          rawPruning.recommendedLabel || rawPruning.recommendedBranch?.label || '',
+          120
+        ),
+        prunedComponents: Array.isArray(rawPruning.prunedComponents || rawPruning.prunedComponentIds)
+          ? (rawPruning.prunedComponents || rawPruning.prunedComponentIds).map((x) => scrubPortalText(x, 80)).filter(Boolean)
+          : [],
+        componentCount: Number(
+          rawPruning.componentCount ?? (Array.isArray(rawPruning.componentVerdicts) ? rawPruning.componentVerdicts.length : 0)
+        ),
+        negativeDragCount: Number(
+          rawPruning.negativeDragCount ?? (Array.isArray(rawPruning.negativeDragIds) ? rawPruning.negativeDragIds.length : 0)
+        ),
+        bloatCount: Number(
+          rawPruning.bloatCount ?? (Array.isArray(rawPruning.redundantBloatIds) ? rawPruning.redundantBloatIds.length : 0)
+        ),
+        essentialCount: Number(
+          rawPruning.essentialCount ?? (Array.isArray(rawPruning.essentialComponents) ? rawPruning.essentialComponents.length : 0)
+        ),
+        summary: scrubPortalText(rawPruning.summary || '', 420),
+      }
+    : null;
+
+  const rawClaimFile = readJsonFileSafe(canonicalRoot, path.join(topicMemDir, 'claim-ablation-map.json'));
+  const rawClaimMap = isPlainObject(rawClaimFile)
+    ? rawClaimFile
+    : isPlainObject(bb.claimAblationSummary)
+      ? bb.claimAblationSummary
+      : null;
+  const claimAblationSummary = isPlainObject(rawClaimMap)
+    ? {
+        totalClaims: Number(
+          rawClaimMap.totalClaims ?? rawClaimMap.claimCount ?? (Array.isArray(rawClaimMap.claims) ? rawClaimMap.claims.length : 0)
+        ),
+        coveredClaimsCount: Number(
+          rawClaimMap.coveredClaimsCount ??
+            rawClaimMap.claimCount ??
+            (Array.isArray(rawClaimMap.claims)
+              ? rawClaimMap.claims.filter((c) => !Array.isArray(rawClaimMap.uncoveredClaimIds) || !rawClaimMap.uncoveredClaimIds.includes(c.claimId)).length
+              : 0)
+        ),
+        uncoveredClaimIds: Array.isArray(rawClaimMap.uncoveredClaimIds)
+          ? rawClaimMap.uncoveredClaimIds.map((x) => scrubPortalText(x, 24)).filter(Boolean)
+          : [],
+        totalVariants: Number(
+          rawClaimMap.totalVariants ??
+            rawClaimMap.variantCount ??
+            (Array.isArray(rawClaimMap.measuredVariants)
+              ? rawClaimMap.measuredVariants.length
+              : Array.isArray(rawClaimMap.plannedVariants)
+                ? rawClaimMap.plannedVariants.length
+                : 0)
+        ),
+        auxiliaryVariantsCount: Number(
+          rawClaimMap.auxiliaryVariantsCount ??
+            (Array.isArray(rawClaimMap.measuredVariants)
+              ? rawClaimMap.measuredVariants.filter((v) => v?.ablationRole === 'auxiliary_analysis' || (Array.isArray(v?.claimRefs) && v.claimRefs.includes('AUX'))).length
+              : 0)
+        ),
+        weakClaimIds: Array.isArray(rawClaimMap.weakClaimIds || rawClaimMap.weakClaims)
+          ? (rawClaimMap.weakClaimIds || rawClaimMap.weakClaims).map((x) => scrubPortalText(isPlainObject(x) ? x.claimId || '' : String(x), 24)).filter(Boolean)
+          : [],
+        betterDesignVariants: Array.isArray(rawClaimMap.betterDesignVariants || rawClaimMap.betterDesignCandidates)
+          ? (rawClaimMap.betterDesignVariants || rawClaimMap.betterDesignCandidates).map((x) => scrubPortalText(isPlainObject(x) ? x.paperRowLabel || x.branchId || '' : String(x), 120)).filter(Boolean)
+          : [],
+      }
+    : null;
 
   return {
     topicId,
@@ -2867,7 +2755,14 @@ function extractSingleTopicDataset({
     sixBridgeRadar,
     brainstorm,
     ultraTransfer,
+    pruningReport,
+    claimAblationSummary,
     isChampionTopic: rawStatus === 'SUCCEEDED',
+    archGeneration: scrubPortalText(bb.archGeneration || portfolioTopicEntry?.archGeneration || explorationAdvisor?.signals?.archGeneration || 'G1', 12),
+    paradigmFamily: scrubPortalText(bb.paradigmFamily || portfolioTopicEntry?.paradigmFamily || explorationAdvisor?.signals?.paradigmFamily || 'default-shared-harness', 64),
+    originTrack: scrubPortalText(bb.originTrack || portfolioTopicEntry?.originTrack || 'initial', 48),
+    searchRoundsCompleted: Number(bb.searchRoundsCompleted ?? countSearchOptimizationRounds(rounds)),
+    maxOptRoundsPerTopic: Number(bb.maxOptRoundsPerTopic || portfolioObj?.maxOptRoundsPerTopic || projectObj?.maxOptRoundsPerTopic || 4),
     completedRounds: completedRoundsCount,
     roundsPerTopic: Number(bb.roundsPerTopic || projectObj?.roundsPerTopic || 10),
     currentTrack: scrubPortalText(bb.currentTrack || 'explore-sites', 40),
@@ -2909,6 +2804,7 @@ function extractSingleTopicDataset({
       : [],
     paperKit,
     heroOverview,
+    mathTheory,
     updatedAt: typeof bb.updatedAt === 'string' ? bb.updatedAt : null,
   };
 }
@@ -3069,6 +2965,9 @@ export function collectProjectPortalDataset({
     'groupId',
     'parent',
     'dataParent',
+    'archGeneration',
+    'paradigmFamily',
+    'originTrack',
   ]);
   const deepRedactIsolatedSiblings = (val) => {
     if (!isolatedMode || val === null || val === undefined) return val;
@@ -3207,6 +3106,10 @@ export function collectProjectPortalDataset({
     succeededCount: topics.filter((t) => t.status === 'SUCCEEDED').length,
     activeCount: topics.filter((t) => t.status === 'ACTIVE').length,
     pivotedCount: topics.filter((t) => t.status.startsWith('PIVOTED')).length,
+    activeArchGeneration: scrubPortalText(portfolioObj.activeArchGeneration || topics[topics.length - 1]?.archGeneration || 'G1', 12),
+    exhaustedParadigms: !isolatedMode && Array.isArray(portfolioObj.exhaustedParadigms)
+      ? portfolioObj.exhaustedParadigms.map((e) => scrubPortalText(isPlainObject(e) ? e.paradigmFamily || e.family || '' : String(e || ''), 64)).filter(Boolean)
+      : [],
     topics: topics.map((t) => ({
       topicId: t.topicId,
       title: t.title,
@@ -3226,6 +3129,8 @@ export function collectProjectPortalDataset({
       deltaVsSotaPct: t.deltaVsSotaPct,
       isFavorableVsSota: t.isFavorableVsSota,
       hasPaperKit: Boolean(t.paperKit),
+      hasMathTheory: Boolean(t.mathTheory),
+      mathTheoryMode: t.mathTheory ? t.mathTheory.mode : '',
       recommendedAxis: t.explorationAdvisor ? t.explorationAdvisor.recommendedAxis : 'VERTICAL_METHOD_ITERATION',
       coreFinding: t.coreFinding,
     })),

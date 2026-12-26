@@ -49,6 +49,8 @@ const ROLE_PARTITION_SPECS = [
     ['work/visual-reviews/**'], '^work/visual-reviews/.*$'],
   ['res-illustrator', 'illustrator', 'Hero Method Overview Illustrator (Dual-Anchor Editable SVG & 6-Style Studio)', 'Compiles Phase 3 finalization Figure 1 Hero Method Overview (Substance x Style blueprint, 6-layer editable .svg, .drawio, .pdf, *_gray.png) under work/overview/**.', false,
     ['work/overview/**'], '^work/overview/.*$'],
+  ['res-theorist', 'theorist', 'Mathematical Theorist & Formal Advantage Analyst', 'Derives code-anchored mathematical guarantees, SymPy/Monte-Carlo machine-verified proofs, or honest complexity & failure boundaries under work/theory/**.', false,
+    ['work/theory/**'], '^work/theory/.*$'],
 ];
 
 /**
@@ -594,11 +596,16 @@ export function adjudicatePostTurnViolation(opts = {}) {
   }
   const ring1Attr = (typeof queryPathWriteAttribution === 'function' ? queryPathWriteAttribution : () => 'none')(attrState, relPosix, normRole, snapCreatedMs);
   let unconfirmedSource = '';
+  if (onlyControlPlane || isIsolatedWorktree) return rollbackOutcome(POST_TURN_OUTCOMES.ROLLBACK_CONFIRMED_SELF, 'isolated-worktree');
   if (ring1Attr === 'other') unconfirmedSource = 'attributed-to-other-writer';
   else if (ring1Attr === 'self') return rollbackOutcome(POST_TURN_OUTCOMES.ROLLBACK_CONFIRMED_SELF, 'ring1-hook-attributed');
-  else if (onlyControlPlane || isIsolatedWorktree) return rollbackOutcome(POST_TURN_OUTCOMES.ROLLBACK_CONFIRMED_SELF, 'isolated-worktree');
   else if (forbidStaleWorkRollback) unconfirmedSource = 'legacy-stale-snapshot';
-  else if (effectiveExecSource !== 'subagent-post') {
+  else if (effectiveExecSource === 'cli-turn' && (!relPosix.startsWith('work/') ||
+      ambiguousSharedTurn || concurrentSharedWritersAtStart || credentialMismatch || epochAdvanced)) {
+    // External producers are never covered by a CLI checkout lease. Preserve
+    // unproven bytes as a conflict, not as an accepted research artifact.
+    unconfirmedSource = 'unconfirmed-shared-cli';
+  } else if (effectiveExecSource !== 'subagent-post') {
     if (ambiguousSharedTurn || credentialMismatch) unconfirmedSource = 'ambiguous-shared-turn';
     else return rollbackOutcome(POST_TURN_OUTCOMES.ROLLBACK_CONFIRMED_SELF, effectiveExecSource);
   } else {

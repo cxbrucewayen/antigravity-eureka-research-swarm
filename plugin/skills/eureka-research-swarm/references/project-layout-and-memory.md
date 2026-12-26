@@ -27,10 +27,11 @@
     ├── plan/                                           # 【思考卡片、计划外决策卡与经验蒸馏报告寄宿区 —— 0 新增顶层目录】
     │   ├── DECISION_BRIEF.md                           # [人读 <=35行，零黑话] 计划外变更 4 段大白话决策卡
     │   ├── RETRO_REPORT.md                             # [人读 <=55行，零黑话] @res-curator 双层经验蒸馏提案报告（A/B/C 审核）
-    │   ├── problem-sheet.md & method-protocol.md & claim-matrix.md & evolution/ & schedule/cleanup-report.md
-    ├── topics/<T>/{TOPIC.md, rounds/round-01..10.md, methods/r01..r10/}  # 仅留胜出源码；淘汰 b*/ 已删净
-    ├── experiments/<T>/r01..r10/{raw/{metrics,branches-summary}.json, figures/} # artifacts/** 每轮结束即物理清空
+    │   ├── problem-sheet.md & method-protocol.md & paradigm-escape-G<N>.md & claim-matrix.md & evolution/ & schedule/cleanup-report.md
+    ├── topics/<T>/{TOPIC.md, rounds/round-01..XX.md, methods/r01..rXX/}  # 每题 <=4 轮 search + 按需 evidence；仅留胜出源码，淘汰 b*/ 已删净
+    ├── experiments/<T>/r01..rXX/{raw/{metrics,branches-summary}.json, figures/} # artifacts/** 每轮结束即物理清空
     ├── overview/<T>/{blueprint,assets,preview,export}/ # @res-illustrator 结题专属写沙箱（overview-blueprint.json, style-dna.json, 6层 .svg/.drawio/.pdf/.png/*_gray.png, overview-manifest.json）
+    ├── theory/<T>/                                     # @res-theorist 三时机（结题/写论文/用户指定）专属写沙箱（THEORY_ANALYSIS.md <=90L, theory-manifest.json, verify_theory.py, verification-report.json）
     ├── figures/<T>/{contracts,src,preview,export}/     # @res-visualizer 独占写沙箱（figure-contract.json, Draw.io/Python 源, PDF/SVG/PNG/*_gray.png, figure-manifest.json）
     ├── reviews/ & visual-reviews/ & repro-reports/ & extensions/ # 四大互不相交双向零信任硬隔离区（visual-reviews/ <=25L 归 @res-art-critic 唯读盲审独占）
     └── deliverables/paper-kit/                         # [终局四大件] code/ + results/ + [可选] method_and_experiments_draft.md + MANIFEST & refs.bib
@@ -69,8 +70,8 @@
 
 1. **Phase 0 开题确认硬门禁（`kickoff`）与双模自动默认绑定**：
    - `project-init` 默认传 `--require-kickoff --interaction-mode interactive`（未传 `--retro-mode` 时自动绑定：`interactive -> manual`，`autonomous -> auto`；传 `--retro-mode off` 可关闭经验蒸馏）。未 `kickoff approve` 前硬拦实验/代码区写入与重算力分配（`KICKOFF_APPROVAL_REQUIRED`）。
-2. **7 类计划外变更硬件决策门（`DECISION_BRIEF.md <=35` 行）与 `@res-curator` 经验审核门（`RETRO_REPORT.md <=55` 行）**：
-   - **7 类计划外变更触发器**：① `TACTICAL_PIVOT`、② `TOPIC_SWITCH`、③ `STRATEGIC_REFRAME`（双档均必停！）、④ `NOVELTY_COLLISION`、⑤ `PROTOCOL_CHANGE` / `BASELINE_SUBSTITUTION`、⑥ `UNPLANNED_ROLE_FORGE`、⑦ `BUDGET_ESCALATION` / `STRIKE_ESCALATION`。`interactive` 档挂锁 `pendingUserDecision`（`USER_DECISION_REQUIRED`），`swarm_wait` `0ms` 返回 `userDecisionRequired: true` 并冻结后台 CLI 子进程零空耗。
+2. **8 类计划外变更硬件决策门（`DECISION_BRIEF.md <=35` 行）与 `@res-curator` 经验审核门（`RETRO_REPORT.md <=55` 行）**：
+   - **8 类计划外变更触发器**：① `TACTICAL_PIVOT`、② `TOPIC_SWITCH`、③ `PARADIGM_ESCAPE`（连续 3 个 `Ti` 同底座见顶触发双引擎破框，默认推荐 `C` 顶刊异构新架构 + 从 0 重构同轮实证 PK）、④ `STRATEGIC_REFRAME`（双档均必停！）、⑤ `NOVELTY_COLLISION`、⑥ `PROTOCOL_CHANGE` / `BASELINE_SUBSTITUTION`、⑦ `UNPLANNED_ROLE_FORGE`、⑧ `BUDGET_ESCALATION` / `STRIKE_ESCALATION`。`interactive` 档挂锁 `pendingUserDecision`（`USER_DECISION_REQUIRED`），`swarm_wait` `0ms` 返回 `userDecisionRequired: true` 并冻结后台 CLI 子进程零空耗。
    - **`@res-curator` 双模审核门**：在 `manual` 档（或用户主动要求“总结本次科研经验”）下，`retro propose` 写入 `<=55` 行大白话 `work/plan/RETRO_REPORT.md` 并置 `pendingRetroApproval`（`awaitingTurnYield: true`），`swarm_wait` `0ms` 返回 `retroApprovalRequired: true`；在 `auto` 档下，`@res-curator` 直接运行 `retro apply --auto` 先备份 `snapshots/gen-XXX` 再原子入库（注：`manual` 档下严禁传 `--auto` 绕锁，硬拦 `MANUAL_RETRO_APPROVAL_REQUIRED`）。
    - **三环防越权与防同回合自批（Turn-Yield Anti-Self-Approval）**：任何后台 Worker 越权调 `decision approve`、`decision policy`、`kickoff approve` 或 `retro apply` 一律硬拒 **`FORBIDDEN_WORKER_GOVERNANCE_APPROVAL`**；主控在同一回合未停表交还输入框前若企图自调 `decision approve` 或 `manual` `retro apply` 一律硬拒 **`SELF_APPROVAL_SAME_TURN_BLOCKED`**（伪造 `Bash` 管道跑 `stop-gate.mjs` 亦被会话与进程树双重识破拦截），必须向用户展示 `A / B / C` 选项并结束当前回合（由真实宿主 `Stop` 钩子翻转 `awaitingTurnYield = false`）后，下一回合凭用户回复执行解锁！
 3. **防虚报涨分与每轮封板净室双清（`prune-round`）**：`memory record-round --beat-sota true` 检出失衡涨分硬拒 `UNFAIR_GAIN_REJECTED`；封板前物理删净淘汰分支 `methods/rXX/b*/` 并清空 `experiments/<T>/rXX/artifacts/**` 全部大权重/大缓存。
@@ -83,24 +84,28 @@
 # 1) 开局建项（默认 interactive -> retro-mode manual）、开题放行、双模计划外变更决策门、净室巡检、顶刊图表门禁与文档纯净度门禁
 node "<plugin-root>/hooks/research-ledger-cli.mjs" project-init \
   --mode <auto|greenfield|mount|fast-track> --domain <cs-domain> --preset <lite|standard|full> \
-  --rounds-per-topic 10 --topic "T1" --title "<标题>" --require-kickoff --interaction-mode <interactive|autonomous> [--retro-mode <manual|auto|off>] [--json]
+  [--max-opt-rounds-per-topic 4] [--paradigm-stagnation-topics 3] [--incubation-topics-per-gen 3] [--paradigm-family "<slug>"] \
+  --topic "T1" --title "<标题>" --require-kickoff --interaction-mode <interactive|autonomous> [--retro-mode <manual|auto|off>] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" kickoff <status|approve> --cwd <dir> [--note "<user tweaks>"] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" decision <status|request|approve|policy> --cwd <dir> [...] [--json]
+node "<plugin-root>/hooks/research-ledger-cli.mjs" brainstorm record --cwd <dir> [--scope <topic|paradigm>] [...] [--json]
+node "<plugin-root>/hooks/research-ledger-cli.mjs" ultra-probe record --cwd <dir> --topic "T1" [--probe-scope <micro|architecture>] [...] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" layout-check [--cwd <dir>] [--strict] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" viz-check [--cwd <dir>] [--topic "T1"] [--strict] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" hero-viz-check [--cwd <dir>] [--topic "T1"] [--strict] [--json]
+node "<plugin-root>/hooks/research-ledger-cli.mjs" theory-check [--cwd <dir>] [--topic "T1"] [--authorize --trigger <finalization|paper-draft|user-requested>] [--strict] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" image-config <set|status|test|set-policy|clear> [--cwd <dir>] [--topic "T1"] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" doc check [--cwd <dir>] [--topic "T1"] [--deliverables] [--paper-kit] [--json]
 
 # 2) P1 多分支提案（predictedMetrics: null）、1 波去重冻结矩阵、一线实证吹哨与主控独立四问裁决
-node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution propose --cwd <dir> --topic "T1" --round <1..10> --branch <b1..bk> \
-  --operator <local_mutation|compatible_crossover|simplify_replace|novel_exploration> --modality <code-plugin|data-pipeline|config-override|source-patch> \
-  --site "<位点>" [--parent <R0|rXX>] [--data-parent <R0|rXX>] [--donors "d1"] [--layer <L1|L2|L3|L4>] --hypothesis "<原因假设>" [--json]
-node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution freeze-matrix --cwd <dir> --topic "T1" --round <1..10> [--mode <search|evidence|correction>] [--json]
+node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution propose --cwd <dir> --topic "T1" --round <1..XX> --branch <b1..bk> \
+  --operator <local_mutation|compatible_crossover|simplify_replace|novel_exploration|paradigm_rebuild> --modality <code-plugin|data-pipeline|config-override|source-patch|standalone-arch> \
+  [--site "<位点>"] [--paradigm-family "<slug>"] [--escape-engine <top_venue_paradigm|zero_base_design>] [--parent <R0|rXX>] [--data-parent <R0|rXX>] [--donors "d1"] [--layer <L1|L2|L3|L4>] --hypothesis "<原因假设>" [--json]
+node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution freeze-matrix --cwd <dir> --topic "T1" --round <1..XX> [--mode <search|evidence|correction>] [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution challenge --cwd <dir> --topic "T1" [--round <r>] --role <res-specialist|fw-integrator|res-evolver|res-reviewer> \
-  --kind <BOTTLENECK_MISMATCH|CEILING_LOCKED|EVAL_FLAW|SERENDIPITY> --claim "<text>" --evidence-refs "<work/rel>" --sanity-checked true --proposed-action "<text>" [--json]
+  --kind <BOTTLENECK_MISMATCH|CEILING_LOCKED|FRAMEWORK_LOCAL_OPTIMUM|EVAL_FLAW|SERENDIPITY> --claim "<text>" --evidence-refs "<work/rel>" --sanity-checked true --proposed-action "<text>" [--json]
 node "<plugin-root>/hooks/research-ledger-cli.mjs" evolution audit-challenge --cwd <dir> --topic "T1" --challenge-id <CH-xxx> \
-  --verdict <REJECT_SLOPPY_TRY|APPROVE_TACTICAL_PIVOT|EARLY_STOP_SWITCH_TOPIC|ESCALATE_STRATEGIC_REFRAME> \
+  --verdict <REJECT_SLOPPY_TRY|APPROVE_TACTICAL_PIVOT|EARLY_STOP_SWITCH_TOPIC|APPROVE_PARADIGM_ESCAPE|ESCALATE_STRATEGIC_REFRAME> \
   --q1-impl-clean <true|false> --q2-fairness-checked <true|false> --q3-sunk-cost-checked <true|false> [--reviewer-ref "work/reviews/<f>.md"] --rationale "<依据>" [--json]
 
 # 3) R0 基线锁死、五通道查重、单轮防虚报入账（自动 prune-round）、历史复盘、血缘导出与结题

@@ -15,6 +15,7 @@
  * Strictly acyclic Layer-2 module: imports `./lib-board-store.mjs` and foundational guards only;
  * ZERO imports from `lib-swarm-reactor.mjs` or `swarm-mcp-server.mjs`.
  */
+import { readRuntimeControl, withAdmission } from './lib-runtime-control.mjs';
 import { execFileSync } from 'node:child_process';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
@@ -609,6 +610,10 @@ export function refreshSubagentWakeSnapshotUnlocked({
   member.activeSnapshotSeq = headSeq;
   member.activeSnapshotEpoch = snap.workspaceEpoch;
   member.activeTurnId = turnId;
+  if (!keptTurnId) {
+    member.controlEpoch = readRuntimeControl(mainRoot).controlEpoch;
+    delete member.confirmedStopTurnId;
+  }
   member.snapshotActiveTurn = true;
   member.hadConcurrentSharedOverlap = concurrentAtStart;
   member.turnStartSeq = headSeq;
@@ -631,6 +636,7 @@ export function provisionWorkerWorkspaceAndRosterEntryUnlocked({
   fork,
   addedBy,
   wakingCaller,
+  roundId = '',
 }) {
   let workerCwd = mainRoot;
   let worktreePath = null;
@@ -656,11 +662,17 @@ export function provisionWorkerWorkspaceAndRosterEntryUnlocked({
     ? `@${item.workerName} ${item.workerBrief}`
     : `@${item.workerName} [swarm:${slug}] ${item.workerBrief}`;
 
-  const msg = appendBoardMessageUnlocked(boardDir, meta, {
-    agent: addedBy,
-    text: taggedBrief,
-    kind: 'brief',
-  });
+  let msg;
+  try {
+    msg = withAdmission(mainRoot, () => appendBoardMessageUnlocked(boardDir, meta, {
+      agent: addedBy, text: taggedBrief, kind: 'brief', roundId,
+    }));
+  } catch (err) {
+    if (worktreePath && err.code === 'SWARM_CONTROL_BLOCKED') {
+      removeIsolatedWorktree(mainRoot, { worktreePath, worktreeBranch });
+    }
+    throw err;
+  }
 
   const instanceId = mintMemberInstanceId(item.workerName);
   const memberRecord = {
@@ -678,6 +690,7 @@ export function provisionWorkerWorkspaceAndRosterEntryUnlocked({
     baseCommit,
     fork: fork ? String(fork) : null,
     addedBy,
+    ...(roundId ? { roundId, roundJoinedSeq: preBriefSeq } : {}),
     cliSessionId: null,
     pid: null,
     lastReadSeq: preBriefSeq,
@@ -724,6 +737,7 @@ export function enforceSubagentPostTurnGateUnlocked({
   priorSubagentTurnId = '',
   frictionModule = 'plugin/hooks/swarm-mcp-server.mjs:handlePostMessage',
   evaluateStopContractFn = null,
+  terminalReport = false,
 }) {
   const workerCwd = member.cwd || mainRoot;
   const isSharedMain = sameResolvedDir(workerCwd, mainRoot);
@@ -796,7 +810,7 @@ export function enforceSubagentPostTurnGateUnlocked({
   }
 
   const postMentions = extractMentions(msgText);
-  const isHandoffOrFinalPost =
+  const isHandoffOrFinalPost = terminalReport ||
     postMentions.length > 0 ||
     /\[done\]|(?:_STATUS|VERDICT|EVOLVE_DECISION)\s*:/i.test(msgText) ||
     isStageAndBailTurnText(msgText);

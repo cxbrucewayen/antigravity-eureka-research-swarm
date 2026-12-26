@@ -1,3 +1,4 @@
+import { RELEASE_HOOK_COUNT } from './release-fixture.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -514,13 +515,17 @@ test('T284: Complete bilingual (zh & en) dataset integrity in window.EUREKA_SHOW
     assert.equal(Object.hasOwn(data.i18n.en, key), true, `Missing en i18n key for HTML data-i18n="${key}"`);
   }
 
-  // 3. Exact architectural counts: 19 specialist roles (18 + 1 @user-liaison), 6 CS domains, 9 hosts, 4 phases, 3 portal layers, 18 M-01..M-18 tactics across 6 axes
-  assert.equal(data.agents.length, 19, 'Must define 19 specialist roles (18 + 1 @user-liaison)');
-  assert.equal(new Set(data.agents.map((a) => a.id)).size, 19, 'All 19 agent IDs must be unique');
+  // 3. Exact architectural counts: 20 specialist roles (19 + 1 @user-liaison), 6 CS domains, 9 hosts, 4 phases, 3 portal layers, 18 M-01..M-18 tactics across 6 axes
+  assert.equal(data.agents.length, 20, 'Must define 20 specialist roles (19 + 1 @user-liaison)');
+  assert.equal(new Set(data.agents.map((a) => a.id)).size, 20, 'All 20 agent IDs must be unique');
   assert.ok(data.agents.some((a) => a.id === 'res-visualizer'), 'Must include @res-visualizer');
   assert.ok(
     data.agents.some((a) => a.id === 'res-illustrator' && a.group === 'evolution' && a.allow === 'work/overview/**'),
     'Must include @res-illustrator in evolution group owning work/overview/**'
+  );
+  assert.ok(
+    data.agents.some((a) => a.id === 'res-theorist' && a.group === 'evolution' && a.allow === 'work/theory/**'),
+    'Must include @res-theorist in evolution group owning work/theory/**'
   );
   assert.ok(data.agents.some((a) => a.id === 'res-art-critic' && a.group === 'audit'), 'Must include @res-art-critic in audit group');
   for (const ag of data.agents) {
@@ -547,14 +552,15 @@ test('T284: Complete bilingual (zh & en) dataset integrity in window.EUREKA_SHOW
   const expectedTactics = Array.from({ length: 18 }, (_, i) => `M-${String(i + 1).padStart(2, '0')}`);
   assert.deepEqual(tacticIds, expectedTactics, 'Wisdom Layer 1 must expose authentic M-01..M-18 tactics across 6 axes');
 
-  // 4. v3.1.0 metadata, 3-Tier Lite / Standard / Ultra thinking modes, Objective Reviewer & 6-Bridge Radar bilingual integrity
-  assert.equal(data.meta.version, 'v3.1.0', 'Showcase dataset meta.version must be v3.1.0');
-  assert.ok(data.meta.moduleCount >= 38, 'Showcase dataset meta.moduleCount must reflect >=38 acyclic modules');
+  // 4. v3.3.0 metadata, 3-Tier Lite / Standard / Ultra thinking modes, Objective Reviewer & 6-Bridge Radar bilingual integrity
+  assert.equal(data.meta.version, 'v3.3.0', 'Showcase dataset meta.version must be v3.3.0');
+  assert.equal(data.meta.moduleCount, RELEASE_HOOK_COUNT);
   assert.equal(/\bv2\.8\.1\b/.test(indexHtml), false, 'docs/index.html must not contain stale v2.8.1 badge');
   assert.equal(/\bv2\.9\.0\b/.test(indexHtml), false, 'docs/index.html must not contain stale v2.9.0 badge');
   assert.equal(/\bv2\.9\.1\b/.test(indexHtml), false, 'docs/index.html must not contain stale v2.9.1 badge');
   assert.equal(/\bv3\.0\.0\b/.test(indexHtml), false, 'docs/index.html must not contain stale v3.0.0 badge');
-  assert.match(indexHtml, /\bv3\.1\.0\b/, 'docs/index.html must display v3.1.0 version badges');
+  assert.equal(/\bv3\.2\.2\b/.test(indexHtml), false, 'docs/index.html must not contain stale v3.2.2 badge');
+  assert.match(indexHtml, /\bv3\.3\.0\b/, 'docs/index.html must display v3.3.0 version badges');
 
   assert.ok(
     data.thinkingModes?.lite && data.thinkingModes?.standard && data.thinkingModes?.ultra,
@@ -692,9 +698,9 @@ test('T286: Interactive DOM execution test, 43/43 shared DOM contract IDs, and i
   vm.runInNewContext(dataJs, vmCtx, { filename: 'showcase-data.js' });
   vm.runInNewContext(appJs, vmCtx, { filename: 'showcase-app.js' });
 
-  // 1. Initial boot rendered all 19 agents, 5 pain points, and Chinese hero copy
+  // 1. Initial boot rendered all 20 agents, 5 pain points, and Chinese hero copy
   assert.equal(dom.document.getElementById('pain-points-grid').children.length, 5);
-  assert.equal(dom.document.getElementById('agents-grid').children.length, 19);
+  assert.equal(dom.document.getElementById('agents-grid').children.length, 20);
 
   // 2. Switch language zh -> en and verify Hero title & document lang update
   const enBtn = dom.document.querySelector('[data-set-lang="en"]');
@@ -722,11 +728,11 @@ test('T286: Interactive DOM execution test, 43/43 shared DOM contract IDs, and i
   dom.dispatchClick(dom.document.querySelector('[data-portal-layer="paper"]'));
   assert.match(dom.document.getElementById('portal-stage-body').textContent, /\\begin\{tabular\}/);
 
-  // 5. Filter agents to "audit" (3 blind-audit specialists incl. @res-art-critic) & "evolution" (6 wrap-up specialists incl. @res-illustrator), then switch host to "codex"
+  // 5. Filter agents to "audit" (3 blind-audit specialists incl. @res-art-critic) & "evolution" (7 wrap-up specialists incl. @res-illustrator & @res-theorist), then switch host to "codex"
   dom.dispatchClick(dom.document.querySelector('[data-agent-group="audit"]'));
   assert.equal(dom.document.getElementById('agents-grid').children.length, 3);
   dom.dispatchClick(dom.document.querySelector('[data-agent-group="evolution"]'));
-  assert.equal(dom.document.getElementById('agents-grid').children.length, 6);
+  assert.equal(dom.document.getElementById('agents-grid').children.length, 7);
   dom.dispatchClick(dom.document.querySelector('[data-agent-id="res-illustrator"]'));
   assert.match(dom.document.getElementById('agent-detail-panel').textContent, /HERO_VISUAL_STATUS/);
   assert.match(dom.document.getElementById('agent-detail-panel').textContent, /work\/overview\/\*\*/);
@@ -773,13 +779,13 @@ test('T287: LaTeX tabular export & evergreen AI install prompt accuracy', () => 
   }
 });
 
-test('T288: v3.1.0 Interactive 3-Tier Lite / Standard / Ultra Thinking Mode switcher, @res-illustrator Hero Overview Studio, Objective Reviewer & Phased 6-Bridge Radar (ZH & EN)', () => {
+test('T288: v3.2.2 Interactive 3-Tier Lite / Standard / Ultra Thinking Mode switcher, @res-illustrator Hero Overview Studio, Objective Reviewer & Phased 6-Bridge Radar (ZH & EN)', () => {
   const indexHtml = fs.readFileSync(INDEX_HTML_PATH, 'utf8');
   const standaloneHtml = fs.readFileSync(STANDALONE_HTML_PATH, 'utf8');
   const dataJs = fs.readFileSync(DATA_JS_PATH, 'utf8');
   const appJs = fs.readFileSync(APP_JS_PATH, 'utf8');
 
-  assert.match(standaloneHtml, /\bv3\.1\.0\b/, 'Standalone bundle must carry v3.1.0 version');
+  assert.match(standaloneHtml, /\bv3\.2\.2\b/, 'Standalone bundle must carry v3.2.2 version');
   assert.equal(/\bv2\.8\.1\b/.test(standaloneHtml), false, 'Standalone bundle must have 0 stale v2.8.1 strings');
   assert.equal(/\bv2\.9\.0\b/.test(standaloneHtml), false, 'Standalone bundle must have 0 stale v2.9.0 strings');
   assert.equal(/\bv2\.9\.1\b/.test(standaloneHtml), false, 'Standalone bundle must have 0 stale v2.9.1 strings');

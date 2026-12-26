@@ -26,7 +26,7 @@ description: >-
 
 1. **逐项对齐接口契约、防捷径/防泄漏边界与顶会行规细节**：
    - 阅读 `arch-spec.md`、`eval-conventions.md` 与 `work/framework/interfaces/`，核对输入输出 Schema、`n_test` 校验、`E3` 最弱切片分母、预热剥离、`fsync` 状态及 `--smoke` 最小冒烟分支；
-   - 若负责四模态运行器，确保同时兼容运行期同轮分片路径 `methods/rXX/b1..bk/` 与 `P3` 裁剪提拔后的平铺路径 `methods/rXX/`。
+   - 若负责五模态运行器，确保同时兼容运行期同轮分片路径 `methods/rXX/b1..bk/`、裁剪提拔后的平铺路径 `methods/rXX/`，以及跨代破框时不依赖 `work/framework/modules/` 直连 `loader/ + evaluator/` 的 `standalone-arch` 独立架构入口。
 2. **高确定性模块化实现（`work/framework/<assigned-slice>/`）**：
    - 用纯函数或显式上下文对象封装状态，严禁未受控全局随机源，消除跨模块隐式全局变量污染；
    - `mount` 模式下通过只读流或切分索引访问用户原有数据，绝不原地写入或复制大体积原始数据；

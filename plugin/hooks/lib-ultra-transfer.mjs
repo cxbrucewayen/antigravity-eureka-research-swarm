@@ -18,7 +18,12 @@ export const ULTRA_SEARCH_CAP_DEFAULTS = Object.freeze({
   maxPolishRounds: 3,
   microProbeMaxSeconds: 300,
   microProbeMaxLines: 100,
+  archProbeMaxSeconds: 600,
+  archProbeMaxLines: 250,
 });
+export const VALID_ULTRA_PROBE_SCOPES = Object.freeze(new Set(['micro', 'architecture']));
+const LEGACY_LOSS_PATCH_ONLY_RE =
+  /(?:\b(?:only|merely|just)\s+(?:an?\s+)?(?:aux(?:iliary)?\s+)?(?:loss|regulariz(?:er|ation)|penalty)\s+(?:term|patch|addon)\b|仅作为旧框架附属\s*(?:loss|损失|正则)|只加附属\s*(?:loss|损失|正则))/i;
 
 export const VALID_ULTRA_ENTRY_MODES = Object.freeze(new Set(['auto', 'user_seed']));
 export const VALID_COLLISION_VERDICTS = Object.freeze(new Set(['green_ocean', 'second_order_breakthrough', 'saturated_reject']));
@@ -99,6 +104,8 @@ function resolveEffectiveCaps(caps) {
     maxPolishRounds: pickPosInt('maxPolishRounds', ULTRA_SEARCH_CAP_DEFAULTS.maxPolishRounds),
     microProbeMaxSeconds: pickPosInt('microProbeMaxSeconds', ULTRA_SEARCH_CAP_DEFAULTS.microProbeMaxSeconds),
     microProbeMaxLines: pickPosInt('microProbeMaxLines', ULTRA_SEARCH_CAP_DEFAULTS.microProbeMaxLines),
+    archProbeMaxSeconds: pickPosInt('archProbeMaxSeconds', ULTRA_SEARCH_CAP_DEFAULTS.archProbeMaxSeconds),
+    archProbeMaxLines: pickPosInt('archProbeMaxLines', ULTRA_SEARCH_CAP_DEFAULTS.archProbeMaxLines),
   };
 }
 
@@ -531,9 +538,18 @@ export function recordUltraTransferSessionCore({
 export function recordUltraMicroProbeCore({
   cwd = process.cwd(), topicId = null, candidateId, scriptRelPath = '', durationSec = 0, lineCount = 0,
   passed = false, signalSummary = '', theoryDeviationNote = '', assumptionDeviations = '', empiricalTakeaway = '',
-  empiricalOverridesTheory, caps = ULTRA_SEARCH_CAP_DEFAULTS,
+  empiricalOverridesTheory, probeScope = 'micro', hostDependency = '', caps = ULTRA_SEARCH_CAP_DEFAULTS,
 } = {}) {
   const effCaps = resolveEffectiveCaps(caps);
+  const normScope = String(probeScope ?? 'micro').trim().toLowerCase() || 'micro';
+  if (!VALID_ULTRA_PROBE_SCOPES.has(normScope)) {
+    throw makeError('INVALID_ULTRA_PROBE_SCOPE', `Invalid probeScope "${probeScope}" (expected "micro" or "architecture").`);
+  }
+  if (normScope === 'architecture' && (String(hostDependency || '').trim().toLowerCase() === 'legacy_framework_loss_patch' || LEGACY_LOSS_PATCH_ONLY_RE.test(String(signalSummary ?? '')))) {
+    throw makeError('ULTRA_PARADIGM_ESCAPE_REQUIRES_STANDALONE_ARCH', 'Architecture-scope ultra probe cannot degrade into an auxiliary loss/regularizer patch attached to an exhausted host framework.');
+  }
+  const maxAllowedSec = normScope === 'architecture' ? effCaps.archProbeMaxSeconds : effCaps.microProbeMaxSeconds;
+  const maxAllowedLines = normScope === 'architecture' ? effCaps.archProbeMaxLines : effCaps.microProbeMaxLines;
   const cleanTopicId = normalizeOptionalTopicId(topicId);
   const cleanCandidateId = String(candidateId ?? '').trim();
   if (!cleanCandidateId || FORBIDDEN_OBJECT_KEYS.has(cleanCandidateId)) {
@@ -544,16 +560,16 @@ export function recordUltraMicroProbeCore({
   if (!Number.isFinite(numDuration) || numDuration < 0) {
     throw makeError('INVALID_MICRO_PROBE_METRICS', `"durationSec" must be a non-negative number (got "${durationSec}").`);
   }
-  if (numDuration > effCaps.microProbeMaxSeconds) {
-    throw makeError('ULTRA_MICRO_PROBE_TIMEOUT_EXCEEDED', `Micro-probe duration (${numDuration}s) exceeds ${effCaps.microProbeMaxSeconds}s ceiling.`);
+  if (numDuration > maxAllowedSec) {
+    throw makeError('ULTRA_MICRO_PROBE_TIMEOUT_EXCEEDED', `Micro-probe duration (${numDuration}s) exceeds ${maxAllowedSec}s ceiling.`);
   }
 
   const numLines = Number(lineCount);
   if (!Number.isFinite(numLines) || numLines < 0) {
     throw makeError('INVALID_MICRO_PROBE_METRICS', `"lineCount" must be a non-negative number (got "${lineCount}").`);
   }
-  if (numLines > effCaps.microProbeMaxLines) {
-    throw makeError('ULTRA_MICRO_PROBE_BLOAT_EXCEEDED', `Micro-probe script lineCount (${numLines}) exceeds ${effCaps.microProbeMaxLines}-line ceiling.`);
+  if (numLines > maxAllowedLines) {
+    throw makeError('ULTRA_MICRO_PROBE_BLOAT_EXCEEDED', `Micro-probe script lineCount (${numLines}) exceeds ${maxAllowedLines}-line ceiling.`);
   }
 
   const cleanSignal = sanitizeUltraText(signalSummary, 360);
@@ -628,7 +644,7 @@ export function recordUltraMicroProbeCore({
   if (cleanDeviation && !targetCand.assumptionDeviations) targetCand.assumptionDeviations = cleanDeviation;
   if (cleanTakeaway) targetCand.empiricalTakeaway = cleanTakeaway;
   targetCand.microProbe = {
-    verified: boolPassed, passed: boolPassed, empiricalVerdict, theoryDeviationNote: cleanDeviation,
+    verified: boolPassed, passed: boolPassed, probeScope: normScope, empiricalVerdict, theoryDeviationNote: cleanDeviation,
     empiricalTakeaway: cleanTakeaway, empiricalOverridesTheory: resolvedOverrides,
     realityFirstPrinciple: ULTRA_REALITY_FIRST_PRINCIPLE, scriptRelPath: cleanScriptRel,
     durationSec: numDuration, lineCount: Math.floor(numLines), signalSummary: cleanSignal, recordedAt: nowIso,
@@ -637,7 +653,7 @@ export function recordUltraMicroProbeCore({
   atomicWriteJson(recordPath, session);
 
   return {
-    ok: true, candidateId: cleanCandidateId, microProbeVerified: boolPassed, empiricalVerdict,
+    ok: true, candidateId: cleanCandidateId, probeScope: normScope, microProbeVerified: boolPassed, empiricalVerdict,
     theoryDeviationNote: cleanDeviation, empiricalTakeaway: cleanTakeaway,
     empiricalOverridesTheory: resolvedOverrides, realityFirstPrinciple: ULTRA_REALITY_FIRST_PRINCIPLE,
     recordPath, recordRelPath,

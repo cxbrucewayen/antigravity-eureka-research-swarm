@@ -327,7 +327,8 @@ print(json.dumps(summary))
     const probeInfo = JSON.parse(probeCli.stdout);
     assert.equal(probeInfo.ok, true);
     assert.equal(probeInfo.matplotlibAvailable, true);
-    assert.equal(probeInfo.supportedRecipes.length, 7);
+    assert.equal(probeInfo.supportedRecipes.length, 10);
+    assert.equal(probeInfo.publicationPalettes.length, 8);
 
     const cliDataPath = path.join(tmp, 'ecdf_input.json');
     fs.writeFileSync(

@@ -8,7 +8,7 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { inspectCanonicalProjectCoordinates, scanCanonicalWorkspaceViolations } from './lib-canonical-paths.mjs';
+import { scanCanonicalWorkspaceViolations } from './lib-canonical-paths.mjs';
 import {
   atomicWriteJson,
   isPlainObject,
@@ -53,7 +53,12 @@ import {
 import { buildProjectPortal as buildProjectPortalCore } from './lib-portal-renderer.mjs';
 import { lintWorkspaceFigures } from './lib-figure-lint.mjs';
 import { lintWorkspaceHeroOverviews } from './lib-hero-overview-lint.mjs';
-import { normalizeThinkingMode } from './lib-epistemic-design.mjs';
+import { lintWorkspaceTheory } from './lib-math-theory-lint.mjs';
+import {
+  PARADIGM_ESCAPE_DEFAULTS,
+  normalizeParadigmFamilySlug,
+  normalizeThinkingMode,
+} from './lib-epistemic-design.mjs';
 import { commitAcceptedWorkspaceState } from './lib-worktree-guard.mjs';
 import {
   VALID_NOVELTY_STAGES,
@@ -339,39 +344,43 @@ function buildDefaultOwnershipMatrix(preset, slug) {
     },
     'res-visualizer': {
       allow: ['work/figures/**'],
-      deny: ['work/overview/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/visual-reviews/**', 'work/repro-reports/**', ctrlGlob],
+      deny: ['work/overview/**', 'work/theory/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/visual-reviews/**', 'work/repro-reports/**', ctrlGlob],
     },
     'res-art-critic': {
       allow: ['work/visual-reviews/**'],
-      deny: ['work/figures/**', 'work/overview/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/repro-reports/**', ctrlGlob],
+      deny: ['work/figures/**', 'work/overview/**', 'work/theory/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/repro-reports/**', ctrlGlob],
     },
     'res-illustrator': {
       allow: ['work/overview/**'],
-      deny: ['work/figures/**', 'work/visual-reviews/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/repro-reports/**', ctrlGlob],
+      deny: ['work/figures/**', 'work/theory/**', 'work/visual-reviews/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/repro-reports/**', ctrlGlob],
+    },
+    'res-theorist': {
+      allow: ['work/theory/**'],
+      deny: ['work/figures/**', 'work/overview/**', 'work/visual-reviews/**', 'work/data/**', 'work/topics/**', 'work/experiments/**', 'work/baselines/**', 'work/framework/**', 'work/deliverables/**', 'work/reviews/**', 'work/repro-reports/**', ctrlGlob],
     },
   };
   return matrix;
 }
 
-function renderProjectStructureMd({ mode, csDomain, topicIds, roundsPerTopic, mountedReadOnlyPaths, slug }) {
+function renderProjectStructureMd({ mode, csDomain, topicIds, roundsPerTopic, maxOptRoundsPerTopic = 4, paradigmStagnationTopics = 3, mountedReadOnlyPaths, slug }) {
   const mountDisplay = mountedReadOnlyPaths.length > 0 ? `\`${mountedReadOnlyPaths.join('`, `')}\`` : 'N/A';
   return [
     '# 科研项目目录导航契约（PROJECT STRUCTURE）',
     '',
     `- **项目模式**：\`${mode}\` ｜ **领域**：\`${csDomain}\``,
-    `- **演进规格**：候选课题 \`${topicIds.join(', ')}\` × 每课题固定 **\`${roundsPerTopic}\` 轮方法迭代（\`r01 ~ r${String(roundsPerTopic).padStart(2, '0')}\`）** ｜ **基线准则**：仅纳管官方开源可跑 SOTA`,
+    `- **演进规格**：单代架构最多 **\`${paradigmStagnationTopics}\` 个课题** × 每课题最多 **\`${maxOptRoundsPerTopic}\` 轮寻优（破基线后放行补证，总轮次上限 \`${roundsPerTopic}\`）** ｜ **基线准则**：仅纳管官方开源可跑 SOTA`,
     '',
     '## 1. 核心目录速查表',
     '| 资产类别 | 固定相对路径 | 读写与防混乱硬规则 |',
     '| :--- | :--- | :--- |',
-    '| **多课题全局总览** | `work/PORTFOLIO.md` | 人类可读（`<=80`行），展示各候选课题进度与切换结论 |',
+    '| **多课题全局总览** | `work/PORTFOLIO.md` | 人类可读（`<=80`行），展示架构演化世代、各候选课题进度与切换结论 |',
     '| **单课题纯干货总报告** | `work/topics/<T>/TOPIC.md` | 人类写论文直通主文档（`<=100`行，零内部机器术语） |',
-    '| **10 轮单轮实验简报** | `work/topics/<T>/rounds/round-01..10.md` | 每轮 1 篇纯干货（`<=100`行），记录问题、做法、对比表与原因剖析 |',
-    '| **每轮新方法源码与配置** | `work/topics/<T>/methods/r01..r10/` | 每轮独立建夹；跑通记账后永久只读封存，严禁覆盖历史轮次 |',
+    '| **单轮实验纯干货简报** | `work/topics/<T>/rounds/round-XX.md` | 每轮 1 篇纯干货（`<=100`行），记录问题、做法、对比表与原因剖析 |',
+    '| **每轮新方法源码与配置** | `work/topics/<T>/methods/rXX/` | 每轮独立建夹（兼容独立新架构 `standalone-arch`）；跑通记账后永久只读封存 |',
     '| **官方开源 SOTA 基线** | `work/baselines/<slug>/` | 必须包含 `UPSTREAM_LOCK.json`（开源 URL+Commit）；校准后只读锁死 |',
-    '| **跨课题共享评测底座** | `work/framework/{loader,evaluator,diagnostics}/` | 统一数据加载与铁面裁判脚本；基线锁定后裁判只读 |',
+    '| **跨课题公平裁判底座** | `work/framework/{loader,evaluator,diagnostics}/` | 统一数据加载与铁面裁判脚本；跨代破框时仅复用裁判，不强绑旧方法模块 |',
     '| **数据集与开发/测试切分** | `work/data/{DATA_MANIFEST.json,splits/}` | 原始数据与挂载源只读；`train / dev / test` 物理隔离，严禁偷看 `test` |',
-    '| **原始指标 JSON 与图表** | `work/experiments/<T>/r01..r10/{raw,figures}/` | `raw/` 只增防篡改；大体积权重与构建缓存统一放入 `artifacts/` |',
+    '| **原始指标 JSON 与图表** | `work/experiments/<T>/rXX/{raw,figures}/` | `raw/` 只增防篡改；大体积权重与构建缓存统一放入 `artifacts/` |',
     '| **最终论文与交付代码包** | `work/deliverables/` | 课题通关后合成的完整报告、论文草稿与最优方法复现包 |',
     `| **AI 结构化快查记忆** | \`.${slug}/memory/\` | 隐藏控制区，供 \`memory query brief/best/blacklist/matrix/checklist\` 检索 |`,
     '',
@@ -386,16 +395,16 @@ function renderProjectStructureMd({ mode, csDomain, topicIds, roundsPerTopic, mo
   ].join('\n');
 }
 
-function renderInitialTopicMd({ topicId, title, roundsPerTopic }) {
+function renderInitialTopicMd({ topicId, title, roundsPerTopic, maxOptRoundsPerTopic = 4 }) {
   return [
     `# ${topicId}：${title}`,
     '',
-    `- **当前状态**：进行中（第 0/${roundsPerTopic} 轮，等待开源 SOTA 基线校准与开发集瓶颈诊断）`,
+    `- **当前状态**：进行中（寻优上限 ${maxOptRoundsPerTopic} 轮 / 总上限 ${roundsPerTopic} 轮，等待开源 SOTA 基线校准与开发集瓶颈诊断）`,
     '- **一句话核心结论**：待完成基线实测与首轮核心机制验证后更新。',
     '',
     '## 1. 现有方法痛点与我们的核心思路',
     '- **现有开源方法卡在哪**：待结合开发集误差分桶定量定位头号性能瓶颈。',
-    '- **核心创新设计**：围绕实测瓶颈设计精简正交模块（关键超参控制在 2 个以内）。',
+    '- **核心创新设计**：围绕实测瓶颈设计精简正交模块或独立计算架构（关键超参控制在 2 个以内）。',
     '',
     '## 2. 实验设置与开源 SOTA 主结果对比',
     '| 对比方法 | 发表来源与开源仓库 | 主指标 | 关键开销 | 相对最强开源 SOTA |',
@@ -405,7 +414,7 @@ function renderInitialTopicMd({ topicId, title, roundsPerTopic }) {
     '## 3. 与最相近工作的本质区别',
     '- 待基于底层输入统计量、计算原语与作用位点补齐同领域相近工作对比。',
     '',
-    '## 4. 10 轮演进与验证全脉络',
+    '## 4. 多轮寻优与实证验证全脉络',
     '| 轮次 | 本轮核心动作 / 验证目的 | 针对的具体问题 | 主指标 | 关键开销 | 本轮结论 | 单轮报告 |',
     '| :-: | :--- | :--- | :---: | :---: | :--- | :-: |',
     '| - | 尚无已完成轮次 | - | - | - | 待执行 | - |',
@@ -444,33 +453,17 @@ function renderInitialDataProfileMd({ mode, csDomain, mountedReadOnlyPaths }) {
 function renderScientificGitignore(slug) {
   return [
     '# Eureka Research Workspace (.gitignore)',
-    'node_modules/',
-    '__pycache__/',
-    '*.pyc',
-    '.venv/',
-    'venv/',
-    'work/data/raw/**',
-    'work/experiments/**/artifacts/**',
-    '*.pt',
-    '*.pth',
-    '*.ckpt',
-    '*.bin',
-    '*.safetensors',
-    '*.onnx',
-    '*.gguf',
-    '*.parquet',
-    '*.arrow',
-    '*.feather',
-    '*.npy',
-    '*.npz',
-    '*.h5',
-    '*.lmdb',
-    `.${slug}/custom-skills/`,
-    '',
+    'node_modules/', '__pycache__/', '*.pyc', '.venv/', 'venv/', 'work/data/raw/**', 'work/experiments/**/artifacts/**',
+    '*.pt', '*.pth', '*.ckpt', '*.bin', '*.safetensors', '*.onnx', '*.gguf', '*.parquet', '*.arrow', '*.feather',
+    '*.npy', '*.npz', '*.h5', '*.lmdb', `.${slug}/custom-skills/`, '',
   ].join('\n');
 }
 
-function createInitialTopicMemoryFiles({ resolvedCwd, topicId, title, roundsPerTopic, mode, thinkingMode = 'standard', userSeed = '', force = false }) {
+function createInitialTopicMemoryFiles({
+  resolvedCwd, topicId, title, roundsPerTopic, maxOptRoundsPerTopic,
+  archGeneration = 'G1', paradigmFamily = 'default-shared-harness', originTrack = 'initial',
+  mode, thinkingMode = 'standard', userSeed = '', force = false,
+}) {
   const now = new Date().toISOString();
   const tMemDir = topicMemoryDirPath(resolvedCwd, topicId);
   fs.mkdirSync(tMemDir, { recursive: true });
@@ -508,6 +501,10 @@ function createInitialTopicMemoryFiles({ resolvedCwd, topicId, title, roundsPerT
       thinkingMode,
       ...(userSeed ? { userSeed } : {}),
       roundsPerTopic,
+      ...(maxOptRoundsPerTopic !== undefined ? { maxOptRoundsPerTopic } : {}),
+      archGeneration,
+      paradigmFamily,
+      originTrack,
       completedRounds: 0,
       currentTrack: 'explore-sites',
       baselineLocked: false,
@@ -528,22 +525,8 @@ function createInitialTopicMemoryFiles({ resolvedCwd, topicId, title, roundsPerT
       contributionType: null,
       siteTracker: {},
       deadEndBlacklist: [],
-      evidenceChecklist: {
-        beatSota: false,
-        leanDown: false,
-        ablation: false,
-        stress: false,
-        scaling: false,
-        multiseed: false,
-      },
-      noveltyStatus: {
-        init: null,
-        method: null,
-        final: null,
-        latest: null,
-        latestStage: null,
-        file: null,
-      },
+      evidenceChecklist: { beatSota: false, leanDown: false, ablation: false, stress: false, scaling: false, multiseed: false },
+      noveltyStatus: { init: null, method: null, final: null, latest: null, latestStage: null, file: null },
       reproPassed: false,
       warnings: [],
       recommendedNextFocus: 'Calibrate open-source SOTA baselines in R0 and run memory lock-baselines.',
@@ -561,7 +544,7 @@ function createInitialTopicMemoryFiles({ resolvedCwd, topicId, title, roundsPerT
   }
   const topicMdPath = path.join(topicWorkDir, 'TOPIC.md');
   if (force || !fs.existsSync(topicMdPath)) {
-    fs.writeFileSync(topicMdPath, renderInitialTopicMd({ topicId, title, roundsPerTopic }), 'utf8');
+    fs.writeFileSync(topicMdPath, renderInitialTopicMd({ topicId, title, roundsPerTopic, maxOptRoundsPerTopic: maxOptRoundsPerTopic || 4 }), 'utf8');
   }
 }
 
@@ -572,6 +555,9 @@ export function initProjectWorkspace({
   preset = 'standard',
   entryType = 'C',
   roundsPerTopic = 10,
+  maxOptRoundsPerTopic,
+  paradigmStagnationTopics,
+  incubationTopicsPerGen,
   mountPaths = '',
   mountData = '',
   mountCode = '',
@@ -592,11 +578,13 @@ export function initProjectWorkspace({
   interactionMode = 'autonomous',
   retroMode = '',
   thinkingMode = 'standard',
+  paradigmFamily = '',
   userSeed = '',
   force = false,
 } = {}) {
   const slug = pluginSlug();
   const normThinkingMode = normalizeThinkingMode(thinkingMode, 'standard');
+  const cleanParadigmFamily = normalizeParadigmFamilySlug(paradigmFamily);
   const cleanUserSeed = String(userSeed ?? '').replace(/\r?\n+/g, ' ').trim();
   const resolvedCwd = path.resolve(cwd);
   let anc = resolvedCwd;
@@ -668,6 +656,18 @@ export function initProjectWorkspace({
   if (numRoundsPerTopic < 1) {
     throw makeError('INVALID_NUMERIC_PARAM', `"roundsPerTopic" must be >= 1 (got "${roundsPerTopic}").`);
   }
+  const hasExplicitOptCap = maxOptRoundsPerTopic !== undefined && maxOptRoundsPerTopic !== null && maxOptRoundsPerTopic !== '';
+  const numMaxOptRounds = hasExplicitOptCap
+    ? Math.max(1, Math.floor(requireNonNegativeFinite(maxOptRoundsPerTopic, 'maxOptRoundsPerTopic')))
+    : PARADIGM_ESCAPE_DEFAULTS.maxOptRoundsPerTopic;
+  const numParadigmStagnationTopics =
+    paradigmStagnationTopics !== undefined && paradigmStagnationTopics !== null && paradigmStagnationTopics !== ''
+      ? Math.max(2, Math.floor(requireNonNegativeFinite(paradigmStagnationTopics, 'paradigmStagnationTopics')))
+      : PARADIGM_ESCAPE_DEFAULTS.paradigmStagnationTopics;
+  const numIncubationTopics =
+    incubationTopicsPerGen !== undefined && incubationTopicsPerGen !== null && incubationTopicsPerGen !== ''
+      ? Math.max(1, Math.floor(requireNonNegativeFinite(incubationTopicsPerGen, 'incubationTopicsPerGen')))
+      : PARADIGM_ESCAPE_DEFAULTS.incubationTopicsPerGen;
 
   const rawTopics = parseCsvStrings(topics || topic || 'T1');
   const topicIds = (rawTopics.length > 0 ? rawTopics : ['T1']).map(validateTopicId);
@@ -691,18 +691,8 @@ export function initProjectWorkspace({
 
   // Scan pre-existing user directories & source/data files in `<cwd>` BEFORE creating `work/` or `.eureka-research-swarm/`
   const ignoredTopNames = new Set([
-    `.${slug}`,
-    'work',
-    '.git',
-    '.gitignore',
-    '.DS_Store',
-    'Thumbs.db',
-    'PROJECT_STRUCTURE.md',
-    'node_modules',
-    'opencode.json',
-    'AGENTS.md',
-    'CLAUDE.md',
-    'GEMINI.md',
+    `.${slug}`, 'work', '.git', '.gitignore', '.DS_Store', 'Thumbs.db',
+    'PROJECT_STRUCTURE.md', 'node_modules', 'opencode.json', 'AGENTS.md', 'CLAUDE.md', 'GEMINI.md',
   ]);
   const detectedUserPaths = [];
   for (const entry of fs.readdirSync(resolvedCwd, { withFileTypes: true })) {
@@ -729,18 +719,9 @@ export function initProjectWorkspace({
   }
   if (effectiveMode !== 'fast-track') {
     for (const expDir of [
-      'data/raw',
-      'data/splits',
-      'data/smoke',
-      'framework/interfaces',
-      'framework/loader',
-      'framework/evaluator',
-      'framework/diagnostics',
-      'baselines',
-      'experiments/baselines',
-      'repro-reports',
-      'figures',
-      'visual-reviews',
+      'data/raw', 'data/splits', 'data/smoke', 'framework/interfaces', 'framework/loader',
+      'framework/evaluator', 'framework/diagnostics', 'baselines', 'experiments/baselines',
+      'repro-reports', 'figures', 'visual-reviews',
     ]) {
       fs.mkdirSync(path.join(resolvedCwd, 'work', expDir), { recursive: true });
     }
@@ -818,6 +799,9 @@ export function initProjectWorkspace({
     csDomain: normDomain,
     preset: normPreset,
     roundsPerTopic: numRoundsPerTopic,
+    ...(hasExplicitOptCap ? { maxOptRoundsPerTopic: numMaxOptRounds } : {}),
+    paradigmStagnationTopics: numParadigmStagnationTopics,
+    incubationTopicsPerGen: numIncubationTopics,
     activeTopic: primaryTopic,
     thinkingMode: normThinkingMode,
     ...(cleanUserSeed ? { userSeed: cleanUserSeed } : {}),
@@ -848,24 +832,18 @@ export function initProjectWorkspace({
   const portPath = portfolioFilePath(resolvedCwd);
   if (force || !fs.existsSync(portPath)) {
     atomicWriteJson(portPath, {
-      schemaVersion: '1.1',
-      roundsPerTopic: numRoundsPerTopic,
-      activeTopic: primaryTopic,
-      thinkingMode: normThinkingMode,
-      sharedHarness: 'default',
+      schemaVersion: '1.1', roundsPerTopic: numRoundsPerTopic,
+      ...(hasExplicitOptCap ? { maxOptRoundsPerTopic: numMaxOptRounds } : {}),
+      paradigmStagnationTopics: numParadigmStagnationTopics, incubationTopicsPerGen: numIncubationTopics,
+      activeArchGeneration: 'G1',
+      archGenerations: [{ generationId: 'G1', paradigmFamily: cleanParadigmFamily, originTrack: 'initial', topicIds: [...topicIds], createdAt: now }],
+      exhaustedParadigms: [], activeTopic: primaryTopic, thinkingMode: normThinkingMode, sharedHarness: 'default',
       topics: topicIds.map((tId, idx) => ({
-        topicId: tId,
-        title: idx === 0 ? cleanTitle : `Candidate Topic ${tId}`,
-        status: idx === 0 ? 'ACTIVE' : 'QUEUED',
-        thinkingMode: normThinkingMode,
-        sharedHarness: 'default',
-        bottleneckTarget: '',
-        completedRounds: 0,
-        verdict: null,
+        topicId: tId, title: idx === 0 ? cleanTitle : `Candidate Topic ${tId}`, status: idx === 0 ? 'ACTIVE' : 'QUEUED',
+        thinkingMode: normThinkingMode, sharedHarness: 'default', archGeneration: 'G1',
+        paradigmFamily: cleanParadigmFamily, originTrack: 'initial', bottleneckTarget: '', completedRounds: 0, verdict: null,
       })),
-      globalDeadEndBlacklist: [],
-      exposedBottlenecks: [],
-      updatedAt: now,
+      globalDeadEndBlacklist: [], exposedBottlenecks: [], updatedAt: now,
     });
   } else {
     readJsonPlainOrThrow(portPath, 'PORTFOLIO_MEMORY', 'portfolio.json');
@@ -873,14 +851,10 @@ export function initProjectWorkspace({
 
   for (const [idx, tId] of topicIds.entries()) {
     createInitialTopicMemoryFiles({
-      resolvedCwd,
-      topicId: tId,
-      title: idx === 0 ? cleanTitle : `Candidate Topic ${tId}`,
-      roundsPerTopic: numRoundsPerTopic,
-      mode: effectiveMode,
-      thinkingMode: normThinkingMode,
-      userSeed: cleanUserSeed,
-      force,
+      resolvedCwd, topicId: tId, title: idx === 0 ? cleanTitle : `Candidate Topic ${tId}`, roundsPerTopic: numRoundsPerTopic,
+      ...(hasExplicitOptCap ? { maxOptRoundsPerTopic: numMaxOptRounds } : {}),
+      archGeneration: 'G1', paradigmFamily: cleanParadigmFamily, originTrack: 'initial',
+      mode: effectiveMode, thinkingMode: normThinkingMode, userSeed: cleanUserSeed, force,
     });
     if (idx > 0) {
       const bbFile = blackboardFilePath(resolvedCwd, tId);
@@ -1242,16 +1216,16 @@ export function checkWorkspaceLayout({ cwd = process.cwd(), strict = false } = {
 
   const handoffGuardedSubtrees = new Set([
     'work/topics', 'work/plan', 'work/deliverables', 'work/drafts',
-    'work/literature', 'work/reviews', 'work/repro-reports', 'work/figures', 'work/overview', 'work/visual-reviews',
+    'work/literature', 'work/reviews', 'work/repro-reports', 'work/figures', 'work/overview', 'work/theory', 'work/visual-reviews',
   ]);
   const archiveForbiddenSubtrees = new Set([
     'work/deliverables', 'work/topics', 'work/plan', 'work/reviews',
-    'work/repro-reports', 'work/figures', 'work/overview', 'work/visual-reviews',
+    'work/repro-reports', 'work/figures', 'work/overview', 'work/theory', 'work/visual-reviews',
   ]);
 
   for (const sub of [
     'work/topics', 'work/framework', 'work/baselines', 'work/plan', 'work/deliverables',
-    'work/drafts', 'work/literature', 'work/reviews', 'work/repro-reports', 'work/figures', 'work/overview', 'work/visual-reviews',
+    'work/drafts', 'work/literature', 'work/reviews', 'work/repro-reports', 'work/figures', 'work/overview', 'work/theory', 'work/visual-reviews',
   ]) {
     walkWorkspaceSubtree(path.join(resolvedCwd, sub), sub, (entry, _full, rel) => {
       if (entry.isSymbolicLink()) {
@@ -1569,7 +1543,6 @@ export function checkWorkspaceLayout({ cwd = process.cwd(), strict = false } = {
   // 6. v1.3/v1.4 Sealed-Round Cleanroom & Unfair-Gain Checks (`UNPRUNED_BRANCH_DIR`, `UNPRUNED_HEAVY_ARTIFACT`, `OVERSIZED_OR_BINARY_RAW_FILE`, `UNFAIR_GAIN_REJECTED`)
   const seenViolationKeys = new Set(violations.map((v) => `${v.rule}::${v.path || v.file || ''}`));
   for (const cv of checkRoundCleanroomViolations(resolvedCwd)) {
-    if (cv.rule === 'NON_CANONICAL_WORK_SUBDIR_FORBIDDEN' && cv.path === 'work/overview') continue;
     const vk = `${cv.rule}::${cv.path || cv.file || ''}`;
     if (!seenViolationKeys.has(vk)) {
       seenViolationKeys.add(vk);
@@ -1584,29 +1557,18 @@ export function checkWorkspaceLayout({ cwd = process.cwd(), strict = false } = {
     const vk = `${hv.rule}::${hv.path || ''}`;
     if (!seenViolationKeys.has(vk)) { seenViolationKeys.add(vk); violations.push(hv); }
   }
+  for (const tv of lintWorkspaceTheory(resolvedCwd, { strict: Boolean(strict) })) {
+    const vk = `${tv.rule}::${tv.path || ''}`;
+    if (!seenViolationKeys.has(vk)) { seenViolationKeys.add(vk); violations.push(tv); }
+  }
   if (parsedProjectObj) {
-    const coords = inspectCanonicalProjectCoordinates(resolvedCwd, { slug, project: parsedProjectObj });
     for (const cv of scanCanonicalWorkspaceViolations(resolvedCwd, {
       slug,
       project: parsedProjectObj,
       includeDocZoneScripts: Boolean(strict),
     })) {
-      if (cv.rule === 'NON_CANONICAL_WORK_SUBDIR_FORBIDDEN' && cv.path === 'work/overview') continue;
       const vk = `${cv.rule}::${cv.path || ''}`;
       if (!seenViolationKeys.has(vk)) { seenViolationKeys.add(vk); violations.push(cv); }
-    }
-    const ovDir = path.join(resolvedCwd, 'work', 'overview');
-    if (coords.hasProject && safeLstat(ovDir)?.isDirectory()) {
-      for (const ent of fs.readdirSync(ovDir, { withFileTypes: true })) {
-        if (!coords.registeredTopicSet.has(ent.name)) {
-          const vp = `work/overview/${ent.name}`;
-          const vk = `UNREGISTERED_TOPIC_PATH_FORBIDDEN::${vp}`;
-          if (!seenViolationKeys.has(vk)) {
-            seenViolationKeys.add(vk);
-            violations.push({ rule: 'UNREGISTERED_TOPIC_PATH_FORBIDDEN', path: vp, detail: `Overview directory "${vp}" is not a registered topic.` });
-          }
-        }
-      }
     }
   }
 
@@ -1635,7 +1597,10 @@ export function readOrEnsureProjectAndPortfolio(resolvedCwd, fallbackTopic = 'T1
   return { project, portfolio, projPath, portPath };
 }
 
-export function ensureTopicRegistered({ cwd = process.cwd(), topic, title = '', sharedHarness = 'default', bottleneckTarget = '', thinkingMode, userSeed = '' } = {}) {
+export function ensureTopicRegistered({
+  cwd = process.cwd(), topic, title = '', sharedHarness = 'default', bottleneckTarget = '',
+  thinkingMode, userSeed = '', archGeneration = '', paradigmFamily = '', originTrack = '', maxOptRoundsPerTopic,
+} = {}) {
   const resolvedCwd = path.resolve(cwd);
   const topicId = validateTopicId(topic);
   const { project, portfolio, portPath } = readOrEnsureProjectAndPortfolio(resolvedCwd, topicId);
@@ -1644,86 +1609,103 @@ export function ensureTopicRegistered({ cwd = process.cwd(), topic, title = '', 
   const cleanBottleneck = String(bottleneckTarget || '').replace(/\r?\n+/g, ' ').trim();
   const cleanSeed = String(userSeed ?? '').replace(/\r?\n+/g, ' ').trim();
   const roundsPerTopic = Number(portfolio.roundsPerTopic || project.roundsPerTopic || 10);
+  const effMaxOpt = maxOptRoundsPerTopic !== undefined && maxOptRoundsPerTopic !== null && maxOptRoundsPerTopic !== ''
+    ? Math.max(1, Math.floor(requireNonNegativeFinite(maxOptRoundsPerTopic, 'maxOptRoundsPerTopic')))
+    : portfolio.maxOptRoundsPerTopic ?? project.maxOptRoundsPerTopic;
   const topics = Array.isArray(portfolio.topics) ? portfolio.topics : [];
   const existingIdx = topics.findIndex((t) => t.topicId === topicId);
+  const rawGen = String(archGeneration || (existingIdx >= 0 ? topics[existingIdx].archGeneration : '') || portfolio.activeArchGeneration || 'G1').trim().toUpperCase();
+  const cleanGen = /^G\d+$/.test(rawGen) ? rawGen : 'G1';
+  const cleanFamily = normalizeParadigmFamilySlug(
+    paradigmFamily || (existingIdx >= 0 ? topics[existingIdx].paradigmFamily : '') || (cleanHarness !== 'default' ? cleanHarness : 'default-shared-harness')
+  );
+  const exhaustedList = (Array.isArray(portfolio.exhaustedParadigms) ? portfolio.exhaustedParadigms : [])
+    .map((e) => normalizeParadigmFamilySlug(isPlainObject(e) ? e.paradigmFamily || e.family : e, ''))
+    .filter(Boolean);
+  if (existingIdx < 0 && exhaustedList.includes(cleanFamily)) {
+    throw makeError(
+      'PARADIGM_STILL_TRAPPED_IN_EXHAUSTED_FAMILY',
+      `Cannot register topic "${topicId}" under exhausted architecture family "${cleanFamily}". Specify a new "--paradigm-family" and "--arch-generation" (e.g. G2).`
+    );
+  }
+  const cleanOrigin = String(originTrack || (existingIdx >= 0 ? topics[existingIdx].originTrack : '') || (cleanGen === 'G1' ? 'initial' : 'paradigm_escape')).trim();
   const inheritedMode = (existingIdx >= 0 && topics[existingIdx].thinkingMode) || project.thinkingMode || portfolio.thinkingMode || 'standard';
   const normThinkingMode = normalizeThinkingMode(thinkingMode, inheritedMode);
   const initialStatus = !portfolio.activeTopic || portfolio.activeTopic === topicId ? 'ACTIVE' : 'QUEUED';
   if (existingIdx >= 0) {
-    topics[existingIdx] = { ...topics[existingIdx], title: cleanTitle || topics[existingIdx].title, thinkingMode: normThinkingMode, sharedHarness: cleanHarness, bottleneckTarget: cleanBottleneck };
+    topics[existingIdx] = {
+      ...topics[existingIdx], title: cleanTitle || topics[existingIdx].title, thinkingMode: normThinkingMode,
+      sharedHarness: cleanHarness, archGeneration: cleanGen, paradigmFamily: cleanFamily, originTrack: cleanOrigin, bottleneckTarget: cleanBottleneck,
+      ...(effMaxOpt !== undefined ? { maxOptRoundsPerTopic: effMaxOpt } : {}),
+    };
   } else {
-    topics.push({ topicId, title: cleanTitle, status: initialStatus, thinkingMode: normThinkingMode, sharedHarness: cleanHarness, bottleneckTarget: cleanBottleneck, completedRounds: 0, verdict: null });
+    topics.push({
+      topicId, title: cleanTitle, status: initialStatus, thinkingMode: normThinkingMode, sharedHarness: cleanHarness,
+      archGeneration: cleanGen, paradigmFamily: cleanFamily, originTrack: cleanOrigin, bottleneckTarget: cleanBottleneck,
+      ...(effMaxOpt !== undefined ? { maxOptRoundsPerTopic: effMaxOpt } : {}), completedRounds: 0, verdict: null,
+    });
   }
+  const gens = Array.isArray(portfolio.archGenerations) ? [...portfolio.archGenerations] : [];
+  const gIdx = gens.findIndex((g) => isPlainObject(g) && String(g.generationId || '').toUpperCase() === cleanGen);
+  if (gIdx >= 0) {
+    const tList = Array.isArray(gens[gIdx].topicIds) ? [...gens[gIdx].topicIds] : [];
+    if (!tList.includes(topicId)) tList.push(topicId);
+    gens[gIdx] = { ...gens[gIdx], topicIds: tList };
+  } else {
+    gens.push({ generationId: cleanGen, paradigmFamily: cleanFamily, originTrack: cleanOrigin, topicIds: [topicId], createdAt: new Date().toISOString() });
+  }
+  portfolio.archGenerations = gens;
+  portfolio.activeArchGeneration = cleanGen;
   if (!portfolio.activeTopic) portfolio.activeTopic = topicId;
   portfolio.topics = topics;
   portfolio.updatedAt = new Date().toISOString();
   atomicWriteJson(portPath, portfolio);
-  createInitialTopicMemoryFiles({ resolvedCwd, topicId, title: cleanTitle, roundsPerTopic, mode: project.mode || 'greenfield', thinkingMode: normThinkingMode, userSeed: cleanSeed, force: false });
-  if (initialStatus === 'QUEUED' || thinkingMode !== undefined || cleanSeed) {
+  createInitialTopicMemoryFiles({
+    resolvedCwd, topicId, title: cleanTitle, roundsPerTopic, ...(effMaxOpt !== undefined ? { maxOptRoundsPerTopic: effMaxOpt } : {}),
+    archGeneration: cleanGen, paradigmFamily: cleanFamily, originTrack: cleanOrigin,
+    mode: project.mode || 'greenfield', thinkingMode: normThinkingMode, userSeed: cleanSeed, force: false,
+  });
+  if (initialStatus === 'QUEUED' || thinkingMode !== undefined || cleanSeed || archGeneration || paradigmFamily || originTrack) {
     const bbFile = blackboardFilePath(resolvedCwd, topicId);
     const bb = readJsonPlainOrThrow(bbFile, 'BLACKBOARD_JSON', 'blackboard.json');
     let dirty = false;
     if (initialStatus === 'QUEUED' && bb.completedRounds === 0 && bb.status === 'ACTIVE' && portfolio.activeTopic !== topicId) { bb.status = 'QUEUED'; dirty = true; }
     if (bb.thinkingMode !== normThinkingMode) { bb.thinkingMode = normThinkingMode; dirty = true; }
     if (cleanSeed && bb.userSeed !== cleanSeed) { bb.userSeed = cleanSeed; dirty = true; }
+    if (bb.archGeneration !== cleanGen) { bb.archGeneration = cleanGen; dirty = true; }
+    if (bb.paradigmFamily !== cleanFamily) { bb.paradigmFamily = cleanFamily; dirty = true; }
+    if (bb.originTrack !== cleanOrigin) { bb.originTrack = cleanOrigin; dirty = true; }
+    if (effMaxOpt !== undefined && bb.maxOptRoundsPerTopic !== effMaxOpt) { bb.maxOptRoundsPerTopic = effMaxOpt; dirty = true; }
     if (dirty) atomicWriteJson(bbFile, bb);
   }
   const out = attachLivePortalMeta(
-    { ok: true, topicId, status: existingIdx >= 0 ? topics[existingIdx].status : initialStatus, thinkingMode: normThinkingMode, ...(cleanSeed ? { userSeed: cleanSeed } : {}), sharedHarness: cleanHarness, bottleneckTarget: cleanBottleneck, portfolio },
-    resolvedCwd,
-    topicId
+    { ok: true, topicId, status: existingIdx >= 0 ? topics[existingIdx].status : initialStatus, thinkingMode: normThinkingMode, ...(cleanSeed ? { userSeed: cleanSeed } : {}), sharedHarness: cleanHarness, archGeneration: cleanGen, paradigmFamily: cleanFamily, originTrack: cleanOrigin, bottleneckTarget: cleanBottleneck, portfolio },
+    resolvedCwd, topicId
   );
   const slug = pluginSlug();
   commitCliAcceptedPathsSafe(
-    resolvedCwd,
-    slug,
+    resolvedCwd, slug,
     [portPath, `work/topics/${topicId}/TOPIC.md`, baselinesFilePath(resolvedCwd, topicId), roundsFilePath(resolvedCwd, topicId), blackboardFilePath(resolvedCwd, topicId), `.${slug}/portal/index.html`, `.${slug}/portal/topics/${topicId}/explore.html`],
     [`work/topics/${topicId}/rounds`, `work/topics/${topicId}/methods`, `work/experiments/${topicId}`]
   );
   return out;
 }
 
-export function checkNoveltyAudit({
-  cwd = process.cwd(),
-  topic,
-  stage = 'init',
-  file,
-  status = 'CLEAR',
-} = {}) {
+export function checkNoveltyAudit({ cwd = process.cwd(), topic, stage = 'init', file, status = 'CLEAR' } = {}) {
   const resolvedCwd = path.resolve(cwd);
   const slug = pluginSlug();
   const { project, portfolio } = readOrEnsureProjectAndPortfolio(resolvedCwd, topic || 'T1');
-  if (isUserDecisionPending(project)) {
-    assertUserGovernanceClear(resolvedCwd, slug);
-  }
+  if (isUserDecisionPending(project)) assertUserGovernanceClear(resolvedCwd, slug);
   const topicId = validateTopicId(topic || portfolio.activeTopic || project.activeTopic || 'T1');
-
   const normStage = String(stage || 'init').trim().toLowerCase();
-  if (!VALID_NOVELTY_STAGES.has(normStage)) {
-    throw makeError('INVALID_NOVELTY_STAGE', `--stage must be init, method, or final (got "${stage}").`);
-  }
+  if (!VALID_NOVELTY_STAGES.has(normStage)) throw makeError('INVALID_NOVELTY_STAGE', `--stage must be init, method, or final (got "${stage}").`);
   const normStatus = String(status || 'CLEAR').trim().toUpperCase();
-  if (!VALID_NOVELTY_STATUSES.has(normStatus)) {
-    throw makeError(
-      'INVALID_NOVELTY_STATUS',
-      `--status must be CLEAR, OVERLAP_ADDED_BASELINE, or COLLISION_SWITCH (got "${status}").`
-    );
-  }
-
+  if (!VALID_NOVELTY_STATUSES.has(normStatus)) throw makeError('INVALID_NOVELTY_STATUS', `--status must be CLEAR, OVERLAP_ADDED_BASELINE, or COLLISION_SWITCH (got "${status}").`);
   const targetRel = file ? String(file).trim() : `work/literature/novelty-${topicId}.md`;
   const safeFile = resolveInsideWorkspace(resolvedCwd, targetRel, 'novelty file');
   const errors = [];
-
   if (!fs.existsSync(safeFile.absPath)) {
-    return {
-      ok: false,
-      code: 'NOVELTY_FILE_MISSING',
-      topicId,
-      stage: normStage,
-      status: normStatus,
-      file: safeFile.relPosix,
-      errors: [`Novelty synthesis file "${safeFile.relPosix}" does not exist on disk.`],
-    };
+    return { ok: false, code: 'NOVELTY_FILE_MISSING', topicId, stage: normStage, status: normStatus, file: safeFile.relPosix, errors: [`Novelty synthesis file "${safeFile.relPosix}" does not exist on disk.`] };
   }
 
   let content = '';

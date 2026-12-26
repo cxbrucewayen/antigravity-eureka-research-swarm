@@ -1,3 +1,4 @@
+import { RELEASE_HOOK_COUNT } from './release-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as crypto from 'node:crypto';
@@ -268,8 +269,6 @@ function seedWinningMethodAndCompliantHeroBundle(wsDir, topic = 'T1', stylePrese
     '  </diagram>',
     '</mxfile>',
   ].join('\n') + '\n';
-  fs.writeFileSync(path.join(ovBase, 'export', 'fig1_method_overview.drawio'), heroDrawio, 'utf8');
-
   fs.writeFileSync(path.join(ovBase, 'export', 'fig1_method_overview.pdf'), buildCompliantPdfBytes(518, 260, '/Type1'));
   fs.writeFileSync(path.join(ovBase, 'export', 'fig1_method_overview.png'), buildMinimalPngBytes());
   fs.writeFileSync(path.join(ovBase, 'preview', 'fig1_method_overview.png'), buildMinimalPngBytes());
@@ -312,7 +311,7 @@ test('T3101_V31. [v3.1.0 18-Role SSOT Parity, Foundation Purity, Line Ceilings &
   const archRes = validateHooksArchitectureContract(PLUGIN_DIR, archErrors);
   assert.deepEqual(archErrors, []);
   assert.deepEqual(archRes.cycles, []);
-  const expectedHookModules = fs.existsSync(path.join(PLUGIN_DIR, 'hooks', 'lib-portal-hero-studio.mjs')) ? 38 : 37;
+  const expectedHookModules = RELEASE_HOOK_COUNT;
   assert.equal(archRes.checkedModules, expectedHookModules);
 
   assert.equal(FOUNDATION_HOOK_MODULES.has('lib-image-provider.mjs'), true);
@@ -351,7 +350,7 @@ test('T3101_V31. [v3.1.0 18-Role SSOT Parity, Foundation Purity, Line Ceilings &
   const policyRoleNames = Object.keys(CANONICAL_ROLE_PARTITIONS).sort();
   const exampleOwn = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'examples', 'swarm-ownership.example.json'), 'utf8'));
   const exampleBuiltinRoleNames = Object.keys(exampleOwn).filter((r) => !r.startsWith('ext-')).sort();
-  assert.equal(hostRoleNames.length, 18);
+  assert.equal(hostRoleNames.length, 19);
   assert.deepEqual(policyRoleNames, hostRoleNames);
   assert.deepEqual(exampleBuiltinRoleNames, hostRoleNames);
 
@@ -361,14 +360,14 @@ test('T3101_V31. [v3.1.0 18-Role SSOT Parity, Foundation Purity, Line Ceilings &
   assert.equal(CANONICAL_ROLE_PARTITIONS['res-illustrator'].readonly, false);
 
   const hostCfg = buildAllHostConfigs({ pluginDir: PLUGIN_DIR, runtimeDir: PLUGIN_DIR });
-  assert.equal(Object.keys(hostCfg.claude.agents).length, 18);
+  assert.equal(Object.keys(hostCfg.claude.agents).length, 19);
   assert.ok(hostCfg.claude.agents['res-illustrator.md']);
   assert.match(hostCfg.cursor.agents['res-illustrator.md'], /readonly:\s*false/);
   const rooIll = hostCfg.roo.roomodesJson.customModes.find((m) => m.slug.endsWith('-illustrator'));
   assert.ok(rooIll, 'Expected illustrator mode in .roomodes');
 
   const ledgerMod = await import('../plugin/hooks/research-ledger-cli.mjs');
-  assert.equal(Object.keys(ledgerMod).length, 171);
+  assert.equal(Object.keys(ledgerMod).length, 183);
   for (const sym of [
     'OVERVIEW_IMAGE_POLICIES',
     'resolveImageProviderConfigPath',
@@ -455,11 +454,11 @@ test('T3102_V31. [v3.1.0 Disjoint work/overview/** Sandbox, overview-policy Dire
       assert.equal(res.allowed, false, `@res-illustrator must be denied on ${forbiddenTarget}`);
     }
 
-    // 2. Every other 17 built-in roles + ext-plotter are hardware-denied on work/overview/**
+    // 2. Every other 18 built-in roles + ext-plotter are hardware-denied on work/overview/**
     const allOtherRoles = Object.keys(CANONICAL_ROLE_PARTITIONS)
       .filter((r) => r !== 'res-illustrator')
       .concat(['ext-plotter']);
-    assert.equal(allOtherRoles.length, 18);
+    assert.equal(allOtherRoles.length, 19);
     for (const otherRole of allOtherRoles) {
       const res = check(otherRole, 'work/overview/T1/export/fig1_method_overview.svg');
       assert.equal(res.allowed, false, `${otherRole} must NOT be allowed to write work/overview/**`);
@@ -790,7 +789,7 @@ test('T3104_V31. [v3.1.0 OpenAI-Compatible /v1 Image Relay Config, 0600 Storage,
 test('T3105_V31. [v3.1.0 8-Rule Hero Overview Deterministic Lint Matrix, hero-viz-check CLI & Stop-Gate Anti-Impersonation] Covers Happy, Nil, Empty, and all 8 Error Rules', () => {
   assert.equal(DEFAULT_OVERVIEW_STYLE, 'nature-gigapath');
   assert.equal(OVERVIEW_STYLE_PRESETS.length, 6);
-  assert.equal(Object.keys(HERO_VIZ_LINT_RULES).length, 8);
+  assert.equal(Object.keys(HERO_VIZ_LINT_RULES).length, 10);
 
   const sb = makeTmpSandbox('eureka-v31-hero-lint-');
   try {
@@ -863,7 +862,6 @@ test('T3105_V31. [v3.1.0 8-Rule Hero Overview Deterministic Lint Matrix, hero-vi
     const origStyle = fs.readFileSync(stylePath, 'utf8');
     const origSvg = fs.readFileSync(svgPath, 'utf8');
     const origPdf = fs.readFileSync(pdfPath);
-    const origDrawio = fs.readFileSync(drawioPath, 'utf8');
     const origMan = fs.readFileSync(manPath, 'utf8');
 
     // Rule 1: HERO_MISSING_OR_INVALID_BLUEPRINT (hardcoded #RRGGBB in blueprint + invalid stylePreset)
@@ -918,17 +916,18 @@ test('T3105_V31. [v3.1.0 8-Rule Hero Overview Deterministic Lint Matrix, hero-vi
     assert.ok(r5.errors.some((e) => e.rule === HERO_VIZ_LINT_RULES.HERO_CONTAINER_NOT_PRIMITIVE));
     fs.writeFileSync(svgPath, origSvg);
 
-    // Rule 6: HERO_INHERITED_NATURE_BASELINE (PDF Type-3 font + Draw.io reserved `concat` id + personal path + leaked sk- key)
+    // Rule 6: HERO_INHERITED_NATURE_BASELINE + HERO_DRAWIO_RETIRED_PURE_SVG (PDF Type-3 font + retired .drawio + personal path + leaked sk- key)
     fs.writeFileSync(pdfPath, buildCompliantPdfBytes(518, 260, '/Type3'));
-    fs.writeFileSync(drawioPath, origDrawio.replace('id="mod_sinkhorn_router"', 'id="concat"'));
+    fs.writeFileSync(drawioPath, '<mxfile compressed="false"><diagram id="d1"/></mxfile>', 'utf8');
     const syntheticHomePath = ['', 'Us' + 'ers', 'alice', 'secret_diagram.svg'].join('/');
     const syntheticLeakedKey = ['sk', 'leakedsecret', '1234567890abcd'].join('-');
     fs.writeFileSync(svgPath, origSvg.replace('</svg>', `<!-- ${syntheticHomePath} ${syntheticLeakedKey} -->\n</svg>`));
     const r6 = runHeroVizCheck({ cwd: sb.ws, topic: 'T1', strict: true });
     assert.equal(r6.ok, false);
-    assert.ok(r6.errors.filter((e) => e.rule === HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE).length >= 4);
+    assert.ok(r6.errors.filter((e) => e.rule === HERO_VIZ_LINT_RULES.HERO_INHERITED_NATURE_BASELINE).length >= 3);
+    assert.ok(r6.errors.some((e) => e.rule === HERO_VIZ_LINT_RULES.HERO_DRAWIO_RETIRED_PURE_SVG));
     fs.writeFileSync(pdfPath, origPdf);
-    fs.writeFileSync(drawioPath, origDrawio);
+    fs.unlinkSync(drawioPath);
     fs.writeFileSync(svgPath, origSvg);
 
     // Rule 7: HERO_UNDECLARED_CONTAINER_COLLISION (overlapping sibling bboxes in same zoneId, then exempted via allowOverlapWith)

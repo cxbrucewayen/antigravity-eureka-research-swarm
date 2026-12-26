@@ -1,10 +1,10 @@
-# Eureka Research Swarm (`antigravity-eureka-research-swarm` v3.1.0)
+# Eureka Research Swarm (`antigravity-eureka-research-swarm` v3.3.0)
 
-> **Eureka Research · 通吃 9 大 CLI 与 AI 编辑器的「`v3.1` 结题专属论文总览图与技术路线全览工作室（`@res-illustrator` 双锚点 `Substance × Style` 6 层可编辑 SVG/Draw.io/PDF 编译器 + 默认 `nature-gigapath` 等 6 套顶刊风格预设 + 第三方 `/v1` 生图中转站 `0600` 管理与四角 Flood-Fill 抠图 + `hero-viz-check --strict` 8 条硬门禁 + 门户 `Layer 1.5 Hero Overview Studio`）× `v3.0` 顶刊双引擎定量配图与多模态盲审（`@res-visualizer <-> @res-art-critic` + `viz-check --strict`）× `18+1` 零信任角色与 `38` 模块单向无环架构 × `lite / standard / ultra` 三档思考模式 × 客观无偏审稿校准官 × 分阶段六座证据桥雷达」、实证执行门禁、「启用前极速查更 → 一键自升级 → 多端自动重启」、「横向课题广度 × 纵向方法深挖」动态平衡、零 CDN 离线交互式科研天文台、静默架构自诊断黑匣子与双层科学家认知进化军团**  
-> *Universal Cross-CLI & Cross-IDE Autonomous Zero-Trust Computer Science Research Swarm with `v3.1` Finalization-Only Hero Method Overview Studio (`@res-illustrator` AST `codeAnchor` Blueprint, 6 Pluggable Style Presets defaulting to `nature-gigapath`, 6-Layer Editable `.svg/.drawio/.pdf/*_gray.png`, Custom OpenAI-Compatible `/v1` Image Relay `0600` Manager & 4-Corner Flood-Fill Alpha Matting, `hero-viz-check --strict` 8-Rule Gate & Portal `Layer 1.5` Interactive Studio), `v3.0` Nature-Grade Dual-Engine Publication Visual System (`@res-visualizer <-> readonly @res-art-critic`, `viz-check --strict`), `18+1` SSOT Roles & `38`-Module Acyclic Architecture (`CYCLES: []`), 3-Tier Thinking Modes (`--thinking-mode <lite|standard|ultra>`), Impartial Objective `@res-reviewer` Calibration, Phased 6-Bridge Radar (`B1..B6`), Startup Fast Update Check & 1-Click Self-Upgrade, Zero-CDN Offline Interactive Research Observatory, Dual-Loop `@user-liaison <-> @res-controller` & Two-Layer Scientist Wisdom Evolution (v3.1.0)*
+> **Eureka Research · 通吃 9 大 CLI 与 AI 编辑器的「`v3.3` 三时机精准唤醒源码锚定数学理论与反伪数学验真官（`@res-theorist` 平时 `0-Token` 物理休眠，仅在结题 `COMPLETED`、写论文 `--with-paper-draft` 或用户指定时唤醒 × `THEOREM_PROVEN` `verify_theory.py` 符号+蒙特卡洛反例轰炸 vs `HONEST_COMPLEXITY_ONLY` 诚实工程复杂度双轨 × `theory-check --strict` 7 条硬门禁）× `v3.1` 结题论文总览图工作室（`@res-illustrator`）× `v3.0` 顶刊双引擎定量配图与多模态盲审（`@res-visualizer <-> @res-art-critic`）× `19+1` 零信任角色与 `55` 模块单向无环架构 × `lite / standard / ultra` 三档思考模式 × 客观无偏审稿校准官 × 分阶段六座证据桥雷达」、实证执行门禁、「启用前极速查更 → 一键自升级 → 多端自动重启」、「横向课题广度 × 纵向方法深挖」动态平衡、零 CDN 离线交互式科研天文台、静默架构自诊断黑匣子与双层科学家认知进化军团**
+> *Universal Cross-CLI & Cross-IDE Autonomous Zero-Trust Computer Science Research Swarm with `v3.3` Strict 3-Trigger Code-Anchored Mathematical Theorist (`@res-theorist` `0-Token` Exploration Hibernation, Anti-Mathiness Dual-Track `THEOREM_PROVEN` via SymPy/Monte-Carlo `verify_theory.py` vs `HONEST_COMPLEXITY_ONLY`, `theory-check --strict` 7-Rule Gate), `v3.1` Finalization Hero Method Overview Studio (`@res-illustrator`), `v3.0` Nature-Grade Dual-Engine Publication Visual System (`@res-visualizer <-> readonly @res-art-critic`), `19+1` SSOT Roles & `55`-Module Acyclic Architecture (`CYCLES: []`), 3-Tier Thinking Modes (`--thinking-mode <lite|standard|ultra>`), Impartial Objective `@res-reviewer` Calibration, Phased 6-Bridge Radar (`B1..B6`), Startup Fast Update Check & 1-Click Self-Upgrade, Zero-CDN Offline Interactive Research Observatory, Dual-Loop `@user-liaison <-> @res-controller` & Two-Layer Scientist Wisdom Evolution (v3.3.0)*
 
 [![CI](https://github.com/cxbrucewayen/antigravity-eureka-research-swarm/actions/workflows/ci.yml/badge.svg)](https://github.com/cxbrucewayen/antigravity-eureka-research-swarm/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/Version-v3.1.0-2563EB.svg)](./plugin/plugin.json)
+[![Version](https://img.shields.io/badge/Version-v3.3.0-2563EB.svg)](./plugin/plugin.json)
 [![Hosts](https://img.shields.io/badge/Hosts-Antigravity%20%7C%20Claude%20%7C%20Codex%20%7C%20Gemini%20%7C%20Cursor%20%7C%20VSCode%20%7C%20Windsurf%20%7C%20OpenCode%20%7C%20Roo-7C3AED.svg)](#2-quick-start--九大平台一键安装升级三档切换与跨机器认知同步)
 [![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933.svg)](https://nodejs.org/)
@@ -13,9 +13,20 @@
 
 ---
 
-## 1. Overview / 项目定位与 `v3.1.0` 全平台进化亮点
+## 1. Overview / 项目定位与 `v3.3.0` 全平台进化亮点
 
-**Eureka Research Swarm (`eureka-research-swarm` v3.1.0)** 是面向计算机科学（CS）全领域的全自动零信任科研多智能体系统。仓库仅维护**唯一一套 `18+1` 角色技能与纯 Node.js（`>=20`）零外部依赖高内聚模块化内核（`38` 模块单向无环架构 `CYCLES: []`，零复制文件膨胀）**，集齐**结题专属 Figure 1 方法技术路线全览工作室（`@res-illustrator`）+ 顶刊双引擎定量配图与多模态视觉盲审闭环（`@res-visualizer <-> @res-art-critic`）**、**`lite / standard / ultra` 三档思考模式自由切换、客观无偏审稿校准与分阶段六座证据桥完备性闭环**、**启用前 `<=1.2s` 极速查更与一键无损升级自动重启续跑**，让科研军团每轮零 Token 实时同步导师/学生/论文执笔三层交互式科研天文台，越做课题越聪明：
+**Eureka Research Swarm (`eureka-research-swarm` v3.3.0)** 是面向计算机科学（CS）全领域的全自动零信任科研多智能体系统。仓库仅维护**唯一一套 `19+1` 角色技能与纯 Node.js（`>=20`）零外部依赖高内聚模块化内核（`55` 模块单向无环架构 `CYCLES: []`，零复制文件膨胀）**，集齐**三时机唤醒源码锚定数学理论与复杂度验真官（`@res-theorist`）+ 结题专属 Figure 1 方法技术路线全览工作室（`@res-illustrator`）+ 顶刊双引擎定量配图与多模态视觉盲审闭环（`@res-visualizer <-> @res-art-critic`）**、**`lite / standard / ultra` 三档思考模式自由切换、客观无偏审稿校准与分阶段六座证据桥完备性闭环**、**启用前 `<=1.2s` 极速查更与一键无损升级自动重启续跑**，让科研军团每轮零 Token 实时同步导师/学生/论文执笔三层交互式科研天文台，越做课题越聪明：
+
+**v3.3.0 · 三时机精准唤醒的数学理论与形式化优势分析官（`@res-theorist` × 反伪数学双轨 × `theory-check --strict` 7 条硬门禁）**：
+   - **日常探索 `0-Token` 物理休眠、三类指定时机精准唤醒**：`Phase 0 ~ Phase 2` 多轮试错与 `PIVOTED_*` 淘汰课题由内核 `THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST` 硬锁休眠（绝不干扰探索、零多余 Token）；**仅在 ① 唯一赢家正式结题 `COMPLETED`（`standard/ultra` 档四路无锁并行）、② 用户要求撰写论文（`--with-paper-draft`）、或 ③ 用户显式指定推导数学理论/复杂度时唤醒**。
+   - **客观反伪数学（Anti-Mathiness）双轨诚实交付**：有真实数学机制的方法走 `THEOREM_PROVEN`（从良定/不变性、相对基线误差/方差优势分解、收敛/稳定性、复杂度与紧下界、系统/安全形式化不变式 5 大顶刊原型中精选 `1~2` 个命题，显式披露《假设—代码实现差距表 `assumptionVsCodeGap`》并实跑 `verify_theory.py` 符号+`>=200` 组病态蒙特卡洛反例轰炸验真）；纯工程/启发式方法坦诚走 `HONEST_COMPLEXITY_ONLY`（仅交精确复杂度账单与退化边界，绝不硬编假定理，`@res-reviewer` 平视直通 `VERDICT: PASS`）。
+
+**v3.2.2-R1 · 并行执行，收齐再决定**（[DecisionPacket、RoundBarrier 与通用性审计](docs/specs/eureka-v322-r1-decision-barrier.md)）：对需要综合判断的一批任务，主控在便携看板用同一 `roundId` 派单。主控收到本轮原文与缺席名单，不把先回报的意见当成全组结论。控制与求助即时处理；超时明确标缺。旧看板和无轮次任务继续按事件调度。
+
+
+**v3.2.2-R2 · 通用内核去领域化**（[适配器隔离](docs/specs/eureka-v322-r2-adapter-isolation.md)）：候选冻结、提交和外部评分继续由显式 `experiment` 适配器提供；普通 `dispatch`、`add`、`post`、Reactor 与其他课题不读取候选日志，也不受待处理评分影响。候选门禁按同一 `topic` 局部生效。
+
+**v3.2.0 · 科研运行时**（[控制命令、恢复语义与验收](docs/specs/eureka-v32-arch.md)）：便携看板用独立的 `pause / drain / stop / resume` 控制通道，`control-status` 区分已确认与待确认。用 `inject` 送非结构化消息、`reprioritize` 调整优先级。CLI 回合只注入定向消息，超长证据按序号补取；独立工作树有结果就调度，共享目录仍串行。共享回合不再凭一次 Shell 调用回滚外部提交归档。无需新增常驻模型或 npm 依赖。
 
 00. **`v3.1.0` 结题专属论文总览图工作室（`@res-illustrator` × 6 套顶刊预设默认 `nature-gigapath` × 第三方 `/v1` 中转站 `0600` 管理 × `hero-viz-check --strict` × 门户 `Layer 1.5`）**：
    - **探索期 `0-Token` 物理休眠、结题前强制中转站提醒与三路无锁并行**：日常探索期（`Phase 0 ~ Phase 2 MILESTONE_READY`）与 `PIVOTED_*` 淘汰课题由内核硬锁 `HERO_OVERVIEW_RESERVED_FOR_FINALIZATION`；唯一赢家进入 Phase 3 结题前自动执行 `image-config status --probe-quick`（未配中转站时绝不静默降级，主动呈交 `A` 自定义 `/v1` 中转站 `0600` 持久化｜`B` `tier3-approved` 纯参数化矢量｜`C` `local-import` 三选一卡片），就绪后启动 `@fw-reproducer` $\parallel$ `@res-illustrator` $\parallel$ `@res-visualizer` 三路无锁并行。
@@ -90,6 +101,9 @@ cd ~/.eureka-research-swarm-src
 node install.mjs                            # Windows 也可跑 .\install.ps1，macOS/Linux 跑 ./install.sh
 node install.mjs --workspace /path/to/research-project
 node install.mjs --doctor                   # 验证多端版本一致性、gitCommitSha、会话唤醒钩子、wisdom-hub-ready、diagnostics-hub-ready 与 portal-hub-ready 健康状态
+
+# 1c) v3.2.2-R2 最小验收（无模型调用：普通路径 + 5 状态适配器 + 1 个 RoundBarrier）
+npm run accept:r2
 
 # 1b) 启动极速查更、一键无损自升级与终端自动重启启动器（可选将 ~/.eureka-research-swarm/bin 加入 PATH）
 ~/.eureka-research-swarm/bin/eureka claude  # 或 eureka codex / eureka gemini（Windows: eureka.cmd / eureka.ps1）：会话内一键自升级后同一终端全自动重启续跑！
@@ -217,7 +231,7 @@ antigravity-eureka-research-swarm/                      # 单一事实源仓库�
 ├── install.{ps1,sh} & uninstall.{ps1,sh}               # 100% 向后兼容薄包装脚本
 ├── plugin/                                             # 唯一权威源（Antigravity 2.0 原生直装 + 其它宿主薄壳底座）
 │   ├── plugin.json (v3.0.0) / hooks.json / rules/AGENTS.md (<1024B) / mcp_config.example.json
-│   ├── hooks/                                          # 34 模块单向无环架构 (CYCLES: []): lib-figure-lint, lib-experimental-rigor, lib-epistemic-design, lib-ultra-transfer,
+│   ├── hooks/                                          # 54 模块单向无环架构 (CYCLES: []): lib-figure-lint, lib-experimental-rigor, lib-epistemic-design, lib-ultra-transfer,
 │   │                                                   # lib-evidence-policy, lib-workspace-policy, lib-{board-store,worktree-sandbox,swarm-reactor}, lib-{ledger-budget,workspace-layout,topic-memory},
 │   │                                                   # swarm-mcp-server (多模块热转发), research-ledger-cli (含 viz-check), lib-self-update, self-update-cli, lib-portal-{collector,renderer},
 │   │                                                   # lib-swarm-diagnostics, lib-write-attribution, lib-sticky-session, pre-prompt-sticky, lib-retro-curator, lib-decision-gate,

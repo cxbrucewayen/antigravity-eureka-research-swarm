@@ -22,11 +22,11 @@ node "<plugin-root>/hooks/research-ledger-cli.mjs" layout-check --strict
      - `work/reviews/round-<n>-review.md`：目标 **`<= 20` 行防作弊核验回执**（终局 `paper-kit/` 签字单 **`<= 30` 行**，严禁写长篇评审散文！）；
      - `work/visual-reviews/<T>-strike-<1..3>.md`：严格 **`<= 25` 行独立视觉盲审单**（必含彩色 `.png` 与灰度 `*_gray.png` 双模态实看结论及 `Rule #1..#12` 定位）；
      - `work/plan/DECISION_BRIEF.md`：严格 **`<= 35` 行**（代码块 `<= 6` 行）；
-     - `work/topics/<T>/rounds/round-01..10.md`：目标 **`<= 40` 行三点式子弹头卡片**（硬门禁 `<= 100` 行，单段代码块 `<= 8` 行）；
+     - `work/topics/<T>/rounds/round-01..XX.md`：目标 **`<= 40` 行三点式子弹头卡片**（硬门禁 `<= 100` 行，单段代码块 `<= 8` 行；每课题最多 `4` 轮 `search` 优化，`beatSota` 后可按需追加 `evidence/correction` 轮）；
      - `work/topics/<T>/TOPIC.md`：目标 **`<= 50` 行一页进展卡**（硬门禁 `<= 100` 行，单段代码块 `<= 8` 行）；
      - `work/plan/RETRO_REPORT.md`：严格 **`<= 55` 行**（代码块 `<= 6` 行）；
      - `work/PORTFOLIO.md` & `work/data/DATA_PROFILE.md`：严格 **`<= 80` 行**（单段代码块 `<= 8` 行，零软链接）；
-   - **零内部机器黑话拦截（`BANNED_DOC_JARGON_PATTERNS`）**：严禁在人读文档中出现 `passedGuardrails`、`configFingerprint`、`mechanismId`、`effectiveRounds`、`DIMINISHING_RETURNS`、`att1..3`、`STAGE: SCOPED`、`Gate N1..N3`、`HARD_COLLISION`、`Tier-1..4`、`Skeleton(I,O,L,B)`，`donorRefs`、`complementaryArchive`、`experienceRevision`、`epistemicFocus`、`protocolRevision`、`predictedMetrics`、`costTier`、`kickoffApproved`、`challengeId`、`auditVerdict`、`sanityChecked`、`earlyStopAuthorized`、`pendingUserDecision`、`interactionMode`、`decisionId`、`approvedDecisionTokens`、`awaitingTurnYield`、`pendingRetroApproval`、`retroMode`、`relationalSignature`、`isomorphicCards`、`explorationAdvisor`、`recommendedAxis`（一律转化为直白同行中文）；
+   - **零内部机器黑话拦截（`BANNED_DOC_JARGON_PATTERNS`）**：严禁在人读文档中出现 `passedGuardrails`、`configFingerprint`、`mechanismId`、`effectiveRounds`、`DIMINISHING_RETURNS`、`att1..3`、`STAGE: SCOPED`、`Gate N1..N3`、`HARD_COLLISION`、`Tier-1..4`、`Skeleton(I,O,L,B)`，`donorRefs`、`complementaryArchive`、`experienceRevision`、`epistemicFocus`、`protocolRevision`、`predictedMetrics`、`costTier`、`kickoffApproved`、`challengeId`、`auditVerdict`、`sanityChecked`、`earlyStopAuthorized`、`pendingUserDecision`、`interactionMode`、`decisionId`、`approvedDecisionTokens`、`awaitingTurnYield`、`pendingRetroApproval`、`retroMode`、`relationalSignature`、`isomorphicCards`、`explorationAdvisor`、`recommendedAxis`、`paradigmFamily`、`archGeneration`、`exhaustedParadigms`、`PARADIGM_ARCHITECTURE_ESCAPE`、`PARADIGM_ESCAPE`、`standalone-arch`、`paradigm_rebuild`、`OPT_CAP_REACHED`、`SUPERSEDED_BY_PARADIGM_ESCAPE`（一律转化为直白同行中文）；
    - **锁死相对链接**：`TOPIC.md` 内写 `./methods/rXX/`、`./rounds/round-XX.md`、`../../baselines/<slug>/`；`round-XX.md` 内写 `../methods/rXX/`、`../../../experiments/<T>/rXX/raw/metrics.json`（及 `branches-summary.json`）。
 2. **显式结题精简交付层（`work/deliverables/paper-kit/`）**：
    - **零黑话、零软链、零 `.zip`、零 `HANDOFF-*.md`、零垃圾文件名**：严禁软链接、`*_v0 / *_v2 / *_final` 后缀、未授权 `.zip / .tar.gz` 或 `HANDOFF-*.md / SUMMARY-*.md`；
@@ -90,14 +90,14 @@ node "<plugin-root>/hooks/research-ledger-cli.mjs" layout-check --strict
 ## 三、标准模板 1：开题调研与 Swarm 作战简报 / 多课题总览 `work/PORTFOLIO.md`（`<= 80` 行）
 
 Phase 0 由 `@res-lead` 汇总 `@res-librarian` 与 `@res-methodologist` 摸底产出本文件（报 `LEAD_STATUS: KICKOFF_READY` 供用户确认；跑进 Phase 2~3 后原位刷新课题进度）。**严守纵横双轴正交边界**：
-- **横轴 · 课题广度（`T1..Tk`）**：仅代表**真正正交的科学问题视角、核心机理假说或问题重形式化**（Phase 0 限定头脑风暴 `1~3` 个正交课题假说）；
-- **纵轴 · 单课题方法自迭代（`R0 -> r01..r10` × `b1..bk`）**：同一科学假说下的架构/模块改进、损失设计、数据清洗管线、总分冠军与弱切片优势分支的互补融合、奥卡姆剃刀瘦身以及换层探索，**必须 100% 留在当前 `T` 内做纵向多轮自迭代——严禁把同一问题下的不同方法改法错拆成新课题 `T2..T9`**！
+- **横轴 · 课题广度（`T1..Tk`）与跨代架构破框**：代表正交的科学问题视角、核心机理假说或连续 `3` 个 `Ti` 底座见顶后的异构新一代底座（每代架构配额 `3` 个孵化课题）；
+- **纵轴 · 单课题方法自迭代（每课题最多 `4` 轮 `search` 优化 + 破基线后按需 `evidence` 轮）**：同一底座下的模块改进、损失设计、数据清洗管线、互补融合、奥卡姆瘦身与换层探索留在当前 `T` 内做纵向多轮自迭代，满 `4` 轮 `search` 未突破则果断横向切题，连续 `3` 题同底座见顶即触发双引擎跨代破框！
 
 ```markdown
 # 开题调研与 Swarm 作战简报（Research Portfolio）
 
 - **总目标与裁判指标**：围绕 `<具体科研目标>`，以固定测试集 `<主指标 ↑ / 最弱子群指标 ↑ / 开销上限 ↓>` 为唯一客观裁判。
-- **活路线与纵横边界声明（防计划绑架与假切题）**：**本简报仅锁定研究大目标与评测裁判标准；候选课题 `T1..Tk` 仅限真正正交的科学机理假说，同一假说下的架构改进、数据清洗、强弱分支融合与奥卡姆瘦身一律留在当前课题内做纵向多轮自迭代，后续以实测证据为准随时调整！**
+- **活路线与对称迭代声明（防计划绑架与局部最优）**：**本简报仅锁定研究大目标与评测裁判标准；每代架构最多孵化 3 个正交课题假说、每课题最多执行 4 轮方法优化（破基线后补证据轮不占上限）；若同一底层架构连续 3 个课题见顶，立即隔离旧底座并启动「顶刊顶会异构新架构 + 从 0 第一性原理重构」双引擎破框！**
 
 ## 1. 初步论文、历史经验库与官方开源 SOTA 摸底
 - **近两年研究进展与痛点**：主流顶会工作已在 `<标准场景>` 达到 `<水平>`，但在 `<具体边界/脏数据/长尾分布>` 下普遍存在 `<核心短板>`（文献溯源见 [`./literature/eval-conventions.md`](./literature/eval-conventions.md)；超半年历史经验卡已对照最新文献核验）。
@@ -115,7 +115,7 @@ Phase 0 由 `@res-lead` 汇总 `@res-librarian` 与 `@res-methodologist` 摸底�
 - **阶段 3（唯一赢家显式结题 · `COMPLETED`）**：仅在您拍板正式结题后，对唯一胜出课题跑 1 次无预存权重盲测，交付精简 [`./deliverables/paper-kit/`](./deliverables/paper-kit/)（论文初稿默认关闭，按需开启），并在项目收官提炼 1 次双层科研经验。
 
 ## 4. 潜在风险预案与跨课题认知沉淀
-- **风险与纵横转弯预案**：若首轮局部改法没打准瓶颈位置，优先在当前课题内换层或融合互补分支纵向自迭代；若开发集上限探针证实无净空间或多层级试透连滞，不硬凑满 10 轮，出具 `A/B/C` 决策方案横向切入 `T2`（淘汰课题零盲测重训、零 `paper-kit` 打包浪费）。
+- **风险与纵横/跨代转弯预案**：若首轮局部改法没打准瓶颈位置，在当前课题 `<=4` 轮优化上限内换层或融合互补分支纵向自迭代；若满 `4` 轮未破基线或证实局部上限锁死，立即横向切入下一正交课题；若同一底座连续 `3` 个课题见顶，启动顶刊异构新架构与从零重构双路同台比拼（淘汰课题零盲测重训、零 `paper-kit` 打包浪费）。
 - **阶段性沉淀（运行中更新）**：**支撑依据**：`<实测归因>` ｜ **适用条件**：`<生效边界>` ｜ **未决问题**：`<开放方向>`。
 ```
 

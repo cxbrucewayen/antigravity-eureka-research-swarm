@@ -50,7 +50,7 @@
 
 ---
 
-## 后台卡片契约 ③：主张—证据表（前期驻留 `work/plan/claim-matrix.md` → 终局直通 `paper-kit/MANIFEST.md`）
+## 后台卡片契约 ③：主张—证据—消融映射表（前期驻留 `work/plan/claim-matrix.md` ↔ `claim-ablation-map.json` → 终局直通 `paper-kit/MANIFEST.md` & `ablation_study.csv`）
 
-每条核心科学主张在开跑前与结题合稿时逐行对齐以下 8 项要素（未跑完前预期栏标 `待验证`，严禁预填伪造数值）：
-`Claim ID ｜ 精确主张与度量单位 ｜ 最近开源基线与 E1 信息对齐条件 ｜ 直接实测证据与分桶切片（E3） ｜ 归因固定配置 vs 部署重选配置（E2） ｜ 独立盲测测试集（n_test === canonicalTestCount） ｜ 真实总资源消耗 ｜ 若未达预期的收窄边界或转向路线`。
+在正式跑多随机种子主表与正式消融前，若冠军血缘累计 `>= 2` 项组件，须先过 **Phase 2.5 全组件剪枝轮（`kind: "lean-down"`）** 锁定帕累托最优精简主分支 $M^*$，再将幸存核心创新主张 `C1..CK` 对齐以下 8 项要素（每条主张绑定 `1..N` 个直接消融变体，允许额外 `AUX` 补充分析变体；未跑完前预期栏标 `待验证`，严禁预填伪造数值）：
+`Claim ID (C1..CK) ｜ 精确主张与度量单位 ｜ 最近开源基线与 E1 信息对齐条件 ｜ 绑定的 1..N 个消融变体 (remove_component / design_choice / 按需 iso_capacity_replace) 与分桶切片 (E3) ｜ 归因固定配置 vs 部署重选配置 (E2) ｜ 独立盲测测试集 (n_test === canonicalTestCount) ｜ 真实总资源消耗 ｜ 若实测增益落入噪声带的降级或剪枝路线`。

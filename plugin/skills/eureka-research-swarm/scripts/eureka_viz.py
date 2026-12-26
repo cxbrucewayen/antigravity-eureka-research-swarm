@@ -18,6 +18,7 @@ import math
 import os
 import pathlib
 import re
+import secrets
 import shutil
 import struct
 import subprocess
@@ -45,6 +46,203 @@ OKABE_ITO_TRIPLE_CYCLE: list[dict[str, object]] = [
     {"name": "black",          "color": "#000000", "linestyle": (0, (4, 1.4, 1, 1.4, 1, 1.4)), "marker": "x", "lw": 0.75, "ms": 3.2},
     {"name": "yellow_guarded", "color": "#F0E442", "linestyle": "-",                           "marker": "p", "lw": 0.90, "ms": 3.4, "mec": "#333333", "mew": 0.65},
 ]
+
+PUBLICATION_PALETTES: dict[str, dict[str, Any]] = {
+    "npg-vibrant-nature": {
+        "id": "npg-vibrant-nature",
+        "source": "Nature Publishing Group (NPG nrc)",
+        "ours_primary": "#E64B35",
+        "ours_secondary": "#3C5488",
+        "best_sota": "#00A087",
+        "baselines": ["#4DBBD5", "#F39B7F", "#B8C4D4", "#8491B4"],
+        "negative": "#C0392B",
+        "domains": ("ai-ml", "multimodal", "cv", "nlp", "general"),
+        "chart_tags": ("comparison", "multi-panel", "bar", "scatter", "general"),
+    },
+    "nature-emerald-plum": {
+        "id": "nature-emerald-plum",
+        "source": "Nature MatterGen",
+        "ours_primary": "#2E8B7E",
+        "ours_secondary": "#6D5B97",
+        "best_sota": "#C89B54",
+        "baselines": ["#94969B", "#B8BAC0", "#D9DBE0"],
+        "negative": "#A84A52",
+        "domains": ("ai-ml", "sci-ml", "generative", "bio", "general"),
+        "chart_tags": ("distribution", "raincloud", "scaling", "density", "general"),
+    },
+    "aaas-prussian-crimson": {
+        "id": "aaas-prussian-crimson",
+        "source": "Science / AAAS",
+        "ours_primary": "#283D70",
+        "ours_secondary": "#266D53",
+        "best_sota": "#B03A3A",
+        "baselines": ["#7D848C", "#A8AFB7", "#D3D7DC"],
+        "negative": "#B86135",
+        "domains": ("theory-alg", "ai-ml", "llm", "general"),
+        "chart_tags": ("pareto", "forest", "trajectory", "evolution", "general"),
+    },
+    "nejm-terracotta-steel": {
+        "id": "nejm-terracotta-steel",
+        "source": "NEJM Clinical Empirical",
+        "ours_primary": "#B2402D",
+        "ours_secondary": "#1F6391",
+        "best_sota": "#3B7A57",
+        "baselines": ["#C28B46", "#99938A", "#B8B3AA", "#CFCBC3"],
+        "negative": "#7A4E78",
+        "domains": ("sec-privacy", "med-ai", "ai-ml", "general"),
+        "chart_tags": ("ablation", "forest", "slopegraph", "robustness", "general"),
+    },
+    "lancet-royal-burgundy": {
+        "id": "lancet-royal-burgundy",
+        "source": "The Lancet",
+        "ours_primary": "#00468B",
+        "ours_secondary": "#197B8D",
+        "best_sota": "#9E2A3B",
+        "baselines": ["#7F8C93", "#A9B3B8", "#D4DADD"],
+        "negative": "#C96A50",
+        "domains": ("sec-privacy", "systems-net", "theory-alg", "general"),
+        "chart_tags": ("ecdf", "tail-latency", "calibration", "survival"),
+    },
+    "jama-charcoal-amber": {
+        "id": "jama-charcoal-amber",
+        "source": "JAMA Architectural Slate",
+        "ours_primary": "#374E55",
+        "ours_secondary": "#C87D32",
+        "best_sota": "#2E7D8B",
+        "baselines": ["#799E89", "#9C9589", "#B7B1A6", "#CFCAC0"],
+        "negative": "#A84846",
+        "domains": ("systems-net", "hci-vis", "db", "arch"),
+        "chart_tags": ("breakdown", "latency", "basin", "throughput", "general"),
+    },
+    "cell-nordic-fjord": {
+        "id": "cell-nordic-fjord",
+        "source": "Cell / Nature Methods",
+        "ours_primary": "#1D4E6B",
+        "ours_secondary": "#B88E44",
+        "best_sota": "#7D5A7A",
+        "baselines": ["#6A8E7F", "#9AA4AB", "#B6BEC4", "#CFD5D9"],
+        "negative": "#B8533E",
+        "domains": ("ai-ml", "bio", "hci-vis", "general"),
+        "chart_tags": ("heatmap", "manifold", "profile", "multi-panel"),
+    },
+    "ieee-monochrome-cobalt": {
+        "id": "ieee-monochrome-cobalt",
+        "source": "OSDI / SOSP / IEEE TPAMI",
+        "ours_primary": "#1B4F9C",
+        "ours_secondary": "#1F242D",
+        "best_sota": "#A66332",
+        "baselines": ["#6B7280", "#9CA3AF", "#D1D5DB"],
+        "negative": "#9E3B33",
+        "domains": ("systems-net", "os", "compiler", "db", "sec-privacy"),
+        "chart_tags": ("scaling", "throughput", "relative-gain", "bw-high-contrast"),
+    },
+}
+
+_ACTIVE_PALETTE_ID: str = "npg-vibrant-nature"
+
+
+def get_publication_palette(palette_id: str | None = None) -> dict[str, Any]:
+    """Return a publication palette spec by ID (or 'okabe-classic' legacy cycle)."""
+    pid = str(palette_id or _ACTIVE_PALETTE_ID or "npg-vibrant-nature").strip().lower()
+    if pid in {"okabe", "okabe-ito", "okabe-classic"}:
+        return {
+            "id": "okabe-classic",
+            "source": "Okabe-Ito Legacy",
+            "ours_primary": "#0072B2",
+            "ours_secondary": "#009E73",
+            "best_sota": "#D55E00",
+            "baselines": ["#7F8C93", "#A9B3B8", "#D4DADD"],
+            "negative": "#D55E00",
+            "domains": ("general",),
+            "chart_tags": ("general",),
+        }
+    if pid not in PUBLICATION_PALETTES:
+        raise ValueError(
+            f"Unknown publication palette {palette_id!r}. "
+            f"Expected one of {tuple(PUBLICATION_PALETTES.keys())} or 'okabe-classic'."
+        )
+    return dict(PUBLICATION_PALETTES[pid])
+
+
+def select_publication_palette(
+    *,
+    cs_domain: str = "",
+    chart_profile: str = "",
+    contract_path: str | Path | None = None,
+    palette_id: str | None = None,
+    persist_to_contract: bool = True,
+) -> dict[str, Any]:
+    """Suitability-filter the 8 non-AI publication palettes, draw 1 via OS entropy, and lock per paper."""
+    global _ACTIVE_PALETTE_ID
+    if palette_id and str(palette_id).strip() and str(palette_id).strip().lower() != "auto":
+        chosen = get_publication_palette(str(palette_id).strip())
+        _ACTIVE_PALETTE_ID = chosen["id"]
+        return chosen
+
+    cpath = Path(contract_path) if contract_path else None
+    contract_obj: dict[str, Any] | None = None
+    if cpath and cpath.is_file():
+        try:
+            loaded = json.loads(cpath.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                contract_obj = loaded
+                locked = str(loaded.get("paletteId") or loaded.get("palette_id") or "").strip().lower()
+                if locked in PUBLICATION_PALETTES:
+                    _ACTIVE_PALETTE_ID = locked
+                    return dict(PUBLICATION_PALETTES[locked])
+        except Exception:
+            contract_obj = None
+
+    dom_tok = str(cs_domain or (contract_obj or {}).get("csDomain") or "").strip().lower()
+    prof_tok = str(chart_profile or "").strip().lower()
+    scored: list[tuple[int, str]] = []
+    for pid, spec in PUBLICATION_PALETTES.items():
+        score = 1
+        if dom_tok:
+            for d in spec["domains"]:
+                if d != "general" and (d in dom_tok or dom_tok in d):
+                    score += 3
+            if "general" in spec["domains"]:
+                score += 1
+        if prof_tok:
+            for t in spec["chart_tags"]:
+                if t != "general" and (t in prof_tok or prof_tok in t):
+                    score += 2
+        scored.append((score, pid))
+
+    scored.sort(key=lambda item: item[0], reverse=True)
+    top_score = scored[0][0]
+    pool = [pid for sc, pid in scored if sc >= max(1, top_score - 2)][:5]
+    if len(pool) < 3:
+        pool = [pid for _, pid in scored[:4]]
+    picked_id = secrets.choice(pool)
+    _ACTIVE_PALETTE_ID = picked_id
+
+    if persist_to_contract and cpath and isinstance(contract_obj, dict):
+        try:
+            contract_obj["paletteId"] = picked_id
+            tmp = cpath.with_suffix(cpath.suffix + ".tmp")
+            tmp.write_text(json.dumps(contract_obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+            os.replace(tmp, cpath)
+        except Exception:
+            pass
+
+    out = dict(PUBLICATION_PALETTES[picked_id])
+    out["candidatePool"] = pool
+    return out
+
+
+def _palette_series_colors(palette_id: str | None = None) -> list[str]:
+    pal = get_publication_palette(palette_id)
+    if pal["id"] == "okabe-classic":
+        return [str(item["color"]) for item in OKABE_ITO_TRIPLE_CYCLE]
+    return [
+        pal["ours_primary"],
+        pal["best_sota"],
+        pal["ours_secondary"],
+        *list(pal["baselines"]),
+        pal["negative"],
+    ]
 
 DIAGRAM_SEMANTIC_PALETTES: dict[str, dict[str, str]] = {
     "novel_operator":   {"fill": "#FFE6CC", "stroke": "#D79B00", "text": "#333333"},
@@ -121,8 +319,16 @@ def _guard_colormap(cmap_name: Any) -> str:
     return name
 
 
-def _cycle_spec(index: int, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+def _cycle_spec(index: int, overrides: dict[str, Any] | None = None, *, palette: str | None = None) -> dict[str, Any]:
     base = dict(OKABE_ITO_TRIPLE_CYCLE[index % len(OKABE_ITO_TRIPLE_CYCLE)])
+    colors = _palette_series_colors(palette)
+    if colors:
+        base["color"] = colors[index % len(colors)]
+        if index == 0:
+            base["lw"] = 1.20
+            base["ms"] = 3.2
+        elif index >= 3:
+            base["lw"] = 0.80
     if overrides:
         for k in ("color", "linestyle", "marker", "lw", "ms", "mfc", "mec", "mew"):
             if overrides.get(k) is not None:
@@ -130,14 +336,23 @@ def _cycle_spec(index: int, overrides: dict[str, Any] | None = None) -> dict[str
     return base
 
 
-def apply_nature_style(style: str = "nature") -> dict[str, object]:
+def apply_nature_style(style: str = "nature", *, palette: str | None = None) -> dict[str, object]:
     """Activate Eureka-Nature-Baseline rcParams without external TeX dependencies."""
+    global _ACTIVE_PALETTE_ID
     norm = str(style or "nature").strip().lower()
     if norm not in {"nature", "eureka-nature", "eureka-nature-baseline"}:
         raise ValueError(f"Unsupported style preset: {style!r}. Supported: 'nature'.")
+    if palette and str(palette).strip():
+        pal_obj = get_publication_palette(str(palette).strip())
+        _ACTIVE_PALETTE_ID = pal_obj["id"]
     mpl, plt, _ = _load_mpl()
+    from cycler import cycler
     if STYLE_FILE_PATH.is_file():
         plt.style.use(str(STYLE_FILE_PATH))
+    series_colors = _palette_series_colors(_ACTIVE_PALETTE_ID)
+    lstyles = ["-", "--", "-.", ":", "-", "--", "-.", "-"][: len(series_colors)]
+    while len(lstyles) < len(series_colors):
+        lstyles.append("-")
     enforced: dict[str, object] = {
         "text.usetex": False,
         "font.family": "sans-serif",
@@ -162,6 +377,9 @@ def apply_nature_style(style: str = "nature") -> dict[str, object]:
         "ytick.major.width": 0.55,
         "lines.linewidth": 1.05,
         "lines.markersize": 3.0,
+        "patch.linewidth": 0.0,
+        "patch.edgecolor": "none",
+        "axes.prop_cycle": cycler("color", series_colors) + cycler("linestyle", lstyles),
         "legend.frameon": False,
         "legend.numpoints": 1,
         "axes.formatter.useoffset": False,
@@ -702,25 +920,21 @@ def plot_ablation(
         base_idx = next((i for i, v in enumerate(variants) if v.get("is_baseline")), 0)
         baseline_val = means[base_idx]
 
+    pal = get_publication_palette(kwargs.get("palette") or data.get("palette"))
     fills: list[str] = []
-    edges: list[str] = []
     for i, v in enumerate(variants):
         is_base = bool(v.get("is_baseline"))
         is_hi = bool(v.get("is_highlight", not is_base))
         if is_base:
-            fills.append("#2B83BA")
-            edges.append("#005A8D")
+            fills.append(pal["ours_primary"])
         elif is_hi:
             delta = means[i] - baseline_val
             if delta < -1e-9:
-                fills.append("#FAD4B8")
-                edges.append("#D55E00")
+                fills.append(pal["baselines"][min(i, len(pal["baselines"]) - 1)])
             else:
-                fills.append("#5AB498")
-                edges.append("#007A58")
+                fills.append(pal["best_sota"])
         else:
-            fills.append("#EAEAEF")
-            edges.append("#8C8C94")
+            fills.append(pal["baselines"][-1])
 
     bars = ax.bar(
         xs,
@@ -728,8 +942,8 @@ def plot_ablation(
         width=bar_w,
         bottom=0.0,
         color=fills,
-        edgecolor=edges,
-        linewidth=0.60,
+        edgecolor="none",
+        linewidth=0.0,
         zorder=2,
     )
     if any(s > 0.0 for s in stds):
@@ -1051,12 +1265,20 @@ def plot_slices(
         group_span = min(0.78, 0.26 * n_series + 0.22)
         bar_w = group_span / max(1, n_series)
         global_peak = 0.0
-        # Stepped ITU-R BT.709 grayscale luminances (Y ≈ 123, 218, 159, 240, 108, 192, 84, 236) for B&W survival
-        bar_tints = ["#2B83BA", "#FAD4B8", "#5AB498", "#FCEFD2", "#A65885", "#90CBEB", "#52525B", "#F7F2B8"]
-        bar_edges = ["#005A8D", "#D55E00", "#007A58", "#C88700", "#7A365E", "#0072B2", "#222222", "#333333"]
+        pal = get_publication_palette(kwargs.get("palette") or data.get("palette"))
+        # Alternate dark focal hues with high-luminance recessed tints so adjacent grouped bars maintain >=85/255 BT.709 B&W contrast
+        light_recessed_a = "#E4E8EE"
+        light_recessed_b = "#EEF1F5"
+        bar_tints = [
+            pal["ours_primary"],
+            light_recessed_a,
+            pal["ours_secondary"],
+            light_recessed_b,
+            pal["best_sota"],
+            *list(pal["baselines"]),
+        ]
 
         for si, s in enumerate(series_list):
-            spec = _cycle_spec(si)
             name = str(s.get("name") or f"Method {si + 1}")
             means_raw = s.get("means") or s.get("values") or []
             stds_raw = s.get("stds") or []
@@ -1085,16 +1307,16 @@ def plot_slices(
                 r_hi = max(rk_clean, default=mv)
                 global_peak = max(global_peak, mv + sv, r_hi)
 
-            fill_hex = bar_tints[si % len(bar_tints)]
-            edge_hex = spec.get("mec", bar_edges[si % len(bar_edges)])
+            is_ours = bool(s.get("is_ours")) or (si == 0 and "base" not in name.lower())
+            fill_hex = pal["ours_primary"] if is_ours else bar_tints[min(si, len(bar_tints) - 1)]
             ax.bar(
                 xs_pos,
                 means_vec,
                 width=bar_w * 0.90,
                 bottom=0.0,
                 color=fill_hex,
-                edgecolor=edge_hex,
-                linewidth=0.60,
+                edgecolor="none",
+                linewidth=0.0,
                 label=name,
                 zorder=2,
             )
@@ -1481,6 +1703,212 @@ def plot_landscape3d(
     cbar.ax.tick_params(labelsize=5.6, direction="out", length=2.0, width=0.50)
     cbar.outline.set_linewidth(0.50)
     return ax_3d
+
+
+def plot_delta_forest(
+    ax: Any,
+    data: dict[str, Any],
+    *,
+    contract: dict[str, Any] | None = None,
+    style: str = "nature",
+    **kwargs: Any,
+) -> Any:
+    """Recipe 8: Zero-anchored paired net-gain Δ ± CI/SD forest/lollipop plot (supports 1:N Claim C1..CK grouping)."""
+    _guard_no_title_kwargs(kwargs)
+    _, _, np = _load_mpl()
+    pal = get_publication_palette(kwargs.get("palette") or data.get("palette"))
+    items = [it for it in (data.get("items") or data.get("variants") or []) if isinstance(it, dict)]
+    xlabel = kwargs.get("xlabel") or data.get("xlabel") or "Net gain over baseline Δ (pp)"
+    ylabel = kwargs.get("ylabel") or data.get("ylabel") or ""
+
+    if not items:
+        style_axes(ax, xlabel=xlabel, ylabel=ylabel or None, despine=True)
+        return ax
+
+    n = len(items)
+    ys = np.arange(n, dtype=float)[::-1]
+    deltas = [float(it.get("delta", it.get("mean", 0.0))) for it in items]
+    cis = [max(0.0, abs(float(it.get("ci", it.get("std", 0.0)) or 0.0))) for it in items]
+    labels = [
+        (f"[{it['claim']}] {it.get('name', '')}".strip() if it.get("claim") else str(it.get("name") or f"Item {i + 1}"))
+        for i, it in enumerate(items)
+    ]
+
+    ax.axvline(0.0, color="#222222", linestyle="--", linewidth=0.60, zorder=1)
+    max_abs = max([abs(d) + c for d, c in zip(deltas, cis)] + [1e-3])
+
+    for i, (yv, dv, cv, it) in enumerate(zip(ys, deltas, cis, items)):
+        is_focal = bool(it.get("is_ours") or it.get("highlight") or dv > 0)
+        col = pal["ours_primary"] if (it.get("is_ours") or (dv > 0 and i == 0)) else (pal["ours_secondary"] if dv >= 0 else pal["negative"])
+        if it.get("is_baseline"):
+            col = pal["baselines"][0]
+        ax.hlines(yv, 0.0, dv, color=col, linewidth=1.15 if is_focal else 0.85, alpha=0.88, zorder=2)
+        if cv > 0:
+            ax.errorbar([dv], [yv], xerr=[cv], fmt="none", ecolor=col, elinewidth=0.65, capsize=2.0, capthick=0.55, zorder=3)
+        ax.plot([dv], [yv], marker="o", markersize=3.6 if is_focal else 3.0, color=col, zorder=4)
+        if kwargs.get("show_values", True):
+            txt = f"{dv:+.2f}" + (f" ± {cv:.2f}" if cv > 0 else "")
+            off = 0.04 * max_abs
+            tx = (dv + cv + off) if dv >= 0 else (dv - cv - off)
+            ax.text(tx, yv, txt, va="center", ha="left" if dv >= 0 else "right", fontsize=5.6, color="#222222")
+
+    ax.set_yticks(ys)
+    ax.set_yticklabels(labels)
+    ax.set_xlim(-max_abs * 1.32 if min(deltas) < 0 else -max_abs * 0.18, max_abs * 1.38)
+    style_axes(ax, xlabel=xlabel, ylabel=ylabel or None, despine=True, facet_tag=kwargs.get("facet_tag"))
+    _apply_panel_contract_axes(ax, contract, is_bar=False)
+    return ax
+
+
+def plot_raincloud(
+    ax: Any,
+    data: dict[str, Any],
+    *,
+    contract: dict[str, Any] | None = None,
+    style: str = "nature",
+    **kwargs: Any,
+) -> Any:
+    """Recipe 9: Half-violin KDE cloud + ultra-slim quartile box + jittered seed raindrops."""
+    _guard_no_title_kwargs(kwargs)
+    _, _, np = _load_mpl()
+    pal = get_publication_palette(kwargs.get("palette") or data.get("palette"))
+    groups = [g for g in (data.get("groups") or data.get("series") or []) if isinstance(g, dict)]
+    xlabel = kwargs.get("xlabel") or data.get("xlabel") or "Metric distribution"
+    ylabel = kwargs.get("ylabel") or data.get("ylabel") or ""
+
+    if not groups:
+        style_axes(ax, xlabel=xlabel, ylabel=ylabel or None, despine=True)
+        return ax
+
+    colors = [pal["ours_primary"], pal["best_sota"], *list(pal["baselines"]), pal["ours_secondary"]]
+    ys_pos = np.arange(len(groups), dtype=float)[::-1]
+    names: list[str] = []
+
+    for idx, (yv, g) in enumerate(zip(ys_pos, groups)):
+        vals = [float(v) for v in (g.get("values") or g.get("runs") or []) if isinstance(v, (int, float)) and math.isfinite(float(v))]
+        names.append(str(g.get("name") or f"Group {idx + 1}"))
+        if not vals:
+            continue
+        is_ours = bool(g.get("is_ours")) or idx == 0
+        col = pal["ours_primary"] if is_ours else colors[min(idx, len(colors) - 1)]
+        arr = np.asarray(vals, dtype=float)
+
+        if len(arr) >= 3 and float(np.std(arr)) > 1e-9:
+            vp = ax.violinplot([arr], positions=[yv + 0.14], vert=False, widths=0.46, showmeans=False, showextrema=False)
+            for body in vp.get("bodies", []):
+                for path_obj in body.get_paths():
+                    verts = path_obj.vertices
+                    verts[:, 1] = np.maximum(verts[:, 1], yv + 0.04)
+                body.set_facecolor(col)
+                body.set_edgecolor(col)
+                body.set_linewidth(0.55)
+                body.set_alpha(0.32 if is_ours else 0.22)
+
+        q25, med, q75 = np.percentile(arr, [25, 50, 75])
+        ax.hlines(yv, q25, q75, color=col, linewidth=2.2, zorder=3)
+        ax.plot([med], [yv], marker="o", markersize=3.2, markerfacecolor="#FFFFFF", markeredgecolor=col, markeredgewidth=0.8, zorder=4)
+
+        jit = np.asarray([(((k + 1 + idx * 5) * 0.61803398875) % 1.0 - 0.5) * 0.13 for k in range(len(arr))])
+        ax.scatter(arr, np.full_like(arr, yv - 0.16) + jit, s=2.3 ** 2, facecolors="#FFFFFF" if not is_ours else col, edgecolors=col, linewidths=0.50, alpha=0.86, zorder=3)
+
+    ax.set_yticks(ys_pos)
+    ax.set_yticklabels(names)
+    style_axes(ax, xlabel=xlabel, ylabel=ylabel or None, despine=True, facet_tag=kwargs.get("facet_tag"))
+    _apply_panel_contract_axes(ax, contract, is_bar=False)
+    return ax
+
+
+def plot_relative_gain_curve(
+    ax: Any,
+    data: dict[str, Any],
+    *,
+    contract: dict[str, Any] | None = None,
+    style: str = "nature",
+    **kwargs: Any,
+) -> Any:
+    """Recipe 10: Aurora-style sorted full-spectrum relative gain envelope anchored at 0%."""
+    _guard_no_title_kwargs(kwargs)
+    _, _, np = _load_mpl()
+    pal = get_publication_palette(kwargs.get("palette") or data.get("palette"))
+    gains_raw = data.get("gains") or data.get("values") or []
+    gains = sorted([float(v) for v in gains_raw if isinstance(v, (int, float)) and math.isfinite(float(v))], reverse=True)
+    xlabel = kwargs.get("xlabel") or data.get("xlabel") or "Tasks / workloads ranked by relative gain (%)"
+    ylabel = kwargs.get("ylabel") or data.get("ylabel") or "Relative improvement over SOTA (%)"
+
+    if not gains:
+        style_axes(ax, xlabel=xlabel, ylabel=ylabel, despine=True)
+        return ax
+
+    n = len(gains)
+    xs = np.linspace(0.0, 100.0, n) if n > 1 else np.asarray([50.0])
+    ys = np.asarray(gains, dtype=float)
+    ax.axhline(0.0, color="#222222", linestyle="--", linewidth=0.55, zorder=1)
+    ax.plot(xs, ys, color=pal["ours_primary"], linewidth=1.15, zorder=3, label=str(data.get("name") or "Ours vs. Best SOTA"))
+    ax.fill_between(xs, 0.0, ys, where=(ys >= 0.0), interpolate=True, color=pal["ours_primary"], alpha=0.18, linewidth=0.0, zorder=2)
+    if np.any(ys < 0.0):
+        ax.fill_between(xs, 0.0, ys, where=(ys < 0.0), interpolate=True, color=pal["negative"], alpha=0.16, linewidth=0.0, zorder=2)
+
+    win_frac = 100.0 * float(np.sum(ys > 0.0)) / float(n)
+    if kwargs.get("annotate_win_rate", True):
+        ax.text(
+            0.97,
+            0.93,
+            f"Win rate: {win_frac:.0f}% ({int(np.sum(ys > 0.0))}/{n})",
+            transform=ax.transAxes,
+            ha="right",
+            va="top",
+            fontsize=5.8,
+            color=pal["ours_primary"],
+            bbox={"facecolor": "#FFFFFF", "edgecolor": "none", "pad": 0.4, "alpha": 0.88},
+        )
+
+    style_axes(ax, xlabel=xlabel, ylabel=ylabel, despine=True, facet_tag=kwargs.get("facet_tag"))
+    _apply_panel_contract_axes(ax, contract, is_bar=False)
+    return ax
+
+
+def add_superiority_callout(
+    ax: Any,
+    *,
+    kind: str = "bracket",
+    x1: float = 0.0,
+    y1: float = 0.0,
+    x2: float = 1.0,
+    y2: float = 1.0,
+    text: str = "",
+    palette: str | None = None,
+) -> Any:
+    """Composable helper for P-value significance brackets or iso-accuracy speedup/gain double-arrows."""
+    pal = get_publication_palette(palette)
+    col = pal["ours_primary"] if kind != "bracket" else "#222222"
+    if kind == "bracket":
+        top_y = max(y1, y2)
+        h = abs(top_y) * 0.035 if abs(top_y) > 1e-6 else 0.04
+        ax.plot([x1, x1, x2, x2], [y1, top_y + h, top_y + h, y2], color=col, linewidth=0.55, clip_on=False, zorder=5)
+        if text:
+            ax.text(0.5 * (x1 + x2), top_y + h * 1.18, text, ha="center", va="bottom", fontsize=5.6, color=col, zorder=6)
+    else:
+        ax.annotate(
+            "",
+            xy=(x2, y2),
+            xytext=(x1, y1),
+            arrowprops={"arrowstyle": "<->", "color": col, "lw": 0.70, "shrinkA": 1.5, "shrinkB": 1.5},
+            zorder=5,
+        )
+        if text:
+            ax.text(
+                0.5 * (x1 + x2),
+                0.5 * (y1 + y2),
+                text,
+                ha="center",
+                va="bottom",
+                fontsize=5.7,
+                fontweight="bold",
+                color=col,
+                bbox={"facecolor": "#FFFFFF", "edgecolor": "none", "pad": 0.35, "alpha": 0.90},
+                zorder=6,
+            )
+    return ax
 
 
 # ==============================================================================
@@ -2915,6 +3343,9 @@ _RECIPES: dict[str, Any] = {
     "heatmap": plot_heatmap,
     "ecdf": plot_ecdf,
     "landscape3d": plot_landscape3d,
+    "delta_forest": plot_delta_forest,
+    "raincloud": plot_raincloud,
+    "relative_gain": plot_relative_gain_curve,
 }
 
 
@@ -2962,6 +3393,7 @@ def probe_environment() -> dict[str, Any]:
         "vectorConverters": converters,
         "architectureRenderTier": active_tier,
         "supportedRecipes": list(_RECIPES.keys()),
+        "publicationPalettes": list(PUBLICATION_PALETTES.keys()),
     }
 
 
@@ -2997,7 +3429,16 @@ def main(argv: list[str] | None = None) -> int:
     p_render.add_argument("--width", default=None, help="single | 1.5col | double | explicit mm")
     p_render.add_argument("--height-mm", type=float, default=None)
     p_render.add_argument("--style", default="nature")
+    p_render.add_argument("--palette", default="auto", help="auto | one of 8 non-AI palettes | okabe-classic")
+    p_render.add_argument("--cs-domain", default="", help="Optional CS domain for suitability-filtered palette draw")
     p_render.add_argument("--json", action="store_true")
+
+    p_pal = sub.add_parser("select-palette", help="Select & lock 1 of 8 non-AI publication palettes for a topic")
+    p_pal.add_argument("--cs-domain", default="")
+    p_pal.add_argument("--chart-profile", default="")
+    p_pal.add_argument("--contract", default=None)
+    p_pal.add_argument("--palette", default="auto")
+    p_pal.add_argument("--json", action="store_true")
 
     p_diag = sub.add_parser("export-diagram", help="Export .drawio architecture diagram via 3-tier headless pipeline")
     p_diag.add_argument("--drawio", required=True, help="Input uncompressed .drawio XML path")
@@ -3039,9 +3480,32 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"EUREKA_VIZ_DIAGRAM_OK: {files['svg']} ({files['render_tier']})")
             return 0
 
+        if args.subcommand == "select-palette":
+            picked = select_publication_palette(
+                cs_domain=args.cs_domain,
+                chart_profile=args.chart_profile,
+                contract_path=args.contract,
+                palette_id=args.palette,
+                persist_to_contract=bool(args.contract),
+            )
+            payload = {"ok": True, "paletteId": picked["id"], "palette": picked}
+            if args.json:
+                print(json.dumps(payload))
+            else:
+                print(f"EUREKA_VIZ_PALETTE_OK: {picked['id']} ({picked['source']})")
+            return 0
+
         if args.subcommand == "render":
             data = json.loads(Path(args.input).read_text(encoding="utf-8"))
             contract_raw = json.loads(Path(args.contract).read_text(encoding="utf-8")) if args.contract else None
+            picked_pal = select_publication_palette(
+                cs_domain=args.cs_domain or str(data.get("csDomain") or ""),
+                chart_profile=args.recipe,
+                contract_path=args.contract,
+                palette_id=args.palette if args.palette != "auto" else str(data.get("palette") or "auto"),
+                persist_to_contract=bool(args.contract),
+            )
+            apply_nature_style(args.style, palette=picked_pal["id"])
             panel_contract = _find_panel_contract(contract_raw, args.out_stem)
 
             width_arg: str | float = args.width or ("double" if args.recipe == "landscape3d" else "single")
@@ -3075,7 +3539,7 @@ def main(argv: list[str] | None = None) -> int:
                 _RECIPES[args.recipe](ax, data, contract=panel_contract, style=args.style)
 
             exported = export_publication_figure(fig, args.out_stem, preview_dir=args.preview_dir)
-            payload = {"ok": True, "recipe": args.recipe, "files": exported}
+            payload = {"ok": True, "recipe": args.recipe, "paletteId": picked_pal["id"], "files": exported}
             if args.json:
                 print(json.dumps(payload))
             else:

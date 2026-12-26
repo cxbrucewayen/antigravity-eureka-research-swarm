@@ -21,6 +21,7 @@ export const VIZ_LINT_RULES = Object.freeze({
   CANVAS_DIMENSION_OUT_OF_RANGE: 'CANVAS_DIMENSION_OUT_OF_RANGE',
   DRAWIO_RESERVED_CELL_ID: 'DRAWIO_RESERVED_CELL_ID',
   DRAWIO_CHARTJUNK_OR_COMPRESSED: 'DRAWIO_CHARTJUNK_OR_COMPRESSED',
+  FLOWCHART_RESERVED_FOR_HERO_OVERVIEW: 'FLOWCHART_RESERVED_FOR_HERO_OVERVIEW',
   FORBIDDEN_COLORMAP_OR_PERSONAL_PATH: 'FORBIDDEN_COLORMAP_OR_PERSONAL_PATH',
   BAR_AXIS_TRUNCATION_FORBIDDEN: 'BAR_AXIS_TRUNCATION_FORBIDDEN',
   AXIS_LABEL_GRAMMAR_WARNING: 'AXIS_LABEL_GRAMMAR_WARNING',
@@ -412,6 +413,10 @@ function validatePanelContract(contractAbs, contractRel, style, pushIssue) {
       pushIssue('error', VIZ_LINT_RULES.MISSING_OR_INVALID_PANEL_CONTRACT, figId, contractRel, 1,
         `figureId "${figId}" must be lowercase snake_case without spaces or *_final/*_vN junk suffixes.`);
     }
+    if (/^(?:architecture|flowchart|diagram)$/i.test(String(fig.kind || '').trim())) {
+      pushIssue('error', VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW, figId, contractRel, 1,
+        `Ordinary figure "${figId}" cannot declare architecture/flowchart kind; flowcharts are reserved exclusively for Figure 1 Hero Overview in work/overview/<T>/.`);
+    }
     const canvasObj = isPlainObject(fig.canvas) ? fig.canvas : fig;
     const preset = String(canvasObj.preset || '').trim();
     const wMm = Number(canvasObj.widthMm ?? canvasObj.width_mm);
@@ -434,6 +439,10 @@ function validatePanelContract(contractAbs, contractRel, style, pushIssue) {
 
     for (const p of panels) {
       if (!isPlainObject(p)) continue;
+      if (/^(?:architecture|flowchart|diagram)$/i.test(String(p.plot_type || p.kind || '').trim())) {
+        pushIssue('error', VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW, figId, contractRel, 1,
+          `Panel "${figId}:${p.panel_id || ''}" cannot use flowchart/architecture plot_type; work/figures/ is strictly reserved for quantitative/statistical figures.`);
+      }
       const lblText = String(p.panel_label?.text ?? '').trim();
       if (style === 'nature') {
         if (panels.length === 1 && lblText !== '') {
@@ -495,6 +504,10 @@ function validateManifestAndGrayPreviews({
     const figId = isPlainObject(entry) ? String(entry.figureId || entry.id || '').trim() : '';
     if (!figId) continue;
     manifestById.set(figId, entry);
+    if (/^(?:architecture|flowchart|diagram)$/i.test(String(entry.kind || '').trim())) {
+      pushIssue('error', VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW, figId, manifestRel, 1,
+        `Manifest figure "${figId}" declares forbidden "${entry.kind}" kind; work/figures/ is strictly reserved for quantitative/statistical plots (Figure 1 overview lives in work/overview/<T>/).`);
+    }
     const cap = isPlainObject(entry.caption) ? entry.caption : null;
     const lead = String(cap?.boldLeadTitle || cap?.title || '').trim();
     const stats = String(cap?.statisticsDisclosure || cap?.stats || '').trim();
@@ -661,7 +674,11 @@ export function runVizCheck({ cwd = process.cwd(), topic = '', dir = '', strict 
       }
       if (ext === '.pdf') lintPdfFile(full, rel, rawStem, pushIssue);
       else if (ext === '.svg') appendFigText(rawStem, lintSvgFile(full, rel, rawStem, normStyle, singlePanelIds, pushIssue));
-      else if (ext === '.drawio') appendFigText(rawStem, lintDrawioFile(full, rel, rawStem, normStyle, singlePanelIds, pushIssue));
+      else if (ext === '.drawio') {
+        pushIssue('error', VIZ_LINT_RULES.FLOWCHART_RESERVED_FOR_HERO_OVERVIEW, rawStem, rel, 1,
+          `Draw.io file "${rel}" is retired and forbidden under work/figures/; ordinary figures must be quantitative/statistical plots and Figure 1 uses pure 6-layer editable SVG in work/overview/<T>/.`);
+        appendFigText(rawStem, lintDrawioFile(full, rel, rawStem, normStyle, singlePanelIds, pushIssue));
+      }
       else if (ext === '.py') appendFigText(rawStem, lintPythonPlotScript(full, rel, rawStem, normStyle, pushIssue));
     }
   }
@@ -805,8 +822,8 @@ export function verifyArtCriticTurnArtifacts({ cwd, topic = '', verdict = 'PASS'
     return { ok: false, detail: `visual critique report "${latest.rel}" must explicitly document both color .png and *_gray.png grayscale legibility checks` };
   }
   const normVerdict = String(verdict || '').trim().toUpperCase();
-  if (normVerdict.startsWith('REVISE_') && !/(?:\bRule\s*#?\s*(?:1[0-2]|[1-9])\b|规则\s*#?\s*(?:1[0-2]|[1-9])\b)/i.test(content)) {
-    return { ok: false, detail: `visual critique report "${latest.rel}" issuing ${normVerdict} must cite concrete Eureka-Nature-Baseline rule numbers (Rule #1..#12) and element-level fixes` };
+  if (normVerdict.startsWith('REVISE_') && !/(?:\bRule\s*#?\s*(?:1[0-6]|[1-9])\b|规则\s*#?\s*(?:1[0-6]|[1-9])\b)/i.test(content)) {
+    return { ok: false, detail: `visual critique report "${latest.rel}" issuing ${normVerdict} must cite concrete Eureka-Nature-Baseline rule numbers (Rule #1..#16) and element-level fixes` };
   }
   if (/\[ADVISORY_AFTER_3_STRIKES\]/i.test(content)) {
     const inferredTopic = cleanTopic || (/^([A-Za-z0-9_-]+?)-(?:round|strike)-/i.exec(latest.name)?.[1] ?? '');

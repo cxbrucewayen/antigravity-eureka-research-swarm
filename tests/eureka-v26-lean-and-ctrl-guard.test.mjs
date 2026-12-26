@@ -1,3 +1,4 @@
+import { RELEASE_HOOK_COUNT } from './release-fixture.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import * as crypto from 'node:crypto';
@@ -845,7 +846,7 @@ test('T245. [v2.6.0 Control-Plane Predicate 1:1 Equivalence & Zero Circular Depe
       .readdirSync(HOOKS_DIR)
       .filter((f) => f.endsWith('.mjs'))
       .sort();
-    const expectedHookModules = fs.existsSync(path.join(HOOKS_DIR, 'lib-portal-hero-studio.mjs')) ? 38 : 37;
+    const expectedHookModules = RELEASE_HOOK_COUNT;
     assert.equal(hookFiles.length, expectedHookModules);
     const adj = new Map();
     for (const file of hookFiles) {
@@ -1724,6 +1725,7 @@ test('T249. [v2.6.0 Zero-Token Portal Depth × Breadth Card & Single-Topic Sibli
             imp.startsWith('node:') ||
               imp === './lib-swarm-scope.mjs' ||
               imp === './lib-swarm-diagnostics.mjs' ||
+              imp === './lib-epistemic-design.mjs' ||
               imp === './lib-portal-hero-studio.mjs',
             `Forbidden import "${imp}" inside Layer 2a lib-portal-collector.mjs`
           );

@@ -382,11 +382,11 @@ function matchAblationDeltaFromTables(mod, tables, redactTextFn) {
     return scrubHeroString(mod.ablationDelta, { maxLen: 160, redactTextFn });
   }
   if (!Array.isArray(tables) || tables.length === 0) return '';
-  const candidates = [mod.ablationRef, mod.label, mod.title, mod.id, mod.codeAnchor?.symbol]
+  const modClaim = typeof mod.claimId === 'string' ? mod.claimId.trim().toLowerCase() : '';
+  const candidates = [mod.ablationRef, mod.claimId, mod.label, mod.title, mod.id, mod.codeAnchor?.symbol]
     .filter((s) => typeof s === 'string' && s.trim().length >= 2)
     .map((s) => s.trim().toLowerCase());
   if (candidates.length === 0) return '';
-
   const ordered = [...tables].sort((a, b) => {
     const aIs = /ablation|消融/i.test(`${a?.id || ''} ${a?.titleEn || ''} ${a?.titleZh || ''}`) ? 0 : 1;
     const bIs = /ablation|消融/i.test(`${b?.id || ''} ${b?.titleEn || ''} ${b?.titleZh || ''}`) ? 0 : 1;
@@ -396,27 +396,33 @@ function matchAblationDeltaFromTables(mod, tables, redactTextFn) {
     const m = /^[-+]?(?:\d+\.?\d*|\.\d+)/.exec(String(cell ?? '').replace(/^\*\*|\*\*$/g, '').trim());
     return m ? Number(m[0]) : null;
   };
-
+  const rankRow = (row, roleIdx) => {
+    const vLow = String(row?.[0] || '').trim().toLowerCase(), rLow = roleIdx >= 0 ? String(row?.[roleIdx] || '').trim().toLowerCase() : '';
+    return rLow === 'remove_component' || /^(?:w\/o\b|without\b|-\s|remove\b)/.test(vLow) ? 0 : rLow === 'iso_capacity_replace' || /\biso[-_\s]?(?:param|cap)/.test(vLow) ? 1 : 2;
+  };
   for (const tb of ordered) {
-    const rows = Array.isArray(tb?.rows) ? tb.rows : [];
-    const headers = Array.isArray(tb?.headers) ? tb.headers : [];
+    const rows = Array.isArray(tb?.rows) ? tb.rows : [], headers = Array.isArray(tb?.headers) ? tb.headers : [];
     if (!rows.length) continue;
     const fullRow = rows.find((r) => /\b(?:ours|full|complete|champion)\b|完整|本文/i.test(String(r?.[0] || ''))) || rows[rows.length - 1];
-    for (const row of rows) {
+    const claimIdx = headers.findIndex((h) => /^claim(?:[_-\s]?(?:group|id))?$/i.test(String(h || '').trim()));
+    const roleIdx = headers.findIndex((h) => /^(?:ablation[_-\s]?)?role$/i.test(String(h || '').trim()));
+    const matched = rows.filter((row) => {
       const variant = String(row?.[0] || '').trim();
-      if (!variant || row === fullRow || !candidates.some((tok) => variant.toLowerCase().includes(tok))) continue;
-      const dIdx = headers.findIndex((h) => /delta|\bdiff\b|Δ|变化|增益/i.test(String(h || '')));
-      if (dIdx > 0 && row[dIdx]) {
-        return scrubHeroString(`${variant}: ${row[1] ?? ''} (${headers[dIdx]}: ${row[dIdx]})`, { maxLen: 160, redactTextFn });
-      }
-      const vAbl = parseNum(row[1]);
-      const vFull = fullRow ? parseNum(fullRow[1]) : null;
-      if (vAbl !== null && vFull !== null) {
-        const diff = (vAbl - vFull).toFixed(2);
-        return scrubHeroString(`${variant}: ${row[1]} (${Number(diff) > 0 ? '+' : ''}${diff} vs Full ${fullRow[1]})`, { maxLen: 160, redactTextFn });
-      }
-      return scrubHeroString(`${variant}: ${row.slice(1, 3).filter(Boolean).join(' · ')}`, { maxLen: 160, redactTextFn });
+      if (!variant || row === fullRow) return false;
+      if (modClaim && claimIdx >= 0 && new RegExp(`\\b${modClaim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(String(row[claimIdx] || ''))) return true;
+      return candidates.some((tok) => variant.toLowerCase().includes(tok));
+    });
+    if (!matched.length) continue;
+    matched.sort((a, b) => rankRow(a, roleIdx) - rankRow(b, roleIdx));
+    const row = matched[0], variant = String(row?.[0] || '').trim(), extra = matched.length > 1 ? ` (+${matched.length - 1} variants)` : '';
+    const dIdx = headers.findIndex((h) => /delta|\bdiff\b|Δ|变化|增益/i.test(String(h || '')));
+    if (dIdx > 0 && row[dIdx]) return scrubHeroString(`${variant}: ${row[1] ?? ''} (${headers[dIdx]}: ${row[dIdx]})${extra}`, { maxLen: 160, redactTextFn });
+    const vAbl = parseNum(row[1]), vFull = fullRow ? parseNum(fullRow[1]) : null;
+    if (vAbl !== null && vFull !== null) {
+      const diff = (vAbl - vFull).toFixed(2);
+      return scrubHeroString(`${variant}: ${row[1]} (${Number(diff) > 0 ? '+' : ''}${diff} vs Full ${fullRow[1]})${extra}`, { maxLen: 160, redactTextFn });
     }
+    return scrubHeroString(`${variant}: ${row.slice(1, 3).filter(Boolean).join(' · ')}${extra}`, { maxLen: 160, redactTextFn });
   }
   return '';
 }
@@ -593,7 +599,7 @@ export function harvestTopicHeroOverview({
 
   const exportDir = path.dirname(svgPath);
   const formats = [{ ext: 'svg', label: '.svg', relPath: relSvgPath, sizeBytes: svgStat.size, inlineSvg: true, dataUri: '' }];
-  for (const [ext, mime] of [['drawio', 'application/xml'], ['pdf', 'application/pdf'], ['png', 'image/png']]) {
+  for (const [ext, mime] of [['pdf', 'application/pdf'], ['png', 'image/png']]) {
     const cf = path.join(exportDir, `fig1_method_overview.${ext}`);
     const cst = safeLstat(cf);
     if (!cst || cst.isSymbolicLink() || !cst.isFile() || !isInsideRoot(canonicalRoot, cf)) continue;

@@ -334,7 +334,8 @@ print(json.dumps(results))
     for (const item of compiledList) {
       assert.equal(item.res.ok, true);
       assert.equal(fs.existsSync(item.res.svg), true);
-      assert.equal(fs.existsSync(item.res.drawio), true);
+      assert.equal(item.res.drawio, undefined);
+      assert.equal(fs.existsSync(path.join(path.dirname(item.res.svg), 'fig1_method_overview.drawio')), false);
       assert.equal(fs.existsSync(item.res.pdf), true);
       assert.equal(fs.existsSync(item.res.grayPng), true);
     }

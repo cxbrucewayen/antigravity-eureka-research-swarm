@@ -42,7 +42,12 @@
 
 ---
 
-## 后台卡片契约 ④：假设—对照表（原位驻留 `work/plan/evolution/round-XX-spec.md` → 汇入 `paper-kit/results/ablation_study.md`）
+## 后台卡片契约 ④：写论文前全组件剪枝（Phase 2.5 `lean-down`）与 `1:N` 弹性创新点对齐多变体消融（汇入 `paper-kit/results/ablation_study.csv`）
 
-在 `evidence` 机制验证轮次，由 `@res-evolver` 与 `@res-methodologist` 按下表编排分片实验（严禁无脑堆砌无假设的组件开关列表）：
-`竞争解释 A vs 解释 B ｜ A 与 B 各自独有预测（A1） ｜ 改变因素与保持等作用量条件（A2） ｜ 干预自身是否生效 ｜ 机制中间量与终态主指标 ｜ 随机等量/全量不筛与稀有子群旁损对照（A3） ｜ 实测结果路径 ｜ 削弱了哪条解释、仍保留哪些兼容解释`。
+1. **写论文前 `Ti` 全组件剪枝定型（Phase 2.5 · 先剪枝定最优分支 `M*`，再跑多籽主表与正式消融）**：
+   - 当某课题 `Ti` 达成 `beatSota` 或用户提出“当前方法可以准备写论文了”，且冠军血缘累计叠加 `>= 2` 项组件/改动时，**必须优先安排 1 轮全组件剪枝轮**（`roundMode: "evidence"`、`kind: "lean-down"`，不消耗 `4` 轮 `search` 配额）：盘点全部累计组件 $C_1 \dots C_m$，并发测试单组件剥离 `Full \ {Ci}` 与疑似冗余组合剥离，按实测净增益客观划分为 **`NEGATIVE_DRAG`（删后主指标反升，必剪）**、**`REDUNDANT_BLOAT`（删后掉点在奥卡姆容差内，推荐剪除）** 与 **`ESSENTIAL`（删后显著掉点，核心保留）**，向用户推荐帕累托最优精简分支 $M^*$（`PRUNING_CHAMPION_SELECTION` 决策卡或容差内自动加冕），从源头根除“主实验+消融跑完才发现去掉某模块的变体比完整方法更高”的返工事故。
+2. **`1:N` 弹性创新点对齐多变体消融（非死板 `1:1`，三大客观标准）**：
+   - 在 `evidence` 正式消融轮（`kind: "ablation"`），不要求死板的 `1:1` 对应，允许变体总数多于创新点数（$N \ge K$），统一执行三大客观门禁（通过 `--claim-id`、`--ablation-role`、`--paper-row-label`、`--claims-json` 绑定 `.eureka-research-swarm/memory/topics/<T>/claim-ablation-map.json` 并直通 `paper-kit/results/ablation_study.csv`）：
+     1. **主张全覆盖与弹性 `1:N` 拆解**：`work/plan/claim-matrix.md` 中每条核心创新点主张 `C1..CK` 至少有 `>= 1` 个直接消融变体支撑（漏覆盖硬拦 `UNCOVERED_INNOVATION_CLAIM`）；重头创新点可自由挂 `1~N` 个变体（`remove_component` 核心 `w/o` 剥离、`design_choice` 关键设计替代、仅在新增参数/算力时按需加测 `iso_capacity_replace` 等容量替换、`stepwise_or_interaction` 渐进叠加），同时完全允许 `claimId: "AUX"`（`auxiliary_analysis`）补充机理/超参分析变体；若某主张名下直接变体全部落在噪声带内则输出非阻断 `CLAIM_EMPIRICALLY_WEAK` 提示收窄或降级主张。
+     2. **按变体角色分级的反超客观校验**：子集删减/等容量替换变体（`remove_component | iso_capacity_replace | stepwise_or_interaction`）若超噪声容差反超主方法 `M*`，硬拦 `ABLATION_SUBSET_OUTPERFORMS_CHAMPION` 退回剪枝；同等或更低成本（`costRatio <= 1.05`）的 `design_choice / auxiliary_analysis` 变体反超主方法则输出非阻断 `BETTER_DESIGN_VARIANT_DISCOVERED` 供抉择晋升或诚实披露。
+     3. **论文即用分组导出**：每个变体自带规范 `paperRowLabel`（如 `w/o Spectral Gate`、`w/ Linear Gate (alt.)`），`memory export-lineage` 自动按 `claim_group` 分组导出 `paper-kit/results/ablation_study.csv`（零手抄重复 `.md` 表，看板一键复制带 `\midrule` 分组的 LaTeX 三线表）。

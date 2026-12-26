@@ -82,11 +82,30 @@ const DECISION_JARGON_REPLACEMENTS = [
   [/\brecommendedAxis\b/g, '当前推荐推进主轴'],
   [/\bthinkingMode\b/g, '思考档位'],
   [/\brecommendUltraUpgrade\b/g, '跨界升档建议'],
+  [/\brecommendParadigmEscape\b/g, '跨代架构破局建议'],
+  [/\bparadigmFamily\b/g, '底层架构流派'],
+  [/\barchGeneration\b/g, '架构演化世代'],
+  [/\bexhaustedParadigms\b/g, '已见顶旧架构流派'],
+  [/\bmaxOptRoundsPerTopic\b/g, '单课题最大寻优轮数'],
+  [/\bparadigmStagnationTopics\b/g, '连续同底座停滞课题阈值'],
+  [/\bincubationTopicsPerGen\b/g, '新一代架构宽容孵化课题数'],
+  [/\bPARADIGM_ESCAPE\b/g, '跨代框架破局决策'],
+  [/\bPARADIGM_ARCHITECTURE_ESCAPE\b/g, '跨代框架破局'],
+  [/\bFRAMEWORK_LOCAL_OPTIMUM\b/g, '框架级局部最优瓶颈'],
+  [/\bAPPROVE_PARADIGM_ESCAPE\b/g, '批准跨代框架破局'],
+  [/\bPRUNING_CHAMPION_SELECTION\b/g, '写论文前组件剪枝主分支选定'],
+  [/\bprePaperPruningRecommended\b/g, '写论文前全组件剪枝建议'],
+  [/\bABLATION_SUBSET_OUTPERFORMS_CHAMPION\b/g, '消融删减子集反超完整方案预警'],
+  [/\bUNCOVERED_INNOVATION_CLAIM\b/g, '核心创新点缺少消融实证覆盖'],
+  [/\bablationRole\b/g, '消融变体角色'],
+  [/\bpaperRowLabel\b/g, '论文表格变体行名'],
 ];
 
 const DECISION_KIND_LABELS = {
   TACTICAL_PIVOT: '技术路线改道',
   TOPIC_SWITCH: '放弃当前题并切换备选课题',
+  PARADIGM_ESCAPE: '连续多课题底座框架见顶 · 跨代架构破局',
+  PRUNING_CHAMPION_SELECTION: '写论文前全组件剪枝 · 推荐最优精简主分支确认',
   STRATEGIC_REFRAME: '开题大前提或基准数据集硬伤重审',
   NOVELTY_COLLISION: '文献查重撞车或需增补对比基线',
   PROTOCOL_CHANGE: '修改评测裁判规则或指标口径',
@@ -1098,6 +1117,39 @@ function buildDefaultOptionsForKind(kind, context = {}) {
           label: '不再开启备选课题，直接基于现有实测负结果与失效边界整理交付论文素材包（收益：立刻收官；代价：以严谨负结果结题）',
         },
       ];
+    case 'PARADIGM_ESCAPE':
+      return [
+        {
+          key: 'A',
+          label: `主攻顶刊顶会异构新架构${nextTopic}：隔离旧共享模块骨架，仅复用公平考卷与基线裁判，按近两三年顶刊异构计算流派重铸主体架构（利：理论与工程上限高；弊：需重写核心计算图）`,
+        },
+        {
+          key: 'B',
+          label: `主攻白纸归零从零设计新架构${nextTopic}：完全屏蔽旧框架槽位，仅围绕问题输入输出与实测瓶颈从第一性原理推导端到端新计算图（利：彻底摆脱路径依赖；弊：需完整三课题宽容孵化）`,
+        },
+        {
+          key: 'C',
+          label: `双引擎同轮并行打擂（推荐）：在新世代首课题中同时开设顶刊异构分支与白纸从零设计分支同台实测竞速，用真实跑分择优进入三课题孵化周期（利：不赌单一路径；弊：首轮并行跑两分支）`,
+        },
+      ];
+    case 'PRUNING_CHAMPION_SELECTION': {
+      const recLabel = safeOwnGet(context, 'recommendedBranchLabel') ? `（${singleCleanLine(safeOwnGet(context, 'recommendedBranchLabel'), 56)}）` : '';
+      const peakLabel = safeOwnGet(context, 'peakBranchLabel') ? `（${singleCleanLine(safeOwnGet(context, 'peakBranchLabel'), 56)}）` : '';
+      return [
+        {
+          key: 'A',
+          label: `采纳帕累托最优精简主分支${recLabel}作为论文最终定型方案，剔除负累赘与微弱冗余组件后再跑多随机种子主实验与多变体消融（收益：每个保留组件均有坚实正贡献，零子集反超返工风险，故事更干净）`,
+        },
+        {
+          key: 'B',
+          label: `采纳原始最高分分支${peakLabel}推进正式实验（收益：保留微弱边缘增益冲击榜单最高分；代价：增加模块与调参复杂度）`,
+        },
+        {
+          key: 'C',
+          label: '维持剪枝前完整分支不变，直接进入多随机种子与消融验证（收益：不改动既有结构；代价：若含冗余零件可能在消融表中暴露零增益）',
+        },
+      ];
+    }
     case 'STRATEGIC_REFRAME':
       return [
         {
@@ -1867,7 +1919,7 @@ function activateCandidateTopicOnApproval(canonicalRoot, slug, project, pending,
   }
   if (!isPlainObject(portfolio)) return { activatedNextTopic: null };
 
-  if (normChoice === 'C' || !nextTopicId) {
+  if ((pending.kind === 'TOPIC_SWITCH' && normChoice === 'C') || !nextTopicId) {
     portfolio.activeTopic = null;
     portfolio.updatedAt = now;
     atomicWriteJson(portPath, portfolio);
@@ -1886,7 +1938,8 @@ function activateCandidateTopicOnApproval(canonicalRoot, slug, project, pending,
   project.activeTopic = nextTopicId;
 
   const fromTopicId = pending.topicId;
-  const reuseHarness = normChoice === 'A' && ctx.reusedHarness !== false;
+  const isParadigmEscape = pending.kind === 'PARADIGM_ESCAPE' || ctx.paradigmEscape === true;
+  const reuseReferee = isParadigmEscape ? true : normChoice === 'A' && ctx.reusedHarness !== false;
   const dstBbFile = path.join(canonicalRoot, `.${slug}`, 'memory', 'topics', nextTopicId, 'blackboard.json');
   const dstBaseFile = path.join(canonicalRoot, `.${slug}`, 'memory', 'topics', nextTopicId, 'baselines.json');
   const srcBaseFile = fromTopicId
@@ -1897,21 +1950,29 @@ function activateCandidateTopicOnApproval(canonicalRoot, slug, project, pending,
     try {
       const dstBb = sanitizePlainManifest(JSON.parse(fs.readFileSync(dstBbFile, 'utf8')));
       dstBb.status = 'ACTIVE';
-      if (reuseHarness && srcBaseFile && fs.existsSync(srcBaseFile)) {
+      if (isParadigmEscape) {
+        dstBb.selectedEscapeChoice = normChoice;
+        dstBb.originTrack = normChoice === 'A' ? 'top_venue_paradigm' : normChoice === 'B' ? 'zero_base_design' : 'dual_engine_pk';
+      }
+      if (reuseReferee && srcBaseFile && fs.existsSync(srcBaseFile)) {
         const srcBase = sanitizePlainManifest(JSON.parse(fs.readFileSync(srcBaseFile, 'utf8')));
         if (srcBase.locked === true) {
           atomicWriteJson(dstBaseFile, {
             ...srcBase,
             topicId: nextTopicId,
             reusedFromTopic: fromTopicId,
+            refereeOnlyReuse: isParadigmEscape,
             updatedAt: now,
           });
           dstBb.baselineLocked = true;
           dstBb.bestOpenSota = srcBase.bestOpenSota;
           dstBb.primaryMetricKey = srcBase.primaryMetricKey;
           dstBb.higherIsBetter = srcBase.higherIsBetter;
-          dstBb.reusedHarnessFrom = fromTopicId;
-          dstBb.recommendedNextFocus = `Start R01 on "${nextTopicId}" directly reusing locked shared harness and open-source SOTA baselines from "${fromTopicId}".`;
+          if (!isParadigmEscape) dstBb.reusedHarnessFrom = fromTopicId;
+          dstBb.reusedRefereeFrom = fromTopicId;
+          dstBb.recommendedNextFocus = isParadigmEscape
+            ? `Start R01 on new-generation "${nextTopicId}" (--modality standalone-arch --operator paradigm_rebuild --parent R0) reusing ONLY the locked referee baselines/splits from "${fromTopicId}" (legacy host modules quarantined).`
+            : `Start R01 on "${nextTopicId}" directly reusing locked shared harness and open-source SOTA baselines from "${fromTopicId}".`;
         }
       }
       dstBb.updatedAt = now;
@@ -2034,12 +2095,12 @@ export function approveDecision({
     // so they can NEVER sit unconsumed and auto-bypass future rounds!
     let tokenPreConsumed = true;
 
-    if (pending.kind === 'TOPIC_SWITCH') {
+    if (pending.kind === 'TOPIC_SWITCH' || pending.kind === 'PARADIGM_ESCAPE') {
       if (pending.context?.alreadyConcluded === true) {
         const actRes = activateCandidateTopicOnApproval(canonicalRoot, slug, project, pending, normChoice, now);
         activatedNextTopic = actRes.activatedNextTopic;
         tokenPreConsumed = true;
-      } else if (normChoice === 'A' || normChoice === 'C') {
+      } else if (pending.kind === 'PARADIGM_ESCAPE' || normChoice === 'A' || normChoice === 'C') {
         shouldIssueToken = true;
         tokenPreConsumed = false;
       } else {

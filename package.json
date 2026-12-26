@@ -1,7 +1,7 @@
 {
   "name": "antigravity-eureka-research-swarm",
-  "version": "3.1.0",
-  "description": "Cross-host multi-agent /swarm plugin (v3.1.0 for Antigravity, Claude Code, OpenAI Codex CLI, Gemini CLI & IDEs) for automated zero-trust computer science research with Finalization Hero Method Overview Studio (@res-illustrator 6-style nature-gigapath editable SVG/Draw.io/PDF compiler, OpenAI-compatible /v1 image relay manager, hero-viz-check 8-rule gate & Portal Layer 1.5 Studio), Eureka-Nature-Baseline Publication Visualization (@res-visualizer <-> @res-art-critic & viz-check), 18+1 Zero-Trust SSOT Roles, 3-Tier Thinking Modes (lite|standard|ultra), Impartial Objective @res-reviewer Calibration, Phased 6-Bridge Radar, Standardized Acyclic 38-Module Architecture (CYCLES: []), Dual-Loop @user-liaison <-> @res-controller <-> 17-specialist orchestration, and Two-Layer Scientist Wisdom Evolution.",
+  "version": "3.3.0",
+  "description": "Cross-host multi-agent /swarm plugin (v3.3.0 for Antigravity, Claude Code, OpenAI Codex CLI, Gemini CLI & IDEs) for automated zero-trust computer science research with generic DecisionPacket and RoundBarrier coordination, preemptible CLI control, loss-aware context routing, concurrent write protection, explicitly isolated evidence-bound experiment adapters, Code-Anchored Mathematical Theorist (@res-theorist 3-trigger wakeup, SymPy/Monte-Carlo verify_theory.py & theory-check 7-rule static gate), Finalization Pure-SVG White-Box Hero Method Overview Studio (@res-illustrator 6-style nature-gigapath 6-layer editable SVG single source of truth + render-svg Type-42 PDF/600 DPI PNG, hero-viz-check & Portal Layer 1.5 Studio), Eureka-Nature-Baseline Statistical Figures (@res-visualizer 8 non-AI palettes <-> @res-art-critic 16-rule critique & viz-check), 19+1 Zero-Trust SSOT Roles, 3-Tier Thinking Modes (lite|standard|ultra), Paradigm Escape & Pre-Paper Component Pruning, Acyclic 54-Module Architecture (CYCLES: []), Dual-Loop orchestration, and Two-Layer Scientist Wisdom Evolution.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://github.com/cxbrucewayen/antigravity-eureka-research-swarm#readme",
@@ -15,6 +15,7 @@
   "scripts": {
     "validate": "node scripts/validate-plugin.mjs",
     "test": "node --test --test-concurrency=2 tests/*.test.mjs",
+    "accept:r2": "node scripts/accept-v322-r2.mjs",
     "scaffold": "node scripts/scaffold.mjs",
     "build:showcase": "node scripts/build-showcase.mjs",
     "check:showcase": "node scripts/build-showcase.mjs --check"

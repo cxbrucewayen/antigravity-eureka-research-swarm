@@ -1,6 +1,12 @@
-# Eureka Research Swarm `v3.1.0` Universal Cross-Host, 18+1 Zero-Trust Roles, Finalization Hero Overview Studio, Nature-Grade Visual Engine, Smart-Triage Dual-Loop & Two-Layer Scientist Wisdom Architecture
+# Eureka Research Swarm `v3.2.2` Universal Cross-Host, 18+1 Zero-Trust Roles, Finalization Hero Overview Studio, Nature-Grade Visual Engine, Smart-Triage Dual-Loop & Two-Layer Scientist Wisdom Architecture
 
-本文档定义 **`antigravity-eureka-research-swarm` v3.1.0** 横跨 **9 大 CLI 与 AI 编辑器**（Google Antigravity、Claude Code CLI、OpenAI Codex CLI、Google Gemini CLI、Cursor、VS Code Copilot、Windsurf、OpenCode、Roo Code / Cline）的五层系统架构、**`v3.1` 结题专属论文总览图工作室（`@res-illustrator` 独占 `work/overview/**`、`Substance × Style` AST `codeAnchor` 蓝图、默认 `nature-gigapath` 等 6 套顶刊风格预设、6 层可编辑 `.svg` + `.drawio` + `.pdf` + `*_gray.png`、`lib-image-provider.mjs` 自定义 OpenAI-compatible `/v1` 中转站 `0600` 管理与四角 Flood-Fill 抠图、`lib-hero-overview-lint.mjs` / `hero-viz-check --strict` 8 条硬门禁及门户 `Layer 1.5 Hero Overview Studio`）**、**`v3.0` 顶刊双引擎定量/架构配图与独立多模态盲审闭环（`@res-visualizer <-> @res-art-critic` + `viz-check --strict`）**、开工前智能需求分流与双环多轮对话（`@user-liaison <-> @res-controller <-> 17 专家`）、动态防抢活租约（`clusterLeaseActive` / `swarm handover`）、**跨项目双层科学家认知中枢（`~/.eureka-research-swarm/wisdom/`）与 `@res-curator` 对比经验蒸馏引擎**、双模交互档位与 7 类计划外变更硬件决策门、以及纯 Node.js（`>=20`）零依赖单向无环控制面契约（`38` 模块 `CYCLES: []`）。
+**[v3.2.2-R2 通用内核去领域化](docs/specs/eureka-v322-r2-adapter-isolation.md)**：`lib-domain-adapter-runtime` 与 `lib-domain-adapter-binding` 为可选领域适配器提供薄边界。`candidate-evaluation` 适配器继续使用 `lib-candidate-lifecycle`、`lib-experiment-journal`、`lib-experiment-evidence` 与 `lib-experiment-channel`，但评分状态只约束显式候选动作和同一 `topic`。通用 `dispatch`、`add`、`post`、Reactor 与 `status` 路径不读取候选日志；既有轮次账本仍不承担官方回执状态。Stop Gate 只接受显式、回合级的适配器绑定，不按角色名或文本猜测领域。
+
+**[v3.2.2-R1 决策完整性契约](docs/specs/eureka-v322-r1-decision-barrier.md)**：`lib-round-barrier` 纯函数判断报告签收，`lib-decision-packet` 纯函数保留当前轮完整报告和关键证据。`lib-round-coordination` 在看板与这两个模块之间处理轮次绑定、游标和唤醒条件；CLI 的扫描、加锁领取与便携看板原生代理的等待共用判定。该协议面向通用科研，`roundId` 为可选字段，旧看板继续兼容。
+
+**[v3.2 运行时契约](docs/specs/eureka-v32-arch.md)**：`lib-control-channel` 负责前台授权和命令，`lib-runtime-control` 负责准入与代次，`lib-state-lock` 仅保护短事务；`lib-message-index` 只读增量索引，`lib-context-router` 选择消息并预算提示词，`lib-reactor-scheduler` 负责按工作目录领取与事件驱动调度。调度器通过回调调用执行器，不反向导入入口。
+
+本文档定义 **`antigravity-eureka-research-swarm` v3.2.2** 横跨 **9 大 CLI 与 AI 编辑器**（Google Antigravity、Claude Code CLI、OpenAI Codex CLI、Google Gemini CLI、Cursor、VS Code Copilot、Windsurf、OpenCode、Roo Code / Cline）的五层系统架构、**`v3.1` 结题专属论文总览图工作室（`@res-illustrator` 独占 `work/overview/**`、`Substance × Style` AST `codeAnchor` 蓝图、默认 `nature-gigapath` 等 6 套顶刊风格预设、6 层可编辑 `.svg` + `.drawio` + `.pdf` + `*_gray.png`、`lib-image-provider.mjs` 自定义 OpenAI-compatible `/v1` 中转站 `0600` 管理与四角 Flood-Fill 抠图、`lib-hero-overview-lint.mjs` / `hero-viz-check --strict` 8 条硬门禁及门户 `Layer 1.5 Hero Overview Studio`）**、**`v3.0` 顶刊双引擎定量/架构配图与独立多模态盲审闭环（`@res-visualizer <-> @res-art-critic` + `viz-check --strict`）**、开工前智能需求分流与双环多轮对话（`@user-liaison <-> @res-controller <-> 17 专家`）、动态防抢活租约（`clusterLeaseActive` / `swarm handover`）、**跨项目双层科学家认知中枢（`~/.eureka-research-swarm/wisdom/`）与 `@res-curator` 对比经验蒸馏引擎**、双模交互档位与 7 类计划外变更硬件决策门、以及纯 Node.js（`>=20`）零依赖单向无环控制面契约（`54` 模块 `CYCLES: []`）。
 
 ---
 
@@ -16,7 +22,7 @@
 +---------------------------------------------------------------------------------------------+
 | Layer 3: Dual-Mode Epistemic Brain, Nature Visual Engine & 18-Skill SOP (plugin/skills/)    |
 |   - Step 0 Smart Intent Triage: DIRECT_HANDLE | REFINE_THEN_SWARM | DELEGATE_TO_SWARM       |
-|   - Dual-Loop: @user-liaison <-(dispatch/talk)-> @res-controller <-([ask]/[discuss])-> 16   |
+|   - Dual-Loop: @user-liaison <-(dispatch/talk)-> @res-controller <-([ask]/[discuss])-> 17   |
 |   - v3.0 Visual Pair: @res-visualizer (Draw.io Raw XML + eureka_viz.py) <-> @res-art-critic |
 |   - Phase 0 Light-Cavalry Brief (PORTFOLIO.md <=80L) + <5ms retro query [--transfer]        |
 |   - Dual-Mode Governance: interactive (DECISION_BRIEF.md + manual retro) vs autonomous      |
@@ -62,7 +68,7 @@ sequenceDiagram
 
 1. **Step 0 智能需求分流（`plugin/rules/AGENTS.md` `<1024B` + 总控 `SKILL.md`）**：`DIRECT_HANDLE`（随手小活前台直接办完，零 Swarm 开销）→ `REFINE_THEN_SWARM`（`<5ms` `retro query` + 1~2 轮澄清目标/硬件/评测口径）→ `DELEGATE_TO_SWARM`（系统性科研委派独立 Swarm 群体）。
 2. **外环（`@user-liaison <-> @res-controller`）**：CLI/IDE 宿主下前台主 Agent 作为科研参谋，经 `swarm({ action: "dispatch" | "talk" })` 与后台持久主控多轮对话（Claude `claude -p --resume` / Codex `codex exec resume` 无损续跑；Codex `config.toml` 看板 `tool_timeout_sec = 1800` 并透传 `EUREKA_SWARM_TURN_TOKEN`，长时多轮调用不再被 300 秒超时截断）；`swarm_wait({ milestone_only: true })` 只在高信噪比里程碑唤醒，参谋附利弊分析后经 `ask_question` / `AskUserQuestion` / `request_user_input` 交还话筒。
-3. **内环（`@res-controller <-> 16 专家`）**：`[ask]/[discuss]/[clarify]/[revise]` 中间探讨回合由 `stop-gate` 放行，`[done]` 定稿严查落盘产物与状态码；连续 5 轮纯对话无产物注入 `[CONVERGENCE_NUDGE]`，强制 10 分钟判决小实验或 `[escalate]`。`@res-controller` 只写 `work/PORTFOLIO.md`、`work/plan/**`、`work/topics/*/TOPIC.md`、`.eureka-research-swarm/**`，严禁写代码/实验/图表/交付/评审区与自批治理门（`FORBIDDEN_WORKER_GOVERNANCE_APPROVAL`）。
+3. **内环（`@res-controller <-> 17 专家`）**：`[ask]/[discuss]/[clarify]/[revise]` 中间探讨回合由 `stop-gate` 放行，`[done]` 定稿严查落盘产物与状态码；连续 5 轮纯对话无产物注入 `[CONVERGENCE_NUDGE]`，强制 10 分钟判决小实验或 `[escalate]`。`@res-controller` 只写 `work/PORTFOLIO.md`、`work/plan/**`、`work/topics/*/TOPIC.md`、`.eureka-research-swarm/**`，严禁写代码/实验/图表/交付/评审区与自批治理门（`FORBIDDEN_WORKER_GOVERNANCE_APPROVAL`）。
 4. **动态防抢活租约（Dynamic Swarm-Lease Guard）**：派单激活 `clusterLeaseActive`，Claude / Codex 薄壳在保持 `PreToolUse[0]` 写守卫不变的前提下新增 `PreToolUse[1]` `matcher: "Bash"` → `pre-tool-bash.mjs`（`timeout: 10`），物理阻止前台等待期间偷写 `work/**` 或跑实验；用户明确要求前台直改时 `swarm({ action: "handover" })` 释放租约。Antigravity 原生 `/swarm` 下顶层会话直接兼任主控并同样严守零亲手写码。
 
 ---
@@ -118,6 +124,6 @@ sequenceDiagram
 
 ## 4. Zero-Dependency CLI & Installer Tooling Reference（控制面与安装工具总览）
 
-1. **全平台安装与薄壳引擎**：`install.mjs`（`--home / --workspace / --target / --dry-run / --skip-tests / --doctor / --json`）、`uninstall.mjs`（`--purge-wisdom` 可选，默认保留 `wisdom/`）、`scripts/host-adapters.mjs`、`scripts/validate-plugin.mjs`（18 个岗位 `SKILL.md` 严控 `64..84` 行，总控 `SKILL.md` `96..116` 行，`AGENTS.md < 1024` bytes，`38` 个 `hooks/*.mjs` 零循环单向分层与 18 角色 SSOT 同源校验）。
+1. **全平台安装与薄壳引擎**：`install.mjs`（`--home / --workspace / --target / --dry-run / --skip-tests / --doctor / --json`）、`uninstall.mjs`（`--purge-wisdom` 可选，默认保留 `wisdom/`）、`scripts/host-adapters.mjs`、`scripts/validate-plugin.mjs`（18 个岗位 `SKILL.md` 严控 `64..84` 行，总控 `SKILL.md` `96..116` 行，`AGENTS.md < 1024` bytes，`54` 个 `hooks/*.mjs` 零循环单向分层与 18 角色 SSOT 同源校验）。
 2. **可移植看板、顶刊图表门禁、双层认知引擎与三环守卫**：`plugin/hooks/swarm-mcp-server.mjs`、`lib-figure-lint.mjs`（`viz-check --strict` 9 类违规拦截）、`lib-retro-curator.mjs`、`lib-decision-gate.mjs`、`lib-hook-adapter.mjs`、`lib-worktree-guard.mjs`、`lib-swarm-scope.mjs`、`pre-tool-write.mjs`、`pre-tool-bash.mjs`（Claude/Codex `Bash` 租约守卫）、`stop-gate.mjs`。
 3. **科研账本、认知蒸馏、资源管家、顶刊双引擎绘图与角色铸造**：`research-ledger-cli.mjs`（含 `viz-check`、`retro`、`decision` 与 `lib-evolution-core.mjs`）、`resource-steward-cli.mjs`、`forge-agent-cli.mjs`、`eureka_viz.py` + `styles/eureka-nature.mplstyle`、`plot_evolution.py`。

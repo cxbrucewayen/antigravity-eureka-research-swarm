@@ -20,6 +20,7 @@
 | 结果支持到哪座证据桥，负结果或反转后如何转向 | `@res-evolver` / `@res-reviewer` | [`05-result-interpretation.md`](./05-result-interpretation.md) | **⑤ 下一步验证卡** → `round-XX-spec.md` & `blackboard.json` |
 | 理论/基准/数据/系统/学习方法各自该交哪种直接证据 | `@res-methodologist` / `@res-reviewer` | [`06-domain-adaptation.md`](./06-domain-adaptation.md) | 五类主贡献自适应 Checklist（`memory query --type checklist`） |
 | **8 类高频细分赛道收敛期客观防漏核对（审稿人专属）** | **仅 `@res-reviewer` 按需查阅** | [`07-reviewer-subtrack-checks.md`](./07-reviewer-subtrack-checks.md) | `rigor-check --subtrack <tag>`（前方探索角色零负担，不读此卡） |
+| **结题 / 写论文 / 用户指定时的源码锚定数学理论与复杂度验真** | **`@res-theorist` / `@res-reviewer`** | [`08-mathematical-analysis-playbook.md`](./08-mathematical-analysis-playbook.md) | `work/theory/<T>/` + `theory-check --strict`（探索期 0-Token 物理休眠） |
 | 查找具象顶会对照设计、证据边界与反面教训 | 按需全角色（单次读 1~2 张） | [`case-cards.md`](./case-cards.md) | 16 张 16 行全 CS 案例短卡（`#case-01` .. `#case-16`） |
 
 > **前台纯净门禁铁律**：规则代号（`Q1..T2`、`L1..L4`）与卡片槽位仅用于 `work/plan/**`、`work/reviews/**` 及后台记忆推理；写入人类阅读文档（`PORTFOLIO.md`、`TOPIC.md`、`rounds/round-XX.md`、`DATA_PROFILE.md`、`paper-kit/*.md`）时必须转化为同行自然学术语言，确保 `doc check` 零黑话绿灯。

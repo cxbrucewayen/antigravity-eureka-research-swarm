@@ -10,14 +10,14 @@ const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 export const CANONICAL_WORK_SUBDIRS = Object.freeze(
   new Set([
     'data', 'literature', 'plan', 'framework', 'baselines', 'topics', 'experiments',
-    'figures', 'visual-reviews', 'reviews', 'repro-reports', 'extensions', 'deliverables', 'drafts',
+    'figures', 'overview', 'theory', 'visual-reviews', 'reviews', 'repro-reports', 'extensions', 'deliverables', 'drafts',
   ])
 );
 
 export const CANONICAL_WORK_ROOT_FILES = Object.freeze(new Set(['PORTFOLIO.md', 'PROJECT_STRUCTURE.md']));
 export const DOC_ONLY_WORK_SUBDIRS = Object.freeze(new Set(['plan', 'reviews', 'visual-reviews', 'literature', 'repro-reports']));
 export const FOREGROUND_EXPERIMENT_WORK_SUBDIRS = Object.freeze(
-  new Set(['topics', 'experiments', 'baselines', 'framework', 'data', 'figures', 'deliverables', 'drafts', 'extensions'])
+  new Set(['topics', 'experiments', 'baselines', 'framework', 'data', 'figures', 'overview', 'theory', 'deliverables', 'drafts', 'extensions'])
 );
 
 const HOST_ROOT_EXEMPT_NAMES = new Set([
@@ -287,7 +287,7 @@ export function validateCanonicalWorkspacePath({
     if (fastSegs[0] === 'work') {
       if (fastSegs.length === 1 || (fastSegs.length === 2 && CANONICAL_WORK_ROOT_FILES.has(fastSegs[1]))) return { ok: true };
       const wc = fastSegs[1];
-      if (CANONICAL_WORK_SUBDIRS.has(wc) && wc !== 'topics' && wc !== 'experiments' && wc !== 'figures') {
+      if (CANONICAL_WORK_SUBDIRS.has(wc) && wc !== 'topics' && wc !== 'experiments' && wc !== 'figures' && wc !== 'overview' && wc !== 'theory') {
         if (!enforceDocZoneScripts || !DOC_ONLY_WORK_SUBDIRS.has(wc) || !isExecutableResearchScriptPath(relPosix)) {
           return { ok: true };
         }
@@ -410,8 +410,9 @@ export function validateCanonicalWorkspacePath({
     return { ok: true };
   }
 
-  if (workChild === 'figures' && segs.length >= 3 && !coords.registeredTopicSet.has(segs[2])) {
-    return deny('UNREGISTERED_TOPIC_PATH_FORBIDDEN', `Figure directory "work/figures/${segs[2]}" ("${relPosix}") is not a registered topic (registered: [${coords.registeredTopics.join(', ')}]).`);
+  if ((workChild === 'figures' || workChild === 'overview' || workChild === 'theory') && segs.length >= 3 && !coords.registeredTopicSet.has(segs[2])) {
+    const label = workChild === 'figures' ? 'Figure' : workChild === 'overview' ? 'Overview' : 'Theory';
+    return deny('UNREGISTERED_TOPIC_PATH_FORBIDDEN', `${label} directory "work/${workChild}/${segs[2]}" ("${relPosix}") is not a registered topic (registered: [${coords.registeredTopics.join(', ')}]).`);
   }
   return { ok: true };
 }
@@ -545,10 +546,12 @@ export function scanCanonicalWorkspaceViolations(
     }
   }
 
-  for (const fEnt of readEntries(path.join(workAbs, 'figures'))) {
-    const fRel = `work/figures/${fEnt.name}`;
-    if (!isMountedPath(fRel, coords.mountedSet)) {
-      recordIfInvalid(fEnt.isDirectory() ? `${fRel}/.keep` : fRel, path.join(workAbs, 'figures', fEnt.name));
+  for (const topicScopedSub of ['figures', 'overview', 'theory']) {
+    for (const fEnt of readEntries(path.join(workAbs, topicScopedSub))) {
+      const fRel = `work/${topicScopedSub}/${fEnt.name}`;
+      if (!isMountedPath(fRel, coords.mountedSet)) {
+        recordIfInvalid(fEnt.isDirectory() ? `${fRel}/.keep` : fRel, path.join(workAbs, topicScopedSub, fEnt.name));
+      }
     }
   }
 

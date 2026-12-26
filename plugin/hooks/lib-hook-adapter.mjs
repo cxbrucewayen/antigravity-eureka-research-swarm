@@ -663,6 +663,8 @@ const SUFFIX_TO_CANONICAL_ROLE = new Map([
   ['res-art-critic', 'res-art-critic'],
   ['illustrator', 'res-illustrator'],
   ['res-illustrator', 'res-illustrator'],
+  ['theorist', 'res-theorist'],
+  ['res-theorist', 'res-theorist'],
   ['planner', 'lead-planner'],
   ['lead-planner', 'lead-planner'],
   ['producer', 'producer'],
@@ -689,6 +691,7 @@ const DIRECT_EUREKA_ROSTER_ROLES = new Set([
   'res-visualizer',
   'res-art-critic',
   'res-illustrator',
+  'res-theorist',
 ]);
 
 /**

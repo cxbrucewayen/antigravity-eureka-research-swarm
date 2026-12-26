@@ -232,6 +232,24 @@
     "deny": [
       "work/figures/**",
       "work/overview/**",
+      "work/theory/**",
+      "work/data/**",
+      "work/topics/**",
+      "work/baselines/**",
+      "work/framework/**",
+      "work/experiments/**",
+      "work/reviews/**",
+      "work/repro-reports/**",
+      "work/deliverables/**",
+      ".eureka-research-swarm/**"
+    ]
+  },
+  "res-theorist": {
+    "allow": ["work/theory/**"],
+    "deny": [
+      "work/figures/**",
+      "work/overview/**",
+      "work/visual-reviews/**",
       "work/data/**",
       "work/topics/**",
       "work/baselines/**",

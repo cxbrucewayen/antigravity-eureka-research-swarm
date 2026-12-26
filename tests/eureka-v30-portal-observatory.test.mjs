@@ -719,7 +719,7 @@ test('T331. [v3.0 Multi-Source Figure Bundles & Lightbox Inspector] Harvests wor
 
       const t9 = isoDs.topics[0];
       assert.ok(t9.paperKit && Array.isArray(t9.paperKit.figures));
-      assert.equal(t9.paperKit.figures.length, 2, 'Homonymous fig1_architecture.{svg,png,pdf,drawio} must group into 1 bundle + fig2_pareto_curve');
+      assert.equal(t9.paperKit.figures.length, 2, 'Homonymous fig1_architecture.{svg,png,pdf} must group into 1 bundle + fig2_pareto_curve');
 
       const fig1 = t9.paperKit.figures.find((f) => f.figureId === 'fig1_architecture');
       assert.ok(fig1, 'Expected grouped fig1_architecture bundle');
@@ -731,7 +731,7 @@ test('T331. [v3.0 Multi-Source Figure Bundles & Lightbox Inspector] Harvests wor
       assert.equal(fig1.widthMm, 183);
       assert.equal(fig1.artVerdict, 'PASS');
       assert.match(fig1.caption.latex, /\\caption\{\\textbf\{Overview of the dynamic/);
-      assert.ok(fig1.formats.svg.dataUri && fig1.formats.png.dataUri && fig1.formats.drawio.dataUri);
+      assert.ok(fig1.formats.svg.dataUri && fig1.formats.png.dataUri && !fig1.formats.drawio);
       assert.equal(fig1.formats.pdf.dataUri, '', 'Oversized >512KB PDF must omit inline dataUri');
       assert.equal(fig1.formats.pdf.relPath, 'work/figures/T9/export/fig1_architecture.pdf');
 

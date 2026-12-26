@@ -40,6 +40,7 @@ import {
   stateRoot,
 } from './lib-swarm-scope.mjs';
 import { pruneRoundCore, recommendBranchesCore } from './lib-evolution-core.mjs';
+import { resourceAdmission, turnInterrupted, watchRuntimeControl } from './lib-runtime-control.mjs';
 import { assertUserGovernanceClear } from './lib-decision-gate.mjs';
 import {
   approveSchedule,
@@ -1637,6 +1638,7 @@ export function allocateResources({
   mockHardware,
 } = {}) {
   const resolvedCwd = path.resolve(cwd);
+  const { controlEpoch } = resourceAdmission(resolvedCwd);
   fs.mkdirSync(resolvedCwd, { recursive: true });
 
   const normRound = normalizeRoundId(round);
@@ -1908,7 +1910,7 @@ export function allocateResources({
       ttlSeconds: DEFAULT_LEASE_TTL_SEC,
       createdAt: nowIso,
     };
-    writeResourceState(resolvedCwd, state);
+    resourceAdmission(resolvedCwd, () => writeResourceState(resolvedCwd, state), controlEpoch);
 
     const scheduleRes = boolApprove
       ? approveSchedule({ cwd: resolvedCwd, round: normRound.roundNum, route, fingerprint, priority })
@@ -1974,7 +1976,7 @@ export function allocateResources({
       ttlSeconds: DEFAULT_LEASE_TTL_SEC,
       createdAt: nowIso,
     };
-    writeResourceState(resolvedCwd, state);
+    resourceAdmission(resolvedCwd, () => writeResourceState(resolvedCwd, state), controlEpoch);
 
     const scheduleRes = boolApprove
       ? approveSchedule({ cwd: resolvedCwd, round: normRound.roundNum, route, fingerprint, priority })
@@ -2027,7 +2029,7 @@ export function allocateResources({
     ttlSeconds: DEFAULT_LEASE_TTL_SEC,
     createdAt: nowIso,
   };
-  writeResourceState(resolvedCwd, state);
+  resourceAdmission(resolvedCwd, () => writeResourceState(resolvedCwd, state), controlEpoch);
 
   const scheduleRes = boolApprove
     ? approveSchedule({ cwd: resolvedCwd, round: normRound.roundNum, route, fingerprint, priority })
@@ -2864,6 +2866,7 @@ export async function runManagedProcess({
   const cleanLeaseId = String(leaseId || '').trim();
   const lease = cleanLeaseId && Object.hasOwn(state.gpuLeases, cleanLeaseId) ? state.gpuLeases[cleanLeaseId] : null;
 
+  const admission = resourceAdmission(resolvedCwd);
   const childEnv = {
     ...process.env,
     ...(isPlainObject(lease?.env) ? lease.env : {}),
@@ -2874,12 +2877,16 @@ export async function runManagedProcess({
   };
 
   const argList = Array.isArray(args) ? args.map(String) : [];
-  const child = spawn(cmdStr, argList, {
-    cwd: resolvedCwd,
-    env: childEnv,
-    stdio: 'inherit',
-    windowsHide: true,
-  });
+  delete childEnv.EUREKA_SWARM_CONTROL_KEY;
+  // Under a CLI worker keep its process group. A standalone managed run
+  // owns its own group, so stopping it never signals the invoking terminal.
+  const ownGroup = process.platform !== 'win32' && process.env.EUREKA_SWARM_WORKER_MODE !== 'cli';
+  const { child, epoch } = resourceAdmission(resolvedCwd, ({ controlEpoch }) => ({
+    epoch: controlEpoch,
+    child: spawn(cmdStr, argList, {
+      cwd: resolvedCwd, env: childEnv, stdio: 'inherit', windowsHide: true, detached: ownGroup,
+    }),
+  }), admission.controlEpoch);
 
   if (child.pid) {
     registerManagedPid({
@@ -2894,10 +2901,19 @@ export async function runManagedProcess({
     });
   }
 
+  let interrupted = false;
+  const unwatch = watchRuntimeControl(resolveCanonicalProjectRoot(resolvedCwd), state => {
+    if (!child.pid || interrupted || !turnInterrupted(state, epoch) || child.exitCode !== null || child.signalCode) return;
+    interrupted = true;
+    if (process.platform === 'win32') terminateVerifiedProcessTree(child.pid);
+    else if (ownGroup) {
+      try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); }
+    } else child.kill('SIGKILL');
+  });
   const exitInfo = await new Promise((resolve, reject) => {
     child.once('error', reject);
     child.once('exit', (code, signal) => resolve({ code: code ?? 1, signal: signal || null }));
-  });
+  }).finally(unwatch);
 
   if (child.pid) {
     const postState = readResourceState(resolvedCwd);
@@ -2914,7 +2930,8 @@ export async function runManagedProcess({
   }
 
   return {
-    ok: exitInfo.code === 0,
+    ok: !interrupted && exitInfo.code === 0,
+    ...(interrupted ? { controlInterrupted: true } : {}),
     pid: child.pid || null,
     exitCode: exitInfo.code,
     signal: exitInfo.signal,

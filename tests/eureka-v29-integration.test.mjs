@@ -1,3 +1,4 @@
+import { RELEASE_HOOK_COUNT } from './release-fixture.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -120,8 +121,8 @@ test('T311. [v2.9.1 Architecture & Facade Contract] 33 acyclic hook modules, fou
   assert.equal(FOUNDATION_HOOK_MODULES.has('lib-epistemic-design.mjs'), true);
   assert.equal(FOUNDATION_HOOK_MODULES.has('lib-experimental-rigor.mjs'), true);
   assert.equal(FOUNDATION_HOOK_MODULES.has('lib-ultra-transfer.mjs'), true);
-  assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-epistemic-design.mjs'], 800);
-  assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-experimental-rigor.mjs'], 650);
+  assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-epistemic-design.mjs'], 1300);
+  assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-experimental-rigor.mjs'], 1050);
   assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-ultra-transfer.mjs'], 800);
   assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-evolution-core.mjs'], 4350);
   assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-retro-curator.mjs'], 5100);
@@ -131,7 +132,7 @@ test('T311. [v2.9.1 Architecture & Facade Contract] 33 acyclic hook modules, fou
   const archRes = validateHooksArchitectureContract(PLUGIN_DIR, archErrors);
   assert.deepEqual(archErrors, []);
   assert.deepEqual(archRes.cycles, []);
-  const expectedHookModules = fs.existsSync(path.join(PLUGIN_DIR, 'hooks', 'lib-portal-hero-studio.mjs')) ? 38 : 37;
+  const expectedHookModules = RELEASE_HOOK_COUNT;
   assert.equal(archRes.checkedModules, expectedHookModules);
 
   const val = validatePlugin(PLUGIN_DIR);

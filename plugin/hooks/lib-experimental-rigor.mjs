@@ -531,6 +531,378 @@ export function evaluateObjectiveReviewerTriage(rawOpts = {}) {
   };
 }
 
+export const VALID_ABLATION_ROLES = Object.freeze(
+  new Set([
+    'full_champion',
+    'remove_component',
+    'design_choice',
+    'iso_capacity_replace',
+    'stepwise_or_interaction',
+    'auxiliary_analysis',
+  ])
+);
+
+export const COMPONENT_PRUNING_DEFAULTS = Object.freeze({
+  occamNoiseToleranceUnit: 0.0015,
+  occamNoiseTolerancePctScale: 0.15,
+  worstSliceGuardMultiplier: 2.0,
+});
+
+export function resolveEffectiveOccamTolerance({ fullScore = 0, std = 0, occamTolerance } = {}) {
+  if (occamTolerance !== undefined && occamTolerance !== null && occamTolerance !== '') {
+    const num = Number(occamTolerance);
+    if (Number.isFinite(num) && num >= 0) return num;
+  }
+  const numStd = Number(std);
+  const baseScaleTol =
+    Math.abs(Number(fullScore) || 0) > 2.0
+      ? COMPONENT_PRUNING_DEFAULTS.occamNoiseTolerancePctScale
+      : COMPONENT_PRUNING_DEFAULTS.occamNoiseToleranceUnit;
+  if (Number.isFinite(numStd) && numStd > 0) return Math.max(baseScaleTol, 0.5 * numStd);
+  return baseScaleTol;
+}
+
+export function inventoryChampionComponents({ champion = null, rounds = [], blackboard = null } = {}) {
+  const explicitRaw =
+    (isPlainObject(champion) && Array.isArray(safeOwnGet(champion, 'components')) && champion.components) ||
+    (isPlainObject(blackboard) && Array.isArray(safeOwnGet(blackboard, 'componentInventory')) && blackboard.componentInventory) ||
+    null;
+  if (Array.isArray(explicitRaw) && explicitRaw.length > 0) {
+    const norm = [];
+    for (let i = 0; i < explicitRaw.length; i++) {
+      const item = explicitRaw[i];
+      if (typeof item === 'string' && item.trim()) {
+        norm.push({ componentId: `COMP-${i + 1}`, label: cleanRigorText(item, 120), originRoundId: champion?.roundId || 'r01', site: '', codeAnchor: '' });
+      } else if (isPlainObject(item)) {
+        const cid = cleanRigorText(safeOwnGet(item, 'componentId') || safeOwnGet(item, 'id') || `COMP-${i + 1}`, 40);
+        const label = cleanRigorText(safeOwnGet(item, 'label') || safeOwnGet(item, 'name') || safeOwnGet(item, 'title') || cid, 140);
+        norm.push({
+          componentId: cid,
+          label,
+          originRoundId: cleanRigorText(safeOwnGet(item, 'originRoundId') || safeOwnGet(item, 'roundId') || champion?.roundId || 'r01', 20),
+          site: cleanRigorText(safeOwnGet(item, 'site') || '', 80),
+          codeAnchor: cleanRigorText(safeOwnGet(item, 'codeAnchor') || '', 160),
+        });
+      }
+    }
+    return { components: norm, componentCount: norm.length, multiComponent: norm.length >= 2 };
+  }
+
+  const safeRounds = (Array.isArray(rounds) ? rounds : []).filter(isPlainObject);
+  const byRoundId = new Map();
+  for (const r of safeRounds) {
+    const rid = String(safeOwnGet(r, 'roundId') || '').trim();
+    if (rid) byRoundId.set(rid, r);
+  }
+  const startId = String(safeOwnGet(champion, 'roundId') || (safeRounds[safeRounds.length - 1]?.roundId ?? '')).trim();
+  const chain = [];
+  const visited = new Set();
+  let curId = startId;
+  while (curId && curId.toUpperCase() !== 'R0' && !visited.has(curId) && byRoundId.has(curId)) {
+    visited.add(curId);
+    const r = byRoundId.get(curId);
+    chain.unshift(r);
+    curId = String(safeOwnGet(r, 'parent') || 'R0').trim();
+  }
+  const components = [];
+  const seenKeys = new Set();
+  for (const r of chain) {
+    const kind = String(safeOwnGet(r, 'kind') || 'explore').trim().toLowerCase();
+    if (/^(?:lean-down|ablation|stress|scaling|multiseed)$/.test(kind)) continue;
+    const rid = String(safeOwnGet(r, 'roundId') || '').trim();
+    const site = cleanRigorText(safeOwnGet(r, 'site') || 'core', 80);
+    const op = cleanRigorText(safeOwnGet(r, 'operator') || 'local_mutation', 40);
+    const key = `${site}::${rid}`;
+    if (!seenKeys.has(key)) {
+      seenKeys.add(key);
+      components.push({
+        componentId: `COMP-${components.length + 1}`,
+        label: cleanRigorText(safeOwnGet(r, 'componentLabel') || safeOwnGet(r, 'summary') || `${site} (${op})`, 140),
+        originRoundId: rid,
+        site,
+        operator: op,
+        codeAnchor: cleanRigorText(safeOwnGet(r, 'codeAnchor') || '', 160),
+      });
+    }
+    const donors = Array.isArray(safeOwnGet(r, 'donors')) ? r.donors : [];
+    for (const d of donors) {
+      const dStr = cleanRigorText(d, 64);
+      if (dStr && !seenKeys.has(`donor::${dStr}`)) {
+        seenKeys.add(`donor::${dStr}`);
+        components.push({
+          componentId: `COMP-${components.length + 1}`,
+          label: `融合供体组件 ${dStr}`,
+          originRoundId: rid,
+          site: `donor:${dStr}`,
+          operator: 'compatible_crossover',
+          codeAnchor: '',
+        });
+      }
+    }
+  }
+  return { components, componentCount: components.length, multiComponent: components.length >= 2 };
+}
+
+export function evaluateComponentPruningSweep({
+  fullScore,
+  fullWorstSlice = null,
+  higherIsBetter = true,
+  std = 0,
+  occamTolerance,
+  components = [],
+  branches = [],
+} = {}) {
+  const numFull = Number(fullScore);
+  if (!Number.isFinite(numFull)) {
+    throw makeError('INVALID_PRUNING_FULL_SCORE', `evaluateComponentPruningSweep requires a finite "fullScore" (got "${fullScore}").`);
+  }
+  const dir = higherIsBetter !== false ? 1 : -1;
+  const tol = resolveEffectiveOccamTolerance({ fullScore: numFull, std, occamTolerance });
+  const sliceTol = tol * COMPONENT_PRUNING_DEFAULTS.worstSliceGuardMultiplier;
+  const numFullSlice = fullWorstSlice !== null && fullWorstSlice !== undefined && Number.isFinite(Number(fullWorstSlice)) ? Number(fullWorstSlice) : null;
+
+  const compList = (Array.isArray(components) ? components : []).map((c, idx) =>
+    typeof c === 'string'
+      ? { componentId: c.trim() || `COMP-${idx + 1}`, label: cleanRigorText(c, 120), originRoundId: '', site: '' }
+      : {
+          componentId: cleanRigorText(safeOwnGet(c, 'componentId') || safeOwnGet(c, 'id') || `COMP-${idx + 1}`, 40),
+          label: cleanRigorText(safeOwnGet(c, 'label') || safeOwnGet(c, 'name') || `COMP-${idx + 1}`, 120),
+          originRoundId: cleanRigorText(safeOwnGet(c, 'originRoundId') || '', 24),
+          site: cleanRigorText(safeOwnGet(c, 'site') || '', 80),
+        }
+  );
+  const resolveCompAlias = (tok) => {
+    const low = String(tok || '').trim().toLowerCase();
+    const hit = compList.find((c) => c.componentId.toLowerCase() === low || (c.originRoundId && (c.originRoundId.toLowerCase() === low || `comp-${c.originRoundId.toLowerCase()}` === low)) || (c.site && c.site.toLowerCase() === low));
+    return hit ? hit.componentId : tok;
+  };
+  const totalComps = Math.max(compList.length, 1);
+
+  const normBranches = (Array.isArray(branches) ? branches : []).filter(isPlainObject).map((b, idx) => {
+    const branchId = cleanRigorText(safeOwnGet(b, 'branchId') || safeOwnGet(b, 'id') || `b${idx + 1}`, 32);
+    const score = Number(safeOwnGet(b, 'primaryMetric') ?? safeOwnGet(b, 'score'));
+    if (!Number.isFinite(score)) throw makeError('INVALID_PRUNING_BRANCH_SCORE', `Pruning branch "${branchId}" lacks finite primaryMetric.`);
+    const rawStripped = safeOwnGet(b, 'strippedComponents') ?? safeOwnGet(b, 'prunedComponents') ?? [];
+    const stripped = (Array.isArray(rawStripped) ? rawStripped : String(rawStripped).split(','))
+      .map((s) => resolveCompAlias(cleanRigorText(s, 48)))
+      .filter(Boolean);
+    const wsRaw = safeOwnGet(b, 'worstSlice') ?? safeOwnGet(b.metrics, 'worstSlice');
+    const ws = wsRaw !== undefined && wsRaw !== null && Number.isFinite(Number(wsRaw)) ? Number(wsRaw) : null;
+    const costRatioRaw = Number(safeOwnGet(b, 'costRatio') ?? 1);
+    const costRatio = Number.isFinite(costRatioRaw) && costRatioRaw > 0 ? costRatioRaw : Math.max(0.2, 1 - (stripped.length / (totalComps + 1)) * 0.5);
+    const favDelta = (score - numFull) * dir;
+    const favSliceDelta = numFullSlice !== null && ws !== null ? (ws - numFullSlice) * dir : 0;
+    return {
+      branchId,
+      label: cleanRigorText(safeOwnGet(b, 'label') || (stripped.length > 0 ? `Pruned (-${stripped.join(',')})` : 'Full Unpruned'), 140),
+      strippedComponents: stripped,
+      retainedCount: Math.max(0, totalComps - stripped.length),
+      primaryMetric: score,
+      worstSlice: ws,
+      costRatio,
+      complexitySavedRatio: Math.max(0, Math.min(0.95, 1 - costRatio)),
+      favorableDeltaVsFull: Number(favDelta.toFixed(6)),
+      favorableWorstSliceDelta: Number(favSliceDelta.toFixed(6)),
+    };
+  });
+
+  const componentVerdicts = compList.map((c) => {
+    const single = normBranches.find((b) => b.strippedComponents.length === 1 && b.strippedComponents[0] === c.componentId);
+    if (!single) {
+      return { ...c, testedAlone: false, verdict: 'ESSENTIAL', favorableDeltaWhenRemoved: null, actionZh: '未单独剥离实测，暂按核心组件保留' };
+    }
+    const dMain = single.favorableDeltaVsFull;
+    const dSlice = single.favorableWorstSliceDelta;
+    if (dMain >= 0 && dSlice >= -tol) {
+      return { ...c, testedAlone: true, verdict: 'NEGATIVE_DRAG', favorableDeltaWhenRemoved: dMain, actionZh: '剥离后主指标反升或持平，属负累赘必砍组件' };
+    }
+    if (dMain >= -tol && dSlice >= -sliceTol) {
+      return { ...c, testedAlone: true, verdict: 'REDUNDANT_BLOAT', favorableDeltaWhenRemoved: dMain, actionZh: '剥离后波动处于随机噪声带内，建议按奥卡姆剃刀裁剪精简' };
+    }
+    return { ...c, testedAlone: true, verdict: 'ESSENTIAL', favorableDeltaWhenRemoved: dMain, actionZh: '剥离后指标显著下滑，属核心正贡献必留组件（晋升论文创新点主张）' };
+  });
+
+  const negativeDragIds = new Set(componentVerdicts.filter((v) => v.verdict === 'NEGATIVE_DRAG').map((v) => v.componentId));
+  const redundantIds = new Set(componentVerdicts.filter((v) => v.verdict === 'REDUNDANT_BLOAT').map((v) => v.componentId));
+  const essentialComponents = componentVerdicts.filter((v) => v.verdict === 'ESSENTIAL');
+
+  const fullEntry = {
+    branchId: 'full',
+    label: 'Full Unpruned (剪枝前完整原分支)',
+    strippedComponents: [],
+    retainedCount: totalComps,
+    primaryMetric: numFull,
+    worstSlice: numFullSlice,
+    costRatio: 1,
+    complexitySavedRatio: 0,
+    favorableDeltaVsFull: 0,
+    favorableWorstSliceDelta: 0,
+  };
+  const allCandidates = [...normBranches, ...(normBranches.some((b) => b.strippedComponents.length === 0) ? [] : [fullEntry])].map((b) => {
+    const strippedSet = new Set(b.strippedComponents);
+    const strippedEssCount = essentialComponents.filter((e) => strippedSet.has(e.componentId)).length;
+    const retainedDragCount = [...negativeDragIds].filter((id) => !strippedSet.has(id)).length;
+    const strippedBloatCount = [...redundantIds].filter((id) => strippedSet.has(id)).length + [...negativeDragIds].filter((id) => strippedSet.has(id)).length;
+    const withinNoiseAndValid = b.favorableDeltaVsFull >= -tol && b.favorableWorstSliceDelta >= -sliceTol && strippedEssCount === 0;
+    const occamBonus = withinNoiseAndValid ? tol * (0.6 * strippedBloatCount + 0.5 * b.complexitySavedRatio) : 0;
+    const dragPenalty = retainedDragCount * tol * 0.8;
+    const slicePenalty = b.favorableWorstSliceDelta < -sliceTol ? Math.abs(b.favorableWorstSliceDelta) : 0;
+    const paretoScore = Number((b.favorableDeltaVsFull + occamBonus - dragPenalty - slicePenalty).toFixed(6));
+    return { ...b, withinNoiseAndValid, retainedDragCount, strippedBloatCount, paretoScore };
+  });
+
+  const rankedBranches = [...allCandidates].sort((a, b) => b.paretoScore - a.paretoScore || b.favorableDeltaVsFull - a.favorableDeltaVsFull || a.retainedCount - b.retainedCount);
+  const peakScoreBranch = [...allCandidates].sort((a, b) => b.favorableDeltaVsFull - a.favorableDeltaVsFull || a.retainedCount - b.retainedCount)[0];
+  const recommendedBranch = rankedBranches[0];
+
+  return {
+    ok: true,
+    higherIsBetter: higherIsBetter !== false,
+    effectiveTolerance: tol,
+    componentVerdicts,
+    essentialComponents,
+    prunedComponentIds: [...negativeDragIds, ...redundantIds],
+    negativeDragIds: [...negativeDragIds],
+    redundantBloatIds: [...redundantIds],
+    recommendedBranch,
+    peakScoreBranch,
+    rankedBranches,
+  };
+}
+
+export function validateObjectiveClaimAblationPlan({
+  claims = [],
+  variants = [],
+  fullScore = null,
+  higherIsBetter = true,
+  std = 0,
+  occamTolerance,
+  checkResults = false,
+} = {}) {
+  const cleanClaims = (Array.isArray(claims) ? claims : []).filter(isPlainObject).map((c, idx) => {
+    const claimId = cleanRigorText(safeOwnGet(c, 'claimId') || safeOwnGet(c, 'id') || `C${idx + 1}`, 24).toUpperCase();
+    return {
+      claimId,
+      title: cleanRigorText(safeOwnGet(c, 'title') || safeOwnGet(c, 'claimTitle') || claimId, 180),
+      methodSection: cleanRigorText(safeOwnGet(c, 'methodSection') || `§3.${idx + 1}`, 32),
+      codeAnchor: cleanRigorText(safeOwnGet(c, 'codeAnchor') || '', 160),
+      componentIds: (Array.isArray(safeOwnGet(c, 'componentIds')) ? c.componentIds : [claimId]).map((x) => cleanRigorText(x, 40)).filter(Boolean),
+      hasExtraParamsOrBudget: Boolean(safeOwnGet(c, 'hasExtraParamsOrBudget')),
+      targetMetrics: (Array.isArray(safeOwnGet(c, 'targetMetrics')) ? c.targetMetrics : ['primary']).map((x) => cleanRigorText(x, 48)).filter(Boolean),
+    };
+  });
+  if (cleanClaims.length === 0) {
+    throw makeError('EMPTY_INNOVATION_CLAIMS', 'Claim-aligned ablation plan requires at least 1 core innovation claim (e.g. C1).');
+  }
+
+  const cleanVariants = (Array.isArray(variants) ? variants : []).filter(isPlainObject).map((v, idx) => {
+    const branchId = cleanRigorText(safeOwnGet(v, 'branchId') || safeOwnGet(v, 'id') || `b${idx + 1}`, 32);
+    const rawRole = String(safeOwnGet(v, 'ablationRole') || safeOwnGet(v, 'role') || 'remove_component').trim().toLowerCase();
+    if (!VALID_ABLATION_ROLES.has(rawRole)) {
+      throw makeError('INVALID_ABLATION_ROLE', `Variant "${branchId}" has unknown ablationRole "${rawRole}" (expected ${[...VALID_ABLATION_ROLES].join(', ')}).`);
+    }
+    const rawClaimField = safeOwnGet(v, 'claimIds') ?? safeOwnGet(v, 'claimId') ?? (rawRole === 'auxiliary_analysis' ? 'AUX' : '');
+    const claimRefs = (Array.isArray(rawClaimField) ? rawClaimField : String(rawClaimField).split(/[+,;/\s]+/))
+      .map((s) => cleanRigorText(s, 24).toUpperCase())
+      .filter(Boolean);
+    const effectiveRefs = claimRefs.length > 0 ? claimRefs : rawRole === 'full_champion' ? ['ALL'] : ['AUX'];
+    const paperRowLabel = cleanRigorText(
+      safeOwnGet(v, 'paperRowLabel') || safeOwnGet(v, 'label') || `${rawRole === 'remove_component' ? 'w/o ' : ''}[${effectiveRefs.join('+')}] ${branchId}`,
+      140
+    );
+    const sectionGroup =
+      rawRole === 'full_champion'
+        ? 'Ours (Final Pruned)'
+        : rawRole === 'stepwise_or_interaction' || (effectiveRefs.length > 1 && !effectiveRefs.includes('AUX'))
+          ? 'Synergy & Stepwise Progression'
+          : effectiveRefs[0] === 'AUX' || rawRole === 'auxiliary_analysis'
+            ? 'Design Choices & Sensitivity Analysis'
+            : `Claim ${effectiveRefs[0]}`;
+    const rawScore = safeOwnGet(v, 'primaryMetric') ?? safeOwnGet(v, 'score');
+    const primaryMetric = rawScore !== undefined && rawScore !== null && rawScore !== '' && Number.isFinite(Number(rawScore)) ? Number(rawScore) : null;
+    const rawCost = Number(safeOwnGet(v, 'costRatio') ?? 1);
+    return {
+      branchId,
+      ablationRole: rawRole,
+      claimRefs: effectiveRefs,
+      paperRowLabel,
+      sectionGroup,
+      rqLabel: cleanRigorText(safeOwnGet(v, 'rqLabel') || (effectiveRefs[0] !== 'AUX' && effectiveRefs[0] !== 'ALL' ? `RQ-${effectiveRefs[0]}` : 'RQ-Analysis'), 32),
+      primaryMetric,
+      costRatio: Number.isFinite(rawCost) && rawCost > 0 ? rawCost : 1,
+    };
+  });
+
+  const uncoveredClaims = [];
+  const isoCapacityAdvisories = [];
+  for (const c of cleanClaims) {
+    const covering = cleanVariants.filter((v) => v.ablationRole !== 'full_champion' && v.claimRefs.includes(c.claimId));
+    if (covering.length === 0) uncoveredClaims.push(c.claimId);
+    if (c.hasExtraParamsOrBudget && !covering.some((v) => v.ablationRole === 'iso_capacity_replace')) {
+      isoCapacityAdvisories.push(`Claim ${c.claimId} 引入了额外参数或算力预算，建议按需补充 1 项等容量/最简平庸替代变体（iso_capacity_replace）排除容量混杂。`);
+    }
+  }
+
+  const selfDefeatingSubsets = [];
+  const betterDesignCandidates = [];
+  const weakClaims = [];
+  const hasFull = fullScore !== null && fullScore !== undefined && fullScore !== '' && Number.isFinite(Number(fullScore));
+  const numFull = hasFull ? Number(fullScore) : null;
+  const tol = resolveEffectiveOccamTolerance({ fullScore: numFull ?? 0, std, occamTolerance });
+  const dir = higherIsBetter !== false ? 1 : -1;
+
+  if ((checkResults || cleanVariants.some((v) => v.primaryMetric !== null)) && numFull !== null) {
+    for (const v of cleanVariants) {
+      if (v.primaryMetric === null || v.ablationRole === 'full_champion') continue;
+      const favDelta = (v.primaryMetric - numFull) * dir;
+      v.deltaVsFull = Number((v.primaryMetric - numFull).toFixed(6));
+      v.favorableDeltaVsFull = Number(favDelta.toFixed(6));
+      if (['remove_component', 'iso_capacity_replace', 'stepwise_or_interaction'].includes(v.ablationRole) && favDelta > tol) {
+        selfDefeatingSubsets.push({
+          branchId: v.branchId,
+          paperRowLabel: v.paperRowLabel,
+          ablationRole: v.ablationRole,
+          primaryMetric: v.primaryMetric,
+          fullScore: numFull,
+          favorableDeltaVsFull: v.favorableDeltaVsFull,
+        });
+      } else if (['design_choice', 'auxiliary_analysis'].includes(v.ablationRole) && favDelta > tol && v.costRatio <= 1.05) {
+        betterDesignCandidates.push({
+          branchId: v.branchId,
+          paperRowLabel: v.paperRowLabel,
+          primaryMetric: v.primaryMetric,
+          costRatio: v.costRatio,
+          favorableDeltaVsFull: v.favorableDeltaVsFull,
+        });
+      }
+    }
+    for (const c of cleanClaims) {
+      const direct = cleanVariants.filter(
+        (v) => v.primaryMetric !== null && ['remove_component', 'iso_capacity_replace'].includes(v.ablationRole) && v.claimRefs.includes(c.claimId)
+      );
+      if (direct.length > 0 && direct.every((v) => Math.abs(v.favorableDeltaVsFull ?? 0) <= tol)) {
+        weakClaims.push(c.claimId);
+      }
+    }
+  }
+
+  const ok = uncoveredClaims.length === 0 && selfDefeatingSubsets.length === 0;
+  return {
+    ok,
+    code: uncoveredClaims.length > 0 ? 'UNCOVERED_INNOVATION_CLAIM' : selfDefeatingSubsets.length > 0 ? 'ABLATION_SUBSET_OUTPERFORMS_CHAMPION' : 'CLAIM_ABLATION_ALIGNED',
+    effectiveTolerance: tol,
+    claimCount: cleanClaims.length,
+    variantCount: cleanVariants.length,
+    claims: cleanClaims,
+    variants: cleanVariants,
+    uncoveredClaims,
+    selfDefeatingSubsets,
+    betterDesignCandidates,
+    weakClaims,
+    isoCapacityAdvisories,
+  };
+}
+
 function coerceCliBool(v, flagName) {
   if (v === undefined || v === null || v === '') return undefined;
   if (typeof v === 'boolean') return v;
@@ -602,14 +974,21 @@ export function runExperimentalRigorCheck(rawOpts = {}) {
   }
 
   const rawCheck = String(flags.check ?? merged.check ?? '').trim().toLowerCase();
-  const aliasMap = { triage: 'reviewer-triage', reviewer_triage: 'reviewer-triage', theory: 'theory-reality', theory_reality: 'theory-reality' };
+  const aliasMap = {
+    triage: 'reviewer-triage', reviewer_triage: 'reviewer-triage',
+    theory: 'theory-reality', theory_reality: 'theory-reality',
+    prune: 'pruning', component_pruning: 'pruning',
+    ablation: 'claim-ablation', claim_ablation: 'claim-ablation',
+  };
   let kind = aliasMap[rawCheck] || rawCheck;
-  if (kind && !['setup', 'theory-reality', 'reviewer-triage', 'subtrack'].includes(kind)) {
-    throw makeError('INVALID_RIGOR_CHECK_KIND', `Unknown --check "${rawCheck}" (expected setup, theory-reality, reviewer-triage, or subtrack).`);
+  if (kind && !['setup', 'theory-reality', 'reviewer-triage', 'subtrack', 'pruning', 'claim-ablation'].includes(kind)) {
+    throw makeError('INVALID_RIGOR_CHECK_KIND', `Unknown --check "${rawCheck}" (expected setup, theory-reality, reviewer-triage, subtrack, pruning, or claim-ablation).`);
   }
   if (!kind) {
     const hasAny = (keys) => keys.some((k) => merged[k] !== undefined && merged[k] !== null && merged[k] !== '');
-    if (hasAny(['outcomeKind', 'fixes', 'evidenceRequests', 'advisoryNotes', 'baselinePct', 'currentPct', 'claimOverreach', 'futureWorkText', 'coreClaimInvalidated', 'leakageDetected', 'examIntegrityOk', 'missingTableUnitsOrDirections', 'mixedConfigInSingleRow'])) kind = 'reviewer-triage';
+    if (hasAny(['claims']) && hasAny(['variants'])) kind = 'claim-ablation';
+    else if (hasAny(['fullScore']) && hasAny(['branches'])) kind = 'pruning';
+    else if (hasAny(['outcomeKind', 'fixes', 'evidenceRequests', 'advisoryNotes', 'baselinePct', 'currentPct', 'claimOverreach', 'futureWorkText', 'coreClaimInvalidated', 'leakageDetected', 'examIntegrityOk', 'missingTableUnitsOrDirections', 'mixedConfigInSingleRow'])) kind = 'reviewer-triage';
     else if (hasAny(['empiricalPassed', 'probePassed', 'passed', 'claimsStrictProof', 'assumptionsViolated', 'modifiedProofVerified', 'assumptionDeviations', 'theoryDeviationNote'])) kind = 'theory-reality';
     else if (hasAny(['subtrack', 'tag']) && !hasAny(['splitUnit', 'generalizationClaimScope', 'evaluatedCount', 'abstainOrFailCount', 'fullDenominatorScoreReported', 'retriesAndHistoryAccounted', 'savedSizeVsPeakRamSeparated', 'earlyCurveVsFinalSeparated', 'designRationaleType', 'usesUnobservableOraclePrior'])) kind = 'subtrack';
     else kind = 'setup';
@@ -620,6 +999,15 @@ export function runExperimentalRigorCheck(rawOpts = {}) {
   if (kind === 'subtrack') {
     return { check: 'subtrack', ...topicMeta, thinkingMode: resolvedMode, rigorProfile: THINKING_MODE_RIGOR_PROFILES[resolvedMode], ...queryReviewerSubtrackChecklist(merged) };
   }
-  const res = kind === 'theory-reality' ? evaluateTheoryRealityAlignment(merged) : kind === 'reviewer-triage' ? evaluateObjectiveReviewerTriage(merged) : evaluateExperimentalSetupCompleteness(merged);
+  const res =
+    kind === 'pruning'
+      ? evaluateComponentPruningSweep(merged)
+      : kind === 'claim-ablation'
+        ? validateObjectiveClaimAblationPlan(merged)
+        : kind === 'theory-reality'
+          ? evaluateTheoryRealityAlignment(merged)
+          : kind === 'reviewer-triage'
+            ? evaluateObjectiveReviewerTriage(merged)
+            : evaluateExperimentalSetupCompleteness(merged);
   return { check: kind, ...topicMeta, ...res, ...(subChecklist ? { subtrackChecklist: subChecklist } : {}) };
 }

@@ -6,6 +6,17 @@
 
 ---
 
+## v3.2 便携看板控制速查
+
+- **并行执行，合并决策（v3.2.2-R1）**：同一决策的 `add` 传相同且唯一的 `roundId`，`dispatch/talk` 也可先指定。复用已有成员，由主控 `post_message({roundId:"review-2", text:"@res-reviewer …"})` 明确派发。Worker 自动继承，终态用 `roundStatus:done|ready|blocked|failed|cancelled` 或 `[done]/[blocked]/[failed]`，保留各自角色的交付契约。`[ask]` 只用于阻塞性求助。无轮次的对话保持事件驱动。
+- CLI 主控直接读 `DecisionPacket`。原生子代理由宿主调用 `swarm_wait({as:"res-controller",since:上次游标})` 获取 `decisionPacket`，心跳按 `next_call` 续等；普通 `read_board` 仅查询原文。`roundDeadlineAt` 为可选绝对时间（含时区），到期仍缺席则 `incomplete`。用 `status.round` 看缺谁。每轮更换 ID；不能把协调中断、失败或超时当作肯定结论。
+- 普通外部证据用 `inject`。仅需要强制候选评测流程时才用 [v3.2.1 候选协议](experiment.md) 注册候选，让归档程序直接上报 `experiment --receipt <path>`。只有 `SCORED` 回执会触发官方反馈门，`inject` 与文本帖子不改变候选状态。
+
+- 控制走 `swarm({action:"pause"})`，无需排在 `talk` 后。已在开工前连接的前台 MCP、激活过的用户会话、或预绑定 CLI 可在后台忙时操作。单独终端先在空闲期设置随机 `EUREKA_SWARM_CONTROL_KEY`（至少 32 字符）并运行 `node "<hooksDir>/swarm-mcp-server.mjs" control-bind --cwd "<main-cwd>"`；之后从同一环境执行控制命令。密钥不要写进消息或参数。
+- `pause` 中断 CLI 并保留未消费任务；`drain` 只允许在途交付；`stop` 中断并跳过当时已排队的 CLI 消息。仅 `resume` 重新放行，治理审批和收敛熔断仍有效。已激活的用户输入 Hook 支持整句“暂停”“恢复”“停止”。`swarm_wait` 返回 `control` 时停止串联等待。
+- `control-status` 查询逐成员状态；宿主原生子代理需在宿主实际停止后，用 `swarm({action:"control-ack",name,turnId})` 确认。恢复后重新唤醒原生代理，从 `status` 获取新 `turnId` 随交付传回。Antigravity 原生看板由宿主控制。
+- `swarm({action:"inject",message:"官方结果与证据路径"})` 或 `reprioritize` 仅投给主控，暂停期间只入队。精确补取 `read_board({seqs:[42]})`，按成员翻页 `read_board({target:"res-dev",since:42,limit:10})`。用返回的末条序号翻页而非全局 `head`。
+
 ## 一、内置便携看板 MCP + 10 大标准 `eureka-research-swarm-*` 领域 MCP 服务清单
 
 | 标准 MCP 服务键名 | 启动方式与开源包 | 核心科研与协同能力（v2.7 关键应用场景） | 适用平台 / 方向 | 凭据要求 |

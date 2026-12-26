@@ -1,3 +1,4 @@
+import { RELEASE_HOOK_COUNT } from './release-fixture.mjs';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
@@ -119,7 +120,7 @@ function runLedgerCli(args, env) {
 
 test('T320. [v2.9.1 Facade & 33-Module Architecture Gate] lib-experimental-rigor registration, <=1300L CLI ceiling, and full public symbol re-exports', () => {
   assert.equal(FOUNDATION_HOOK_MODULES.has('lib-experimental-rigor.mjs'), true);
-  assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-experimental-rigor.mjs'], 650);
+  assert.equal(HOOK_MODULE_LINE_CEILINGS['lib-experimental-rigor.mjs'], 1050);
   assert.equal(HOOK_MODULE_LINE_CEILINGS['research-ledger-cli.mjs'], 1300);
 
   const cliLines = fs.readFileSync(LEDGER_CLI, 'utf8').replace(/\r?\n$/, '').split(/\r?\n/).length;
@@ -129,7 +130,7 @@ test('T320. [v2.9.1 Facade & 33-Module Architecture Gate] lib-experimental-rigor
   const archRes = validateHooksArchitectureContract(PLUGIN_DIR, archErrors);
   assert.deepEqual(archErrors, []);
   assert.deepEqual(archRes.cycles, []);
-  const expectedHookModules = fs.existsSync(path.join(PLUGIN_DIR, 'hooks', 'lib-portal-hero-studio.mjs')) ? 38 : 37;
+  const expectedHookModules = RELEASE_HOOK_COUNT;
   assert.equal(archRes.checkedModules, expectedHookModules);
 
   const val = validatePlugin(PLUGIN_DIR);

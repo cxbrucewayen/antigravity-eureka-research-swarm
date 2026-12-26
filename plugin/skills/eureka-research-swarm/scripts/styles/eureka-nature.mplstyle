@@ -81,15 +81,15 @@ ytick.minor.size                : 1.5
 xtick.minor.width               : 0.45
 ytick.minor.width               : 0.45
 
-# ---- 4. 3-Tier Stroke Hierarchy & Okabe-Ito CVD-Safe Cycle ----
+# ---- 4. 3-Tier Stroke Hierarchy & Non-AI Publication Base Cycle ----
 lines.linewidth                 : 1.05
 lines.markersize                : 3.0
 lines.markeredgewidth           : 0.55
-patch.linewidth                 : 0.55
-patch.edgecolor                 : 222222
+patch.linewidth                 : 0.0
+patch.edgecolor                 : none
 errorbar.capsize                : 2.0
 
-axes.prop_cycle                 : cycler('color', ['0072B2', 'D55E00', '009E73', 'E69F00', 'CC79A7', '56B4E9', '000000', 'F0E442']) + cycler('linestyle', ['-', '--', '-.', ':', '-', '--', '-.', '-'])
+axes.prop_cycle                 : cycler('color', ['E64B35', '3C5488', '00A087', '4DBBD5', '7E6148', '8491B4', '94969B', 'B8C4D4']) + cycler('linestyle', ['-', '--', '-.', ':', '-', '--', '-.', '-'])
 
 # ---- 5. Frameless Compact Legend ----
 legend.frameon                  : False

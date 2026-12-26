@@ -1,83 +1,34 @@
 #!/usr/bin/env node
 /**
- * Antigravity `Stop` hook -> Scoped Skill Delivery & Artifact Contract Gate (v1.0).
- *
- * Guarantees:
- *   1. Scoped strictly to THIS plugin's 13 built-in CS research role skills, 3 legacy template
- *      aliases (`planner`, `producer`, `verifier`), and dynamic `ext-<slug>` foundry skills
- *      (`.<slug>/custom-skills/ext-<slug>/SKILL.md` or `skills/<slug>-ext-<slug>/SKILL.md`).
- *      Unrelated conversations and other Swarm plugins exit immediately with `{}`.
- *   2. Multi-turn safe: detects the worker's loaded `SKILL.md` across full session history,
- *      while evaluating ONLY the current turn's outputs after the latest wakeup.
- *   3. Inspects BOTH `PLANNER_RESPONSE` text AND `post_message` board arguments.
- *   4. Anti-hallucination filesystem checks verify physical artifacts exist and are non-empty on disk.
- *   5. Blocks AT MOST ONCE per `(lastWakeIdx, loadedSkill)` turn.
- *   6. Coordinator & Developer Chat Immunity: strictly verifies the conversation is an active
- *      `@<role>` Swarm worker belonging to THIS plugin and exempts initial/mid-session `/swarm`
- *      coordinators (`swarm{action:"title"}`, `native_swarm/SKILL.md`, `skills/<slug>/SKILL.md`)
- *      as well as ordinary developer chats that merely view role `SKILL.md` files in the repo.
+ * Antigravity `Stop` hook -> Scoped Skill Delivery & Artifact Contract Gate (v3.3.0).
+ * Scoped strictly to THIS plugin's 19 built-in role skills, 3 legacy aliases, and dynamic `ext-*` skills.
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import {
-  detectHostDialect,
-  encodeStopDecision,
-  normalizeAgentTypeToRole,
-  normalizeExplicitRoleEnv,
-  normalizeStopInput,
-  parseHostFlag,
+  detectHostDialect, encodeStopDecision, normalizeAgentTypeToRole, normalizeExplicitRoleEnv, normalizeStopInput, parseHostFlag,
 } from './lib-hook-adapter.mjs';
 import {
-  FORBIDDEN_OBJECT_KEYS,
-  baseShardRole,
-  detectSwarmWorkerRole,
-  inspectTranscriptSubagentIdentity,
-  isArtCriticRole,
-  isCuratorRole,
-  isDirectExecution,
-  isIllustratorRole,
-  isPlainObject,
-  isReproducerRole,
-  isVerifierRole,
-  isVisualizerRole,
-  ownershipFilePath,
-  parsePortableRoleIdentity,
-  pluginRoot,
-  pluginSlug,
-  readProjectConfig,
-  readWorktreeLink,
-  resolveCanonicalProjectRoot,
-  resolveDeepestRealPath,
-  safeOwnGet,
-  sanitizeId,
-  stateRoot,
-  transcriptMatchesThisPlugin,
+  FORBIDDEN_OBJECT_KEYS, baseShardRole, detectSwarmWorkerRole, inspectTranscriptSubagentIdentity, isArtCriticRole, isCuratorRole,
+  isDirectExecution, isIllustratorRole, isPlainObject, isReproducerRole, isTheoristRole, isVerifierRole, isVisualizerRole,
+  ownershipFilePath, parsePortableRoleIdentity, pluginRoot, pluginSlug, readProjectConfig, readWorktreeLink,
+  resolveCanonicalProjectRoot, resolveDeepestRealPath, safeOwnGet, sanitizeId, stateRoot, transcriptMatchesThisPlugin,
 } from './lib-swarm-scope.mjs';
+import { BANNED_DOC_JARGON_PATTERNS, checkRoundCleanroomViolations, inspectSingleHumanMarkdown } from './lib-evolution-core.mjs';
 import {
-  BANNED_DOC_JARGON_PATTERNS,
-  checkRoundCleanroomViolations,
-  inspectSingleHumanMarkdown,
-} from './lib-evolution-core.mjs';
-import {
-  DECISION_BRIEF_MAX_CODE_LINES,
-  DECISION_BRIEF_MAX_LINES,
-  DECISION_BRIEF_REL_PATH,
-  hasActiveWorkingCliWorker,
-  markDecisionTurnYielded,
-  recordHostHookSessionStamp,
+  DECISION_BRIEF_MAX_CODE_LINES, DECISION_BRIEF_MAX_LINES, DECISION_BRIEF_REL_PATH,
+  hasActiveWorkingCliWorker, markDecisionTurnYielded, recordHostHookSessionStamp,
 } from './lib-decision-gate.mjs';
 import {
-  RETRO_EXTRA_JARGON_PATTERNS,
-  RETRO_REPORT_MAX_CODE_LINES,
-  RETRO_REPORT_MAX_LINES,
-  RETRO_REPORT_REL_PATH,
-  markRetroTurnYielded,
+  RETRO_EXTRA_JARGON_PATTERNS, RETRO_REPORT_MAX_CODE_LINES, RETRO_REPORT_MAX_LINES, RETRO_REPORT_REL_PATH, markRetroTurnYielded,
 } from './lib-retro-curator.mjs';
 import { checkHumanDocs } from './research-ledger-cli.mjs';
 import { recordGateFriction, recordSwarmDiagnosticIncident } from './lib-swarm-diagnostics.mjs';
 import { isStageAndBailTurnText, verifySpecialistEmpiricalArtifacts } from './lib-evidence-policy.mjs';
+import { activeDomainAdapterId, runDomainAdapterStopCheck } from './lib-domain-adapter-runtime.mjs';
 import { verifyArtCriticTurnArtifacts, verifyVisualizerTurnArtifacts } from './lib-figure-lint.mjs';
 import { verifyIllustratorTurnArtifacts } from './lib-hero-overview-lint.mjs';
+import { verifyTheoristTurnArtifacts } from './lib-math-theory-lint.mjs';
 
 export { BANNED_DOC_JARGON_PATTERNS };
 
@@ -204,6 +155,8 @@ function hasExpectedRoleArtifactOnDisk(roleSuffix, ctx) {
       return verifyVisualizerTurnArtifacts({ cwd, status: 'READY_FOR_CRITIQUE' }).ok;
     case 'illustrator':
       return verifyIllustratorTurnArtifacts({ cwd, status: 'READY_FOR_CRITIQUE' }).ok;
+    case 'theorist':
+      return verifyTheoristTurnArtifacts({ cwd, status: 'REVISED' }).ok;
     case 'art-critic':
       return verifyArtCriticTurnArtifacts({ cwd, verdict: 'PASS' }).ok;
     default:
@@ -1047,18 +1000,29 @@ export const ROLE_CONTRACTS = {
       return verifyIllustratorTurnArtifacts({ cwd: ctx.cwd, status: m[1].toUpperCase() });
     },
     missingReason: (s, d) =>
-      `DELIVERY_CONTRACT_UNMET (${s}): ${d || 'Before finishing, compile 6-layer editable SVG + Draw.io + PDF + *_gray.png + overview-manifest.json under work/overview/<T>/, pass hero-viz-check --strict, and include "HERO_VISUAL_STATUS: READY_FOR_CRITIQUE|REVISED|BLOCKED".'}`,
+      `DELIVERY_CONTRACT_UNMET (${s}): ${d || 'Before finishing, compile or surgically refine 6-layer editable SVG + 1:1 PDF/PNG + *_gray.png + overview-manifest.json under work/overview/<T>/, pass hero-viz-check --strict, and include "HERO_VISUAL_STATUS: READY_FOR_CRITIQUE|REVISED|BLOCKED".'}`,
+  },
+
+  theorist: {
+    check: (text, ctx) => {
+      const m = /\bTHEORY_STATUS:\s*(VERIFIED|COMPLEXITY_AND_BOUNDARY_READY|REVISED|BLOCKED)/i.exec(text);
+      if (!m) return { ok: false, detail: 'missing "THEORY_STATUS: VERIFIED|COMPLEXITY_AND_BOUNDARY_READY|REVISED|BLOCKED"' };
+      if (m[1].toUpperCase() === 'BLOCKED' || !ctx.hasExplicitCwd) return { ok: true };
+      return verifyTheoristTurnArtifacts({ cwd: ctx.cwd, status: m[1].toUpperCase() });
+    },
+    missingReason: (s, d) =>
+      `DELIVERY_CONTRACT_UNMET (${s}): ${d || 'Before finishing, write THEORY_ANALYSIS.md (<=90 lines) + theory-manifest.json (+ verify_theory.py & verification-report.json for THEOREM_PROVEN) under work/theory/<T>/, pass theory-check --strict, and include "THEORY_STATUS: VERIFIED|COMPLEXITY_AND_BOUNDARY_READY|REVISED|BLOCKED".'}`,
   },
 
   'art-critic': {
     check: (text, ctx) => {
-      const m = /ART_VERDICT:\s*(PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY)/i.exec(text);
-      if (!m) return { ok: false, detail: 'missing explicit "ART_VERDICT: PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY"' };
+      const m = /ART_VERDICT:\s*(PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY|REVISE_STORYTELLING|REVISE_DETAIL)/i.exec(text);
+      if (!m) return { ok: false, detail: 'missing explicit "ART_VERDICT: PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY|REVISE_STORYTELLING|REVISE_DETAIL"' };
       if (!ctx.hasExplicitCwd) return { ok: true };
       return verifyArtCriticTurnArtifacts({ cwd: ctx.cwd, verdict: m[1].toUpperCase(), turnStartMs: ctx.turnStartMs || 0 });
     },
     missingReason: (s, d) =>
-      `DELIVERY_CONTRACT_UNMET (${s}): ${d || 'Before finishing, write a <=25-line blind visual critique (documenting color + *_gray.png checks) under work/visual-reviews/ and include "ART_VERDICT: PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY".'}`,
+      `DELIVERY_CONTRACT_UNMET (${s}): ${d || 'Before finishing, write a <=25-line blind visual critique (documenting color + *_gray.png + superiority/detail checks) under work/visual-reviews/ and include "ART_VERDICT: PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY|REVISE_STORYTELLING|REVISE_DETAIL".'}`,
   },
 
   // --- 3 Legacy v0.2.0 Aliases (100% Backward Compatible) ---
@@ -1187,6 +1151,7 @@ function expectedSuffixesForWorkerRole(workerRole) {
   if (base === 'res-controller') return ['controller'];
   if (isVisualizerRole(role, base)) return ['visualizer'];
   if (isIllustratorRole(role, base)) return ['illustrator'];
+  if (isTheoristRole(role, base)) return ['theorist'];
   if (isArtCriticRole(role, base)) return ['art-critic'];
   if (isVerifierRole(role, base)) return ['reviewer', 'verifier'];
   if (isReproducerRole(role, base)) return ['reproducer'];
@@ -1223,12 +1188,22 @@ function evalContractWithStageGuard(contract, text, ctx) {
     return { ok: false, detail: STAGE_BAIL_DETAIL };
   }
   const wRole = String(ctx?.workerRole || '').toLowerCase();
+  const adapterCheck = runDomainAdapterStopCheck({
+    adapterId: ctx?.domainAdapterId,
+    mainRoot: safeControlRoot(ctx.cwd, ctx.slug),
+    workerRole: wRole,
+    text,
+  });
+  if (adapterCheck && !adapterCheck.ok) return adapterCheck;
   const wBase = baseShardRole(wRole);
-  if (wRole && wBase !== 'res-controller' && !isArtCriticRole(wRole, wBase) && /\bART_VERDICT\s*:\s*(?:PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY)\b/i.test(text)) {
+  if (wRole && wBase !== 'res-controller' && !isArtCriticRole(wRole, wBase) && /\bART_VERDICT\s*:\s*(?:PASS|REVISE_LAYOUT|REVISE_PALETTE|REVISE_TYPOGRAPHY|REVISE_STORYTELLING|REVISE_DETAIL)\b/i.test(text)) {
     return { ok: false, detail: `Zero-Trust Anti-Impersonation Guard: worker "@${wRole}" cannot issue or forge "ART_VERDICT:" (reserved exclusively for read-only "@res-art-critic")` };
   }
   if (wRole && wBase !== 'res-controller' && !isIllustratorRole(wRole, wBase) && /\bHERO_VISUAL_STATUS\s*:\s*(?:READY_FOR_CRITIQUE|REVISED|BLOCKED)\b/i.test(text)) {
     return { ok: false, detail: `Zero-Trust Anti-Impersonation Guard: worker "@${wRole}" cannot issue or forge "HERO_VISUAL_STATUS:" (reserved exclusively for "@res-illustrator")` };
+  }
+  if (wRole && wBase !== 'res-controller' && !isTheoristRole(wRole, wBase) && /\bTHEORY_STATUS\s*:\s*(?:VERIFIED|COMPLEXITY_AND_BOUNDARY_READY|REVISED|BLOCKED)\b/i.test(text)) {
+    return { ok: false, detail: `Zero-Trust Anti-Impersonation Guard: worker "@${wRole}" cannot issue or forge "THEORY_STATUS:" (reserved exclusively for "@res-theorist")` };
   }
   const raw = contract.check(text, ctx);
   return typeof raw === 'boolean' ? { ok: raw } : raw;
@@ -1679,7 +1654,14 @@ function evaluatePortableStopContract(payload, options, slug) {
       : resolvedCwd;
 
   const turnStartMs = Number(options.turnStartMs || payload?.turnStartMs || (boardCtx.memberEntry?.turnStartedAt ? Date.parse(boardCtx.memberEntry.turnStartedAt) : 0)) || 0;
-  const ctx = { cwd: effectiveWorkerCwd, hasExplicitCwd, slug, workerRole, turnStartMs };
+  const ctx = {
+    cwd: effectiveWorkerCwd,
+    hasExplicitCwd,
+    slug,
+    workerRole,
+    turnStartMs,
+    domainAdapterId: activeDomainAdapterId(boardCtx.memberEntry),
+  };
 
   let rec = null;
   let recordFile = '';
@@ -1923,9 +1905,11 @@ export function evaluateStopContract(payload, options = {}) {
     loadedRoleSuffix === 'art-critic' && !isArtCriticRole(workerRole, workerBaseRole);
   const impersonatingIllustrator =
     loadedRoleSuffix === 'illustrator' && !isIllustratorRole(workerRole, workerBaseRole);
+  const impersonatingTheorist =
+    loadedRoleSuffix === 'theorist' && !isTheoristRole(workerRole, workerBaseRole);
 
   let contract = null;
-  if (impersonatingVerifier || impersonatingReproducer || impersonatingArtCritic || impersonatingIllustrator) {
+  if (impersonatingVerifier || impersonatingReproducer || impersonatingArtCritic || impersonatingIllustrator || impersonatingTheorist) {
     const ownPrimarySuffix = expectedSuffixes[0] || '';
     const ownSkillHint = ownPrimarySuffix.startsWith('ext-')
       ? `.${slug}/custom-skills/${ownPrimarySuffix}/SKILL.md`
@@ -1992,12 +1976,18 @@ export function evaluateStopContract(payload, options = {}) {
 
   const { rec, recordFile } = readStopGateRecord(convId);
 
+  const boardSessionId =
+    payload?.conversationId || payload?.session_id || payload?.sessionID || payload?.trajectory_id || convId;
+  const boardCtx = readPortableBoardContext(antigravityCwd, slug, workerRole, boardSessionId, {
+    isSubagentStop: false,
+  });
   const ctx = {
     cwd: payload?.cwd ? path.resolve(payload.cwd) : process.cwd(),
     hasExplicitCwd: typeof payload?.cwd === 'string' && payload.cwd.trim().length > 0,
     slug,
     workerRole,
     turnStartMs: Number(options.turnStartMs || payload?.turnStartMs || 0) || 0,
+    domainAdapterId: activeDomainAdapterId(boardCtx.memberEntry),
   };
 
   const turnKey = `${lastWakeIdx}:${loadedSkill}`;

@@ -1,116 +1,72 @@
-# Quantitative Data Figures: `eureka-nature.mplstyle` & `eureka_viz.py` Recipes
+# Quantitative Statistical Figures: Prompt-Driven Visual Diversity, 8 Non-AI Palettes & 11 `eureka_viz.py` Building Blocks
 
-> **Operational Reference** for `@res-visualizer`. All empirical quantitative charts, ablations, Pareto frontiers, confusion/diverging matrices, tail-latency ECDFs, and 3D loss/benchmark landscapes use `eureka_viz.py` with `styles/eureka-nature.mplstyle`.
-
----
-
-## 1. Pure `Axes` Component Contract & Multi-Panel Composition
-
-Every plotting primitive in `eureka_viz.py` obeys **`def plot_<recipe>(ax, data, *, contract=None, style="nature", **kwargs) -> ax`**:
-- Operates strictly on the caller-supplied `ax` and returns `ax` (never calls `plt.subplots()`, `plt.tight_layout()`, `plt.show()`, `ax.set_title()`, `fig.suptitle()`, or `fig.savefig()` internally).
-- Single-panel figures omit panel letters; multi-panel figures (`>= 2` panels) lock shared comparison axes (`sharey=True` or `contract` `limits`), attach `8 pt Bold` lowercase `a, b, c` via `add_panel_label`, place at most one shared frameless external legend, and export atomically via `export_publication_figure` (`pdf.fonttype=42`, `ps.fonttype=42`, `svg.fonttype='none'`, `600 dpi` `.png`, and ITU-R BT.709 `*_gray.png`).
-
-```python
-import sys
-from pathlib import Path
-
-# Add plugin scripts directory dynamically relative to current script or PLUGIN_ROOT
-import eureka_viz as ev
-
-fig, (ax_a, ax_b) = ev.create_figure(width="double", height_mm=67.0, nrows=1, ncols=2, sharey=True)
-
-ev.plot_evolution(
-    ax_a,
-    {
-        "series": [
-            {"name": "Ours", "x": [0, 1, 2, 3, 4], "y": [76.2, 79.8, 82.4, 84.1, 85.0], "std": [0.3, 0.4, 0.3, 0.3, 0.2]},
-            {"name": "FlashKV-v2 (E1)", "x": [0, 1, 2, 3, 4], "y": [76.2, 78.1, 79.9, 80.8, 81.2], "std": [0.4, 0.4, 0.5, 0.4, 0.4]},
-        ],
-        "bestOpenSota": 81.2,
-        "xlabel": "Evolution round (round)",
-        "ylabel": "Validation accuracy (%)",
-    },
-    show_legend=False,
-)
-ev.plot_ablation(
-    ax_b,
-    {
-        "variants": [
-            {"name": "Full (Ours)", "runs": [84.8, 85.1, 85.0, 84.9, 85.2], "is_baseline": True},
-            {"name": "- Router", "runs": [80.9, 81.4, 81.1, 81.0, 81.3], "is_highlight": True},
-            {"name": "- Donor", "runs": [82.7, 83.1, 82.9, 83.0, 82.8], "is_highlight": True},
-        ],
-        "xlabel": "Ablation variant",
-        "ylabel": "",
-    },
-)
-
-ev.add_panel_label(ax_a, "a")
-ev.add_panel_label(ax_b, "b")
-handles, labels = ax_a.get_legend_handles_labels()
-fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 1.04), ncol=3, frameon=False)
-
-ev.export_publication_figure(
-    fig,
-    "work/figures/T1/export/fig2_main_and_ablation",
-    preview_dir="work/figures/T1/preview",
-)
-```
+> **Operational Reference (`v3.4.0`)** for `@res-visualizer` and `@res-art-critic`. Ordinary figures under `work/figures/<T>/` are **100% quantitative statistical and empirical mechanism figures** (zero flowcharts, zero `.drawio`). `viz-check --strict` enforces only physical publication hygiene — **never** locking chart templates — so `@res-visualizer` has 100% creative freedom to design expressive, varied Matplotlib figures that make `Ours`'s superiority unmistakable in 3 seconds.
 
 ---
 
-## 2. The 7 Built-In CS Publication Recipes & JSON CLI
+## 1. Pre-Drawing 4-Step Visual Argument & Intra-Paper Diversity Protocol
 
-One-command JSON rendering without writing boilerplate Python:
+Before writing a single line of plotting code, record `visualThesis` and `chosenVisualForm` in `contracts/figure-contract.json`:
+1. **Pinpoint the Killer Quantitative Advantage**: Inspect `raw/**/metrics.json`, pruned `main_comparison.csv`, `claim-ablation-map.json`, and `E3` worst-slice metrics. What is the single sharpest empirical win of `Ours`?
+2. **Design a Bespoke Visual Form (Never Default Mindlessly to Plain Bars/Lines)**:
+   - Tight high-accuracy lead with low variance → **Main plot + zoomed inset**, **paired $\Delta$ horizontal forest/lollipop**, **slopegraph**, or **Aurora-style sorted relative-gain envelope**;
+   - Distribution stability & tail resilience → **Raincloud (half-violin + slim IQR + seed raindrops)**, **ridgeline KDE**, **joint scatter + marginal KDE**, or **tail-latency ECDF with P95/P99 guides**;
+   - Mechanism & `1:N` claim ablation → **Claim-grouped (`[C1]..[CK]`) $\Delta$ lollipop/forest**, **zero-centered diverging relative-gain heatmap**, **flat-basin 2D contour + slice breakdown**, or **multi-axis normalized capability dot-whisker profile**.
+3. **Intra-Paper Visual Diversity**: `fig2, fig3, fig4...` within one paper **must** adopt distinct, complementary visual morphologies — never repeat monotonous bar/line charts across the paper!
+4. **Focal Hierarchy & Objective Callouts**: Spotlight `Ours`, recess competing baselines into stepped muted/neutral tones, use borderless bars (`edgecolor="none"`) + hollow seed rings, and place concise quantitative callouts (`P`-value brackets, `2.4× faster` iso-accuracy arrows, `SOTA` reference lines) via `add_superiority_callout`.
+
+---
+
+## 2. The 8 Confirmed Non-AI Publication Color Palettes & Suitability-Filtered Random Lock
+
+Run `select-palette` once per topic to filter the 8 non-AI palettes by `csDomain` / chart profile, draw 1 via OS entropy (`secrets.choice`), and lock `paletteId` into `contracts/figure-contract.json` for paper-wide consistency:
 
 ```bash
-python "<plugin-root>/skills/eureka-research-swarm/scripts/eureka_viz.py" render \
-  --recipe <evolution|ablation|pareto|slices|heatmap|ecdf|landscape3d> \
-  --input "work/figures/T1/src/fig2_data.json" \
-  --out-stem "work/figures/T1/export/fig2_results" \
-  --preview-dir "work/figures/T1/preview" \
-  --contract "work/figures/T1/contracts/figure-contract.json" \
-  --width single --style nature --json
+python "<plugin-root>/skills/eureka-research-swarm/scripts/eureka_viz.py" select-palette \
+  --cs-domain "<ai-ml|systems-net|sec-privacy|theory-algo|hci-empirical>" \
+  --contract "work/figures/<T>/contracts/figure-contract.json" --json
 ```
 
-| Recipe | Scientific Use Case | Mandatory Statistical & Visual Invariants |
-| :--- | :--- | :--- |
-| **`evolution`** | Multi-round optimization / training convergence | Okabe-Ito triple encoding (`color + linestyle + 3 pt marker`); `fill_between(..., alpha=0.18, lw=0)` `±1 SD` / `95% CI` ribbon when `std > 0`; vertical dashed protocol-change breaks; `R0` & `Open-source SOTA` reference lines. |
-| **`ablation`** | Controlled single-variable component removal | **Y-axis anchored at `0`** (`bottom=0`); shared `ylim` across peer panels; constant context bars recessed grey (`#EAEAEF/#8C8C94`), focal ablated bars highlighted (`#FFE6CC/#D55E00` drop or `#CCE4F2/#0072B2`); horizontal baseline dashed line; `Δ` net change tags; **`3 <= n <= 15` individual seed scatter overlay**. |
-| **`pareto`** | Accuracy vs. latency / memory / FLOPs trade-off | Automatic non-dominated Pareto step envelope (`minimize_x`, `maximize_y`); bidirectional `xerr`/`yerr` confidence crosses; recessed hollow markers for dominated baselines; collision-repelled direct text labels. |
-| **`slices`** | Overall vs. long-tail / worst-subgroup robustness | `3 <= n <= 15`: zero-bottom grouped error bars + **semi-transparent jittered run points**; `n > 15`: switch `mode="box"` (`1.5x IQR` whiskers) or `mode="violin"` (embedded median + `Q1/Q3` quartile lines). |
-| **`heatmap`** | Confusion matrix or signed residual / attention delta | `mode="confusion"`: `Y = True class`, `X = Predicted class`, **row-wise normalization** (diagonal = per-class Recall), `Blues`/`viridis` + contrast-flipped `#FFFFFF`/`#222222` cell text. `mode="diverging"`: `RdBu_r` + **`TwoSlopeNorm(vcenter=0.0)`**. Always includes labeled `0.50 pt` colorbar; **bans `jet`/`rainbow`/`hsv`**. |
-| **`ecdf`** | System tail latency CDF or solver benchmark profiles | Monotonic `[0, 1]` `step(..., where="post")` curves + `P95`/`P99` guides. Distinguishes **`profile="performance_profile"`** (Dolan & Moré 2002, solver-dependent $\log_2 \tau$ ratio) from **`profile="data_profile"`** (Moré & Wild 2009, solver-independent budget / $(n+1)$). |
-| **`landscape3d`** | 3D loss / benchmark surface + 2D contour pair | Left `mplot3d` `plot_surface(..., rcount=80, ccount=80, linewidth=0, antialiased=True, rasterized=True)` (`computed_zorder=False`, `view_init(elev=35, azim=-60)`) + right `contourf` with global optimum `*` marker (`#D55E00`). **Only the heavy surface mesh is rasterized at `600 dpi`; axes, ticks, labels, and colorbar remain pure searchable TrueType vectors.** |
-
-> **Embedding Plots (t-SNE / UMAP Note)**: When plotting 2D embeddings on a custom `Axes`, hide meaningless embedding ticks (`ax.set_xticks([]); ax.set_yticks([])`), verify stability across `>= 2` random seeds, and disclose `perplexity` or `(n_neighbors, min_dist)` in `figure-manifest.json`. Never interpret cluster size or inter-cluster distance quantitatively.
+| # | `paletteId` | Lineage | `Ours` Primary / Secondary | Best SOTA (`E1`) | Recessed Baselines `2..k` | Negative / Drop | Best-Fit Domain & Feel |
+| :-: | :--- | :--- | :---: | :---: | :--- | :---: | :--- |
+| **1** | `npg-vibrant-nature` | *Nature* NPG (`nrc`) | `#E64B35` / `#3C5488` | `#00A087` | `#4DBBD5 → #F39B7F → #B8C4D4` | `#C0392B` | Deep learning, multimodal, vibrant multi-panel comparisons |
+| **2** | `nature-emerald-plum` | *Nature* MatterGen | `#2E8B7E` / `#6D5B97` | `#C89B54` | `#94969B → #B8BAC0 → #D9DBE0` | `#A84A52` | AI4Science, generative models, raincloud densities & scaling |
+| **3** | `aaas-prussian-crimson` | *Science* / AAAS | `#283D70` / `#266D53` | `#B03A3A` | `#7D848C → #A8AFB7 → #D3D7DC` | `#B86135` | Algorithms, LLM benchmarks, Pareto frontiers & trajectories |
+| **4** | `nejm-terracotta-steel` | *NEJM* Empirical | `#B2402D` / `#1F6391` | `#3B7A57` | `#C28B46 → #99938A → #CFCBC3` | `#7A4E78` | `1:N` claim-grouped ablations, slopegraphs, robustness |
+| **5** | `lancet-royal-burgundy` | *The Lancet* | `#00468B` / `#197B8D` | `#9E2A3B` | `#7F8C93 → #A9B3B8 → #D4DADD` | `#C96A50` | Tail-latency ECDFs, risk bounds, calibration curves |
+| **6** | `jama-charcoal-amber` | *JAMA* Slate | `#374E55` / `#C87D32` | `#2E7D8B` | `#799E89 → #9C9589 → #CFCAC0` | `#A84846` | Systems latency breakdown, hyperparameter flat basins, HCI |
+| **7** | `cell-nordic-fjord` | *Cell* / *Nat. Methods* | `#1D4E6B` / `#B88E44` | `#7D5A7A` | `#6A8E7F → #9AA4AB → #CFD5D9` | `#B8533E` | Diverging gain heatmaps, representation manifolds, profiles |
+| **8** | `ieee-monochrome-cobalt` | OSDI / SOSP / TPAMI | `#1B4F9C` / `#1F242D` | `#A66332` | `#6B7280 → #9CA3AF → #D1D5DB` | `#9E3B33` | OS/networking/compilers/DB, high-contrast B&W print |
 
 ---
 
-## 3. Optional Zero-VRAM Live PyTorch Compute-Graph Export (`torchview`)
+## 3. Composable `eureka_viz.py` Building Blocks (11 Primitives + Full Native `GridSpec` Freedom)
 
-When a topic builds a live PyTorch `nn.Module` and requires an operator-level forward tensor-shape graph (distinct from conceptual Draw.io architecture diagrams), use `torchview` on `'meta'` device (only when `torchview` + system Graphviz `dot` are installed — never required as a hard dependency):
+Combine any of the 11 pure-`Axes` primitives with custom Matplotlib `GridSpec` subplots on top of `ev.create_figure(...)` and `ev.apply_nature_style("nature", palette=palette_id)`:
+
+| Primitive / Helper | Purpose & Key Parameters |
+| :--- | :--- |
+| `plot_delta_forest(ax, data)` | **New**: Zero-anchored (`x=0`) paired net-gain $\Delta \pm \text{CI/SD}$ horizontal forest/lollipop with aligned value column; supports `"claim": "C1"` grouping for `1:N` claim-aligned ablations. |
+| `plot_raincloud(ax, data)` | **New**: Half-violin KDE cloud + slim `[Q25, Q75]` bar & hollow median dot + deterministic jittered seed raindrops. |
+| `plot_relative_gain_curve(ax, data)` | **New**: Aurora-style full-spectrum sorted relative improvement curve (`0%` reference line, positive/negative shading, automatic win-rate badge). |
+| `add_superiority_callout(ax, ...)` | **New**: Collision-safe `kind="bracket"` ($P$-value significance bar) or `kind="arrow"` (`<->` iso-accuracy speedup / memory reduction callout). |
+| `plot_evolution` / `plot_pareto` | Multi-round convergence ribbons (`±1 SD`) & non-dominated Pareto step envelopes with bidirectional `xerr/yerr` crosses. |
+| `plot_ablation` / `plot_slices` | Zero-anchored (`bottom=0`), borderless (`edgecolor="none"`) comparisons with `3 <= n <= 15` hollow seed rings (`mode="grouped_bar" | "box" | "violin"`). |
+| `plot_heatmap` / `plot_ecdf` / `plot_landscape3d` | Row-normalized confusion or `TwoSlopeNorm(0)` `RdBu_r` diverging matrices; monotonic `[0,1]` tail ECDFs; hybrid `600 dpi` rasterized 3D surface + vector 2D contour pair. |
 
 ```python
-from torchview import draw_graph
+import eureka_viz as ev
 
-graph = draw_graph(
-    model,
-    input_size=(1, 128, 768),
-    device="meta",          # Zero GPU/CPU memory allocation
-    expand_nested=True,
-    save_graph=False,
-)
-graph.visual_graph.render("work/figures/T1/export/fig_operator_graph", format="pdf", cleanup=True)
-graph.visual_graph.render("work/figures/T1/export/fig_operator_graph", format="svg", cleanup=True)
+pal = ev.select_publication_palette(cs_domain="ai-ml", contract_path="work/figures/T1/contracts/figure-contract.json")
+ev.apply_nature_style("nature", palette=pal["id"])
+fig = ev.create_figure(width="double", height_mm=68.0)[0]
+fig.clf()
+gs = fig.add_gridspec(1, 2, width_ratios=[1.15, 1.0])
+ax_a, ax_b = fig.add_subplot(gs[0, 0]), fig.add_subplot(gs[0, 1])
+
+ev.plot_raincloud(ax_a, {"groups": [{"name": "Ours", "values": [85.1, 85.4, 84.9, 85.2, 85.3], "is_ours": True}, {"name": "E1 Baseline", "values": [81.0, 81.8, 80.5, 81.3, 81.1]}], "xlabel": "Validation accuracy (%)"})
+ev.plot_delta_forest(ax_b, {"items": [{"claim": "C1", "name": "Spectral routing", "delta": 2.84, "ci": 0.31, "is_ours": True}, {"claim": "C2", "name": "Variance gate", "delta": 1.42, "ci": 0.24}]}, xlabel="Ablation net contribution Δ (pp)")
+ev.add_panel_label(ax_a, "a")
+ev.add_panel_label(ax_b, "b")
+ev.export_publication_figure(fig, "work/figures/T1/export/fig2_distribution_and_claims", preview_dir="work/figures/T1/preview")
 ```
-
----
-
-## 4. Mandatory Vector & Font Post-Export Verification
-
-Before setting `VISUAL_STATUS: READY_FOR_CRITIQUE`, run static verification:
-1. `node "<plugin-root>/hooks/research-ledger-cli.mjs" viz-check --topic <T> --strict --json` must report `ok: true, errorCount: 0`.
-2. Zero `/Subtype /Type3` bytes in any `.pdf` (`pdffonts` shows `TrueType` / `emb=yes`).
-3. Every `.svg` preserves live `<text>` nodes (`svg.fonttype = 'none'`) and zero external URLs or `<script>` tags.
-4. Both `preview/<fig>.png` and `preview/<fig>_gray.png` exist and pass visual legibility check.

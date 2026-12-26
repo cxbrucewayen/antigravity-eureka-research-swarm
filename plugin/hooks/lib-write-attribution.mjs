@@ -7,6 +7,7 @@
  *      (`<stateRoot()>/guards/write-attribution/<wsHash>.json`) so Ring-2 post-turn verification never
  *      destructively rolls back files authored by other concurrent members, the user, or external scripts.
  */
+import { withStateLock } from './lib-state-lock.mjs';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -16,7 +17,6 @@ import {
   inspectTranscriptSubagentIdentity,
   isPlainObject,
   pluginSlug,
-  resolveCanonicalProjectRoot,
   stateRoot,
 } from './lib-swarm-scope.mjs';
 
@@ -52,12 +52,7 @@ function normalizeRelWorkspacePath(canonicalRoot, rawFilePath) {
 }
 
 export function readWorkspaceWriteAttribution(cwd = process.cwd(), slug = pluginSlug()) {
-  let canonicalRoot = path.resolve(cwd);
-  try {
-    canonicalRoot = resolveCanonicalProjectRoot(canonicalRoot, slug);
-  } catch {
-    canonicalRoot = path.resolve(cwd);
-  }
+  const canonicalRoot = path.resolve(cwd);
   const file = attributionFilePath(canonicalRoot);
   try {
     const lst = fs.lstatSync(file);
@@ -84,13 +79,7 @@ export function recordWorkspaceWriteAttribution(
     nowMs = Date.now(),
   } = {}
 ) {
-  let canonicalRoot = path.resolve(cwd || process.cwd());
-  try {
-    canonicalRoot = resolveCanonicalProjectRoot(canonicalRoot, slug);
-  } catch {
-    canonicalRoot = path.resolve(cwd || process.cwd());
-  }
-
+  const canonicalRoot = path.resolve(cwd || process.cwd());
   const normActor = actorRole
     ? String(actorRole).trim().replace(/^@+/, '').toLowerCase()
     : isForeground
@@ -99,38 +88,40 @@ export function recordWorkspaceWriteAttribution(
         ? '__unmapped_subagent__'
         : '__unknown__';
 
-  const existing = readWorkspaceWriteAttribution(canonicalRoot, slug);
-  const cutoff = nowMs - ATTRIBUTION_RETENTION_MS;
-  const prevEvents = Array.isArray(existing?.events)
-    ? existing.events.filter((e) => isPlainObject(e) && Number(e.ts || 0) >= cutoff)
-    : [];
-
-  const relList = [];
-  for (const fp of Array.isArray(filePaths) ? filePaths : []) {
-    const rel = normalizeRelWorkspacePath(canonicalRoot, fp);
-    if (rel && !FORBIDDEN_OBJECT_KEYS.has(rel)) relList.push(rel);
-  }
-
-  prevEvents.push({
-    actor: normActor,
-    sessionId: String(sessionId || '').slice(0, 96),
-    kind: kind === 'bash' ? 'bash' : 'write',
-    allowed: Boolean(allowed),
-    paths: relList,
-    ts: nowMs,
-  });
-
-  const trimmedEvents =
-    prevEvents.length > MAX_ATTRIBUTION_ENTRIES
-      ? prevEvents.slice(prevEvents.length - MAX_ATTRIBUTION_ENTRIES)
-      : prevEvents;
-
   try {
-    atomicWriteJson(attributionFilePath(canonicalRoot), {
-      schemaVersion: '2.4.2',
-      workspaceRoot: canonicalRoot,
-      updatedAtMs: nowMs,
-      events: trimmedEvents,
+    withStateLock(attributionFilePath(canonicalRoot), () => {
+      const existing = readWorkspaceWriteAttribution(canonicalRoot, slug);
+      const cutoff = nowMs - ATTRIBUTION_RETENTION_MS;
+      const prevEvents = Array.isArray(existing?.events)
+        ? existing.events.filter((e) => isPlainObject(e) && Number(e.ts || 0) >= cutoff)
+        : [];
+
+      const relList = [];
+      for (const fp of Array.isArray(filePaths) ? filePaths : []) {
+        const rel = normalizeRelWorkspacePath(canonicalRoot, fp);
+        if (rel && !FORBIDDEN_OBJECT_KEYS.has(rel)) relList.push(rel);
+      }
+
+      prevEvents.push({
+        actor: normActor,
+        sessionId: String(sessionId || '').slice(0, 96),
+        kind: kind === 'bash' ? 'bash' : 'write',
+        allowed: Boolean(allowed),
+        paths: relList,
+        ts: nowMs,
+      });
+
+      const trimmedEvents =
+        prevEvents.length > MAX_ATTRIBUTION_ENTRIES
+          ? prevEvents.slice(prevEvents.length - MAX_ATTRIBUTION_ENTRIES)
+          : prevEvents;
+
+      atomicWriteJson(attributionFilePath(canonicalRoot), {
+        schemaVersion: '2.4.2',
+        workspaceRoot: canonicalRoot,
+        updatedAtMs: nowMs,
+        events: trimmedEvents,
+      });
     });
   } catch {
     /* non-fatal attribution ledger write */
@@ -138,47 +129,23 @@ export function recordWorkspaceWriteAttribution(
 }
 
 /**
- * Queries whether `relPosix` has confirmed Ring-1 attribution during `[sinceMs, +inf)`:
- *   - `'self'`   : `targetRole` positively wrote `relPosix` (or was the sole `bash` actor in the window).
- *   - `'other'`  : another worker role, unmapped subagent, or `__foreground__` touched `relPosix` (or ran `bash`).
- *   - `'unknown'`: no matching Ring-1 hook event recorded during the window.
+ * A path-specific write, including a blocked self-write followed by a real
+ * mutation of the protected path, is evidence. Shell activity alone never is.
  */
 export function queryPathWriteAttribution(attrState, relPosix, targetRole, sinceMs = 0) {
-  if (!isPlainObject(attrState) || !Array.isArray(attrState.events)) return 'unknown';
-  const normRole = String(targetRole || '').trim().replace(/^@+/, '').toLowerCase();
-  if (!normRole) return 'unknown';
-  const floorMs = Math.max(0, Number(sinceMs || 0) - 50);
-
-  let latestSelfWriteTs = -1;
-  let latestOtherWriteTs = -1;
-  let selfRanBash = false;
-  let otherRanBash = false;
-
+  if (!Array.isArray(attrState?.events)) return 'unknown';
+  const role = String(targetRole || '').trim().replace(/^@+/, '').toLowerCase();
+  const norm = p => process.platform === 'win32' ? String(p).toLowerCase() : p;
+  let latest = -1;
+  let result = 'unknown';
   for (const ev of attrState.events) {
-    if (!isPlainObject(ev)) continue;
-    const ts = Number(ev.ts || 0);
-    if (ts < floorMs) continue;
-    const actor = String(ev.actor || '').toLowerCase();
-    const isSelf = actor === normRole;
-
-    if (ev.kind === 'bash' && ev.allowed !== false) {
-      if (isSelf) selfRanBash = true;
-      else otherRanBash = true;
-      continue;
-    }
-
-    if (Array.isArray(ev.paths) && ev.paths.includes(relPosix)) {
-      if (isSelf) {
-        if (ts >= latestSelfWriteTs) latestSelfWriteTs = ts;
-      } else if (ev.allowed !== false) {
-        if (ts >= latestOtherWriteTs) latestOtherWriteTs = ts;
-      }
-    }
+    if (ev?.kind !== 'write' || !ev.actor || !Array.isArray(ev.paths)) continue;
+    if (ev.allowed === false && ev.actor !== role) continue;
+    const ts = Number(ev.ts);
+    if (!Number.isFinite(ts) || ts < sinceMs || ts < latest || !ev.paths.some(p => norm(p) === norm(relPosix))) continue;
+    const writer = ev.actor === role ? 'self' : 'other';
+    result = ts === latest && result !== writer ? 'other' : writer;
+    latest = ts;
   }
-
-  if (latestOtherWriteTs > latestSelfWriteTs) return 'other';
-  if (latestSelfWriteTs >= 0 && latestSelfWriteTs >= latestOtherWriteTs) return 'self';
-  if (selfRanBash && !otherRanBash) return 'self';
-  if (otherRanBash && !selfRanBash) return 'other';
-  return 'unknown';
+  return result;
 }

@@ -164,6 +164,13 @@ export const ROLE_SUFFIX_META = Object.freeze({
     readonly: false,
     rooFileRegex: '^work/overview/.*$',
   },
+  theorist: {
+    rosterName: 'res-theorist',
+    displayTitle: 'Mathematical Theorist & Formal Advantage Analyst',
+    shortDesc: 'Derives code-anchored mathematical guarantees, SymPy/Monte-Carlo machine-verified proofs, or honest complexity & failure boundaries under work/theory/**.',
+    readonly: false,
+    rooFileRegex: '^work/theory/.*$',
+  },
 });
 
 export function toPosixPath(filePath) {

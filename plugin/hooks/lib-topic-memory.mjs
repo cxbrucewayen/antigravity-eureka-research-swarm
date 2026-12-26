@@ -19,8 +19,12 @@ import {
   resolveCanonicalProjectRoot,
 } from './lib-swarm-scope.mjs';
 import {
+  PARADIGM_ESCAPE_DEFAULTS,
   computeThinkingGearShiftAdvisor,
+  countSearchOptimizationRounds,
   evaluateSixBridgeCompletenessRadar,
+  inspectParadigmStagnationAcrossTopics,
+  normalizeParadigmFamilySlug,
   normalizeThinkingMode,
   recordTopicBrainstormCore,
 } from './lib-epistemic-design.mjs';
@@ -30,8 +34,12 @@ import {
 } from './lib-ultra-transfer.mjs';
 import {
   THINKING_MODE_RIGOR_PROFILES,
+  evaluateComponentPruningSweep,
+  inventoryChampionComponents,
   queryReviewerSubtrackChecklist,
+  resolveEffectiveOccamTolerance,
   runExperimentalRigorCheck,
+  validateObjectiveClaimAblationPlan,
 } from './lib-experimental-rigor.mjs';
 import { writeRetroGovernanceSeal } from './lib-retro-curator.mjs';
 import {
@@ -297,11 +305,25 @@ function buildTopicThinkingAndRadarSnapshot({
       : readOpenChallengesCore(canonicalCwd, topicId);
   const beatSota = Boolean(bb?.evidenceChecklist?.beatSota || bb?.champion?.beatSota);
   const roundCount = Math.max(Number(bb?.completedRounds || 0), resolvedRounds.length);
+  const pDiag = inspectParadigmStagnationAcrossTopics({
+    portfolio,
+    currentTopicId: topicId,
+    currentBlackboard: bb,
+    currentRounds: resolvedRounds,
+  });
+  const hasCeiling =
+    (typeof bb?.oracleHeadroom === 'number' && Number.isFinite(bb.oracleHeadroom) && bb.oracleHeadroom <= 0) ||
+    bb?.earlyStopAuthorized === true ||
+    resolvedChallenges.some((c) => isPlainObject(c) && String(c.kind || '').toUpperCase() === 'CEILING_LOCKED');
   const thinkingGearShift = computeThinkingGearShiftAdvisor({
     thinkingMode,
     stagnationCount: Number(bb?.stagnationCounter || 0),
     roundCount,
     beatSota,
+    paradigmStagnationCount: !beatSota && !hasCeiling && pDiag.consecutiveSameFamilyStagnantTopics >= pDiag.paradigmStagnationTopics
+      ? pDiag.consecutiveSameFamilyStagnantTopics
+      : 0,
+    paradigmStagnationThreshold: pDiag.paradigmStagnationTopics,
   });
   const canonicalTestCount = hasCompletedRounds || bb?.baselineLocked ? readCanonicalTestCountOptional(canonicalCwd) : null;
   const effectiveContrib = contributionType || bb?.contributionType || 'learning-method';
@@ -427,11 +449,14 @@ export function recordTopicBrainstorm({ cwd = process.cwd(), topicId = null, top
     const bb = cleanTid ? readJsonPlainOptional(blackboardFilePath(canonicalCwd, cleanTid), 'BLACKBOARD_JSON', 'blackboard.json') : null;
     resolvedMode = bb?.thinkingMode || (projState.exists && !projState.corrupt ? projState.project?.thinkingMode : '') || 'standard';
   }
-  const res = recordTopicBrainstormCore({ cwd: canonicalCwd, topicId: effTopic, thinkingMode: resolvedMode, ...rest });
+  const portObj = rest.scope === 'paradigm' && rest.exhaustedParadigms === undefined ? readJsonPlainOptional(path.join(canonicalCwd, `.${slug}`, 'memory', 'portfolio.json'), 'PORTFOLIO_JSON', 'portfolio.json') : null;
+  const effRest = portObj && Array.isArray(portObj.exhaustedParadigms) ? { exhaustedParadigms: portObj.exhaustedParadigms, ...rest } : rest;
+  const res = recordTopicBrainstormCore({ cwd: canonicalCwd, topicId: effTopic, thinkingMode: resolvedMode, ...effRest });
   const focus = effTopic && /^T\d+$/.test(String(effTopic).trim()) ? String(effTopic).trim() : '';
   const out = attachLivePortalMeta(res, canonicalCwd, focus);
   anchorWorkspacePathsSafe(canonicalCwd, slug, [
     res.recordRelPath,
+    ...(res.planMdRelPath ? [res.planMdRelPath] : []),
     `.${slug}/portal/index.html`,
     ...(focus ? [`.${slug}/portal/topics/${focus}/explore.html`] : []),
   ]);
@@ -459,6 +484,7 @@ export function recordUltraTransferSession({ cwd = process.cwd(), topicId = null
   const out = attachLivePortalMeta(res, canonicalCwd, focus);
   anchorWorkspacePathsSafe(canonicalCwd, slug, [
     res.recordRelPath,
+    ...(res.planMdRelPath ? [res.planMdRelPath] : []),
     `.${slug}/portal/index.html`,
     ...(focus ? [`.${slug}/portal/topics/${focus}/explore.html`] : []),
   ]);
@@ -474,6 +500,7 @@ export function recordUltraMicroProbe({ cwd = process.cwd(), topicId = null, top
   const out = attachLivePortalMeta(res, canonicalCwd, focus);
   anchorWorkspacePathsSafe(canonicalCwd, slug, [
     res.recordRelPath,
+    ...(res.planMdRelPath ? [res.planMdRelPath] : []),
     `.${slug}/portal/index.html`,
     ...(focus ? [`.${slug}/portal/topics/${focus}/explore.html`] : []),
   ]);
@@ -920,6 +947,10 @@ export function memoryRecordRound({
   e2LifecycleCostVerified,
   r2ReversalBoundaryVerified,
   bridgesVerified,
+  occamTolerance,
+  claims = null,
+  claimsJson = null,
+  requestPruningDecision = false,
   prune,
   beatSota,
   metrics = {},
@@ -1039,11 +1070,6 @@ export function memoryRecordRound({
 
   const normParent = normalizeParentRef(parent || winRecord?.parent || 'R0', numRound);
 
-  const normSite = String(site ?? winRecord?.site ?? '').trim();
-  if (!normSite || FORBIDDEN_OBJECT_KEYS.has(normSite)) {
-    throw makeError('MISSING_INTERVENTION_SITE', 'A non-empty --site "<intervention-site>" is required for record-round.');
-  }
-
   const normModality = String(modality || winRecord?.modality || 'code-plugin').trim().toLowerCase();
   if (!VALID_METHOD_MODALITIES.has(normModality)) {
     throw makeError(
@@ -1069,8 +1095,20 @@ export function memoryRecordRound({
   if (!VALID_EVOLUTION_OPERATORS.has(normOperator)) {
     throw makeError(
       'INVALID_EVOLUTION_OPERATOR',
-      `--operator must be local_mutation, compatible_crossover, simplify_replace, or novel_exploration (got "${operator}").`
+      `--operator must be local_mutation, compatible_crossover, simplify_replace, novel_exploration, or paradigm_rebuild (got "${operator}").`
     );
+  }
+  const isStandaloneOrRebuild = normModality === 'standalone-arch' || normOperator === 'paradigm_rebuild';
+  if ((normOperator === 'paradigm_rebuild' || (normModality === 'standalone-arch' && numRound === 1)) && normParent.toUpperCase() !== 'R0') {
+    throw makeError(
+      'PARADIGM_REBUILD_REQUIRES_CLEAN_PARENT_R0',
+      `paradigm_rebuild (and Round-1 standalone-arch) must anchor strictly on "--parent R0" (got "--parent ${normParent}").`
+    );
+  }
+  const rawSite = String(site ?? winRecord?.site ?? '').trim();
+  const normSite = rawSite || (isStandaloneOrRebuild ? `arch:${normalizeParadigmFamilySlug(bb.paradigmFamily || 'clean-slate')}` : '');
+  if (!normSite || FORBIDDEN_OBJECT_KEYS.has(normSite)) {
+    throw makeError('MISSING_INTERVENTION_SITE', 'A non-empty --site "<intervention-site>" is required for record-round.');
   }
   const normLayer = String(layer || winRecord?.layer || 'L3').trim().toUpperCase();
   const donorList = donors !== undefined && donors !== null && donors !== ''
@@ -1100,6 +1138,23 @@ export function memoryRecordRound({
   const existingRounds = readTopicRoundsJsonl(resolvedCwd, topicId);
   if (existingRounds.some((r) => Number(r.round) === numRound)) {
     throw makeError('DUPLICATE_ROUND_RECORD', `Round ${roundId} is already recorded for topic "${topicId}".`);
+  }
+  const explicitOptCapRaw = bb.maxOptRoundsPerTopic ?? portfolio.maxOptRoundsPerTopic ?? project.maxOptRoundsPerTopic;
+  if (
+    explicitOptCapRaw !== undefined &&
+    explicitOptCapRaw !== null &&
+    normRoundMode === 'search' &&
+    normKind === 'explore' &&
+    !Boolean(bb.evidenceChecklist?.beatSota || bb.champion?.beatSota)
+  ) {
+    const maxOptCap = Math.max(1, Math.floor(Number(explicitOptCapRaw) || PARADIGM_ESCAPE_DEFAULTS.maxOptRoundsPerTopic));
+    const priorSearchRounds = countSearchOptimizationRounds(existingRounds);
+    if (priorSearchRounds >= maxOptCap) {
+      throw makeError(
+        'TOPIC_SEARCH_OPT_CAP_EXCEEDED',
+        `Topic "${topicId}" has already completed ${priorSearchRounds}/${maxOptCap} search optimization rounds without beating SOTA. Conclude "${topicId}" via "--early-reason OPT_CAP_REACHED" instead of grinding round ${roundId}.`
+      );
+    }
   }
 
   // Validate branch-level `raw/b*/metrics.json` before pruning so no branch can smuggle envelope/leakage/row-drop
@@ -1272,6 +1327,148 @@ export function memoryRecordRound({
     validateExperienceItemsPreWrite(resolvedCwd, parsedExpItems, willPromoteRaw);
   }
 
+  const higherIsBetter = bb.higherIsBetter !== false;
+  const primaryMetric = extractPrimaryMetricValue(parsedMetrics, bb.primaryMetricKey || '');
+  const cleanSummary = String(summary || '').replace(/\r?\n+/g, ' ').trim();
+  const cleanDeadEnd = String(deadEnd || '').replace(/\r?\n+/g, ' ').trim();
+  const preSelectedBranch = normWinner || (harvested.sortedBranches.length === 1 ? harvested.sortedBranches[0] : 'b1');
+  const effOccamTol = resolveEffectiveOccamTolerance({
+    fullScore: bb.champion?.primaryMetric ?? primaryMetric ?? 0,
+    std: bb.champion?.multiseedMetrics?.std ?? bb.champion?.metrics?.std ?? parsedMetrics?.std ?? 0,
+    occamTolerance,
+  });
+
+  // Pre-mutation atomic validation for `lean-down` & `ablation` BEFORE `pruneRoundCore` or JSONL appends!
+  const preRoundWarnings = [];
+  let pruningReport = null;
+  let pruningDecisionInfo = null;
+  if (normKind === 'lean-down' && !cleanDeadEnd && typeof bb.champion?.primaryMetric === 'number') {
+    const compInv = inventoryChampionComponents({ champion: bb.champion, rounds: existingRounds, blackboard: bb });
+    const rawPruneBranches =
+      harvested.branchRecords.length > 0
+        ? harvested.branchRecords
+            .filter((b) => typeof b.primaryMetric === 'number' && Number.isFinite(b.primaryMetric))
+            .map((b) => ({
+              branchId: b.branchId,
+              label: b.paperRowLabel || b.site || b.branchId,
+              primaryMetric: b.primaryMetric,
+              worstSlice: b.metrics?.worstSlice,
+              strippedComponents: Array.isArray(b.strippedComponents) ? b.strippedComponents : [],
+              costRatio: typeof b.costRatio === 'number' ? b.costRatio : undefined,
+            }))
+        : primaryMetric !== null
+          ? [{ branchId: preSelectedBranch, label: normSite, primaryMetric, worstSlice: parsedMetrics?.worstSlice, strippedComponents: [] }]
+          : [];
+    if (rawPruneBranches.length > 0) {
+      pruningReport = evaluateComponentPruningSweep({
+        fullScore: bb.champion.primaryMetric,
+        fullWorstSlice: bb.champion.metrics?.worstSlice ?? null,
+        higherIsBetter,
+        std: bb.champion.metrics?.std ?? 0,
+        occamTolerance: effOccamTol,
+        components: compInv.components,
+        branches: rawPruneBranches,
+      });
+    }
+  }
+
+  let claimAblationEval = null;
+  const claimMapAbs = path.join(resolvedCwd, `.${pluginSlug()}`, 'memory', 'topics', topicId, 'claim-ablation-map.json');
+  if (normKind === 'ablation' && !cleanDeadEnd) {
+    let resolvedClaims = null;
+    const effClaimsArg = claims ?? claimsJson;
+    if (effClaimsArg !== null && effClaimsArg !== undefined && effClaimsArg !== '') {
+      resolvedClaims = typeof effClaimsArg === 'string' ? parseJsonParam(effClaimsArg, null) : effClaimsArg;
+    } else if (fs.existsSync(claimMapAbs)) {
+      const existingCm = readJsonPlainOptional(claimMapAbs, 'CLAIM_ABLATION_MAP', 'claim-ablation-map.json');
+      if (Array.isArray(existingCm?.claims) && existingCm.claims.length > 0) resolvedClaims = existingCm.claims;
+    }
+    const ablBranches =
+      harvested.branchRecords.length > 0
+        ? harvested.branchRecords
+            .filter((b) => typeof b.primaryMetric === 'number' && Number.isFinite(b.primaryMetric))
+            .map((b) => ({
+              branchId: b.branchId,
+              ablationRole: b.ablationRole || 'remove_component',
+              claimId: b.claimId || '',
+              paperRowLabel: b.paperRowLabel || b.site || b.branchId,
+              rqLabel: b.rqLabel || '',
+              primaryMetric: b.primaryMetric,
+              costRatio: typeof b.costRatio === 'number' ? b.costRatio : 1,
+            }))
+        : primaryMetric !== null
+          ? [{
+              branchId: preSelectedBranch,
+              ablationRole: winRecord?.ablationRole || 'remove_component',
+              claimId: winRecord?.claimId || '',
+              paperRowLabel: winRecord?.paperRowLabel || normSite,
+              primaryMetric,
+              costRatio: typeof winRecord?.costRatio === 'number' ? winRecord.costRatio : 1,
+            }]
+          : [];
+
+    if (Array.isArray(resolvedClaims) && resolvedClaims.length > 0 && ablBranches.length > 0) {
+      claimAblationEval = validateObjectiveClaimAblationPlan({
+        claims: resolvedClaims,
+        variants: ablBranches,
+        fullScore: bb.champion?.primaryMetric ?? null,
+        higherIsBetter,
+        std: bb.champion?.metrics?.std ?? 0,
+        occamTolerance: effOccamTol,
+        checkResults: true,
+      });
+      if (claimAblationEval.uncoveredClaims.length > 0) {
+        throw makeError(
+          'UNCOVERED_INNOVATION_CLAIM',
+          `Ablation round "${topicId}/${roundId}" leaves core paper claim(s) [${claimAblationEval.uncoveredClaims.join(', ')}] uncovered.`
+        );
+      }
+      if (claimAblationEval.selfDefeatingSubsets.length > 0) {
+        const s0 = claimAblationEval.selfDefeatingSubsets[0];
+        throw makeError(
+          'ABLATION_SUBSET_OUTPERFORMS_CHAMPION',
+          `Ablation subset variant "${s0.paperRowLabel}" (${s0.primaryMetric}) outperforms full champion (${s0.fullScore}) beyond noise tolerance (${effOccamTol}). Prune the negative-drag component and promote the leaner variant as champion before signing off ablations!`
+        );
+      }
+      for (const bd of claimAblationEval.betterDesignCandidates) {
+        preRoundWarnings.push(`BETTER_DESIGN_VARIANT_DISCOVERED: equal-cost design variant "${bd.paperRowLabel}" (${bd.primaryMetric}) outperformed current champion (+${bd.favorableDeltaVsFull}); consider adopting it as the finalized method.`);
+      }
+      if (claimAblationEval.weakClaims.length > 0) {
+        preRoundWarnings.push(`CLAIM_EMPIRICALLY_WEAK: claim(s) [${claimAblationEval.weakClaims.join(', ')}] showed <= noise difference (${effOccamTol}) under removal/replacement; consider pruning the redundant part or downgrading the claim at 0 compute.`);
+      }
+      fs.mkdirSync(path.dirname(claimMapAbs), { recursive: true });
+      atomicWriteJson(claimMapAbs, {
+        schemaVersion: '1.0',
+        topicId,
+        roundId,
+        championRoundId: bb.champion?.roundId || roundId,
+        championPrimaryMetric: bb.champion?.primaryMetric ?? null,
+        effectiveTolerance: effOccamTol,
+        claims: claimAblationEval.claims,
+        measuredVariants: claimAblationEval.variants,
+        weakClaims: claimAblationEval.weakClaims,
+        betterDesignCandidates: claimAblationEval.betterDesignCandidates,
+        isoCapacityAdvisories: claimAblationEval.isoCapacityAdvisories,
+        updatedAt: new Date().toISOString(),
+      });
+    } else if (typeof bb.champion?.primaryMetric === 'number' && ablBranches.length > 0) {
+      const dir = higherIsBetter ? 1 : -1;
+      for (const ab of ablBranches) {
+        const role = String(ab.ablationRole || 'remove_component').toLowerCase();
+        const favDelta = (ab.primaryMetric - bb.champion.primaryMetric) * dir;
+        if (['remove_component', 'iso_capacity_replace', 'stepwise_or_interaction'].includes(role) && favDelta > effOccamTol) {
+          throw makeError(
+            'ABLATION_SUBSET_OUTPERFORMS_CHAMPION',
+            `Ablation subset variant "${ab.paperRowLabel}" (${ab.primaryMetric}) outperforms full champion (${bb.champion.primaryMetric}) beyond noise tolerance (${effOccamTol}). Prune the negative-drag module first!`
+          );
+        }
+        if (['design_choice', 'auxiliary_analysis'].includes(role) && favDelta > effOccamTol && (ab.costRatio ?? 1) <= 1.05) {
+          preRoundWarnings.push(`BETTER_DESIGN_VARIANT_DISCOVERED: design variant "${ab.paperRowLabel}" (${ab.primaryMetric}) outperformed champion (+${favDelta.toFixed(4)}).`);
+        }
+      }
+    }
+  }
+
   // Auto-prune eliminated branch folders (`methods/rXX/b*`, `raw/b*`) & heavy `artifacts/**` BEFORE `Round-Seal`!
   const hasV13Flag = [
     roundMode,
@@ -1348,10 +1545,6 @@ export function memoryRecordRound({
         ? './data_pipeline.py'
         : `../${normDataParent}/data_pipeline.py`);
 
-  const higherIsBetter = bb.higherIsBetter !== false;
-  const primaryMetric = extractPrimaryMetricValue(parsedMetrics, bb.primaryMetricKey || '');
-  const cleanSummary = String(summary || '').replace(/\r?\n+/g, ' ').trim();
-  const cleanDeadEnd = String(deadEnd || '').replace(/\r?\n+/g, ' ').trim();
   const methodRelPath = `./methods/${roundId}`;
   const workspaceMethodPath = `work/topics/${topicId}/methods/${roundId}`;
   const now = new Date().toISOString();
@@ -1585,7 +1778,7 @@ export function memoryRecordRound({
     rounds: [...(Array.isArray(prevSite.rounds) ? prevSite.rounds : []), roundId],
   };
 
-  const roundWarnings = [];
+  const roundWarnings = [...preRoundWarnings];
   if (nextSite.nonSotaTries >= 3 && nextSite.beatSotaCount === 0) {
     nextSite.status = 'EXHAUSTED';
     roundWarnings.push(
@@ -1661,6 +1854,7 @@ export function memoryRecordRound({
       primaryMetric,
       metrics: parsedMetrics,
       summary: cleanSummary,
+      ...(pruningReport?.essentialComponents?.length ? { components: pruningReport.essentialComponents } : {}),
     };
 
     if (!nextChampion || normRoundMode === 'correction') {
@@ -1670,13 +1864,14 @@ export function memoryRecordRound({
     } else if (!boolBeatSota && nextChampion.beatSota) {
       // Never overwrite a SOTA-beating champion with a non-SOTA round
     } else if (primaryMetric !== null && typeof nextChampion.primaryMetric === 'number') {
+      const tolMargin = normKind === 'lean-down' ? effOccamTol : 0;
       const allowTieUpdate = normKind === 'lean-down' || normKind === 'multiseed';
       const isBetter = higherIsBetter
         ? allowTieUpdate
-          ? primaryMetric >= nextChampion.primaryMetric
+          ? primaryMetric >= nextChampion.primaryMetric - tolMargin
           : primaryMetric > nextChampion.primaryMetric
         : allowTieUpdate
-          ? primaryMetric <= nextChampion.primaryMetric
+          ? primaryMetric <= nextChampion.primaryMetric + tolMargin
           : primaryMetric < nextChampion.primaryMetric;
       if (isBetter) {
         nextChampion = candidateChampion;
@@ -1735,7 +1930,42 @@ export function memoryRecordRound({
       nextTrack = 'paper-evidence';
     }
   }
-  if (normKind === 'lean-down') checklist.leanDown = true;
+  if (normKind === 'lean-down') {
+    checklist.leanDown = true;
+    checklist.componentPruned = true;
+  }
+  if (pruningReport) bb.pruningReport = pruningReport;
+  if (claimAblationEval) {
+    bb.claimAblationSummary = {
+      roundId,
+      claimCount: claimAblationEval.claimCount,
+      variantCount: claimAblationEval.variantCount,
+      weakClaims: claimAblationEval.weakClaims,
+      betterDesignCandidates: claimAblationEval.betterDesignCandidates,
+    };
+  }
+  if (pruningReport && parseStrictBoolean(requestPruningDecision, 'request-pruning-decision', false)) {
+    const recB = pruningReport.recommendedBranch;
+    const peakB = pruningReport.peakScoreBranch;
+    pruningDecisionInfo = requestOrRecordDecision({
+      cwd: resolvedCwd,
+      kind: 'PRUNING_CHAMPION_SELECTION',
+      topicId,
+      roundId,
+      recommended: 'A',
+      title: `课题 ${topicId} 写论文前全组件剪枝完成，请确认最终精简主分支`,
+      originalPlan: '基于探索期叠加的全部组件直接推进多随机种子主实验与正式消融表',
+      empiricalFinding: `已完成全组件剥离与联合精简比拼：推荐分支 ${recB.branchId}（主指标 ${recB.primaryMetric}，剔除累赘/冗余组件 ${pruningReport.prunedComponentIds.length} 项，保留核心组件 ${pruningReport.essentialComponents.length} 项）`,
+      context: {
+        recommendedBranchId: recB.branchId,
+        recommendedBranchLabel: `${recB.branchId}: ${recB.primaryMetric}`,
+        peakBranchId: peakB?.branchId || recB.branchId,
+        peakBranchLabel: peakB ? `${peakB.branchId}: ${peakB.primaryMetric}` : '',
+        prunedComponentIds: pruningReport.prunedComponentIds,
+      },
+      throwOnLock: false,
+    });
+  }
   if (normKind === 'ablation') checklist.ablation = true;
   if (normKind === 'stress') checklist.stress = true;
   if (normKind === 'scaling') checklist.scaling = true;
@@ -1802,6 +2032,13 @@ export function memoryRecordRound({
   }
 
   const completedRounds = existingRounds.length + 1;
+  const allTopicRounds = [...existingRounds, roundEntry];
+  const searchRoundsNow = countSearchOptimizationRounds(allTopicRounds);
+  const effMaxOptNow = Math.max(
+    1,
+    Math.floor(Number(bb.maxOptRoundsPerTopic ?? portfolio.maxOptRoundsPerTopic ?? project.maxOptRoundsPerTopic ?? PARADIGM_ESCAPE_DEFAULTS.maxOptRoundsPerTopic) || 4)
+  );
+  const hasExplicitOptCapNow = (bb.maxOptRoundsPerTopic ?? portfolio.maxOptRoundsPerTopic ?? project.maxOptRoundsPerTopic) != null;
   let recommendedNextFocus = '';
   if (completedRounds >= roundsPerTopic) {
     recommendedNextFocus = 'All rounds completed: run novelty-check (final) and memory conclude-topic.';
@@ -1812,10 +2049,10 @@ export function memoryRecordRound({
     else if (!checklist.scaling) recommendedNextFocus = 'RUN_SCALING_SENSITIVITY: sweep hyperparameter sensitivity and scale curve.';
     else if (!checklist.multiseed) recommendedNextFocus = 'RUN_MULTISEED: lock >=3 random seeds on final champion.';
     else recommendedNextFocus = 'EVIDENCE_COMPLETE: verify final multiseed and clean-room reproduction.';
+  } else if (hasExplicitOptCapNow && searchRoundsNow >= effMaxOptNow) {
+    recommendedNextFocus = `OPT_CAP_REACHED (${searchRoundsNow}/${effMaxOptNow} search rounds): run memory conclude-topic --topic ${topicId} --early-reason OPT_CAP_REACHED.`;
   } else if (nextSite.status === 'EXHAUSTED') {
     recommendedNextFocus = `SWITCH_ORTHOGONAL_SITE: site "${normSite}" is EXHAUSTED; diagnose dev buckets and attack an orthogonal site.`;
-  } else if (completedRounds === roundsPerTopic - 1) {
-    recommendedNextFocus = 'FINAL_ROUND_R10: run >=3 random seeds on best configuration.';
   } else {
     recommendedNextFocus = 'EXPLORE_SITES: iterate on dev-split bottleneck toward beating all open-source SOTA baselines.';
   }
@@ -1882,11 +2119,7 @@ export function memoryRecordRound({
   bb.deadEndBlacklist = deadEndList;
   bb.evidenceChecklist = checklist;
   bb.warnings = mergedWarnings;
-  bb.recommendedNextFocus =
-    nextStagnationCounter >= 3 && nextTrack !== 'paper-evidence'
-      ? `NOVEL_EXPLORATION_REQUIRED: ${nextStagnationCounter} stagnant search rounds; allocate a novel_exploration branch on an orthogonal L1..L4 layer.`
-      : recommendedNextFocus;
-  const allTopicRounds = [...existingRounds, roundEntry];
+  bb.searchRoundsCompleted = searchRoundsNow;
   const baseDataForRound =
     readJsonPlainOptional(baselinesFilePath(resolvedCwd, topicId), 'BASELINES_JSON', 'baselines.json') || {};
   const explorationAdvisor = computeExplorationBalanceAdvisor({
@@ -1898,6 +2131,14 @@ export function memoryRecordRound({
     baselines: baseDataForRound,
     project,
   });
+  bb.recommendedNextFocus =
+    explorationAdvisor.recommendedAxis === 'PARADIGM_ARCHITECTURE_ESCAPE'
+      ? `PARADIGM_ARCHITECTURE_ESCAPE: consecutive ${explorationAdvisor.signals.consecutiveSameFamilyStagnantTopics} topics stalled on family "${explorationAdvisor.signals.paradigmFamily}"; run brainstorm --scope paradigm and conclude-topic --early-reason FRAMEWORK_ESCAPE.`
+      : hasExplicitOptCapNow && searchRoundsNow >= effMaxOptNow && nextTrack !== 'paper-evidence'
+        ? recommendedNextFocus
+        : nextStagnationCounter >= 3 && nextTrack !== 'paper-evidence'
+          ? `NOVEL_EXPLORATION_REQUIRED: ${nextStagnationCounter} stagnant search rounds; allocate a novel_exploration branch on an orthogonal L1..L4 layer.`
+          : recommendedNextFocus;
   const snapAfterRound = buildTopicThinkingAndRadarSnapshot({
     canonicalCwd: resolvedCwd,
     slug,
@@ -1922,17 +2163,24 @@ export function memoryRecordRound({
   if (project.mode !== 'fast-track') {
     fs.mkdirSync(path.join(resolvedCwd, 'work', 'topics', topicId, 'methods', roundId), { recursive: true });
   }
-  const sealedSet = new Set(Array.isArray(project.sealedPaths) ? project.sealedPaths : []);
+  const latestProj = pruningDecisionInfo
+    ? readJsonPlainOptional(projPath, 'PROJECT_JSON', 'project.json') || project
+    : project;
+  const sealedSet = new Set(Array.isArray(latestProj.sealedPaths) ? latestProj.sealedPaths : []);
   sealedSet.add(workspaceMethodPath);
-  project.sealedPaths = [...sealedSet];
-  project.updatedAt = now;
-  atomicWriteJson(projPath, project);
-  writeDecisionGovernanceSeal(resolvedCwd, project, pluginSlug());
+  latestProj.sealedPaths = [...sealedSet];
+  latestProj.updatedAt = now;
+  atomicWriteJson(projPath, latestProj);
+  writeDecisionGovernanceSeal(resolvedCwd, latestProj, pluginSlug());
 
-  // Sync `completedRounds` in `portfolio.json`
+  // Sync `completedRounds` & `beatSota` in `portfolio.json`
   if (Array.isArray(portfolio.topics)) {
     const tObj = portfolio.topics.find((t) => t.topicId === topicId);
-    if (tObj) tObj.completedRounds = completedRounds;
+    if (tObj) {
+      tObj.completedRounds = completedRounds;
+      tObj.searchRoundsCompleted = searchRoundsNow;
+      tObj.beatSota = Boolean(checklist.beatSota || nextChampion?.beatSota);
+    }
     portfolio.updatedAt = now;
     atomicWriteJson(portPath, portfolio);
   }
@@ -1944,6 +2192,7 @@ export function memoryRecordRound({
       round: numRound,
       roundId,
       roundMode: normRoundMode,
+      searchRoundsCompleted: searchRoundsNow,
       protocolRevision: nextProtocolRevision,
       groupId,
       stagnationCounter: nextStagnationCounter,
@@ -1958,6 +2207,17 @@ export function memoryRecordRound({
       experienceSha256: bb.experienceSha256 ?? null,
       experienceBoard: expPublication,
       pruneResult,
+      ...(pruningReport ? { pruningReport } : {}),
+      ...(pruningDecisionInfo
+        ? {
+            pruningDecision: pruningDecisionInfo,
+            decisionId: pruningDecisionInfo.decisionId,
+            decisionStatus: pruningDecisionInfo.status,
+            userDecisionRequired: Boolean(pruningDecisionInfo.userDecisionRequired),
+            pendingUserDecision: pruningDecisionInfo.pendingUserDecision || null,
+          }
+        : {}),
+      ...(claimAblationEval ? { claimAblationPlan: claimAblationEval } : {}),
       siteStatus: nextSite,
       evidenceChecklist: checklist,
       warnings: roundWarnings,
@@ -1999,7 +2259,7 @@ export function memoryConcludeTopic({
   if (!VALID_EARLY_REASONS.has(normEarly)) {
     throw makeError(
       'INVALID_EARLY_REASON',
-      `--early-reason must be NONE, ORACLE_NO_HEADROOM, ALL_MECHANISMS_COLLIDED, MISSING_REQUIRED_HARDWARE, or VERIFIED_DEAD_END (got "${earlyReason}").`
+      `--early-reason must be NONE, OPT_CAP_REACHED, FRAMEWORK_ESCAPE, ORACLE_NO_HEADROOM, ALL_MECHANISMS_COLLIDED, MISSING_REQUIRED_HARDWARE, or VERIFIED_DEAD_END (got "${earlyReason}").`
     );
   }
 
@@ -2009,11 +2269,27 @@ export function memoryConcludeTopic({
 
   const roundsPerTopic = Number(bb.roundsPerTopic || portfolio.roundsPerTopic || project.roundsPerTopic || 10);
   const completedRounds = Number(bb.completedRounds || 0);
+  const topicRounds = readTopicRoundsJsonl(resolvedCwd, topicId);
+  const searchRoundsCompleted = countSearchOptimizationRounds(topicRounds);
+  const rawExplicitOptCap = bb.maxOptRoundsPerTopic ?? portfolio.maxOptRoundsPerTopic ?? project.maxOptRoundsPerTopic;
+  const maxOptRoundsPerTopic = Math.max(
+    1,
+    Math.floor(Number(rawExplicitOptCap ?? PARADIGM_ESCAPE_DEFAULTS.maxOptRoundsPerTopic) || 4)
+  );
+  const beatSotaNow = Boolean(bb.evidenceChecklist?.beatSota || bb.champion?.beatSota);
+  const reachedExplicitOptCap = rawExplicitOptCap != null && !beatSotaNow && searchRoundsCompleted >= maxOptRoundsPerTopic;
 
-  if (normEarly === 'NONE' && completedRounds < roundsPerTopic) {
+  if (normEarly === 'OPT_CAP_REACHED' && searchRoundsCompleted < maxOptRoundsPerTopic) {
     throw makeError(
       'PREMATURE_TOPIC_CONCLUSION',
-      `Cannot conclude topic "${topicId}" at round ${completedRounds}/${roundsPerTopic} when --early-reason is NONE. Complete all ${roundsPerTopic} rounds first!`
+      `Cannot conclude topic "${topicId}" with --early-reason OPT_CAP_REACHED at ${searchRoundsCompleted}/${maxOptRoundsPerTopic} search optimization rounds.`
+    );
+  }
+
+  if (normEarly === 'NONE' && completedRounds < roundsPerTopic && !reachedExplicitOptCap) {
+    throw makeError(
+      'PREMATURE_TOPIC_CONCLUSION',
+      `Cannot conclude topic "${topicId}" at round ${completedRounds}/${roundsPerTopic} when --early-reason is NONE. Complete all ${roundsPerTopic} rounds (or ${maxOptRoundsPerTopic} search optimization rounds via --early-reason OPT_CAP_REACHED) first!`
     );
   }
 
@@ -2049,28 +2325,32 @@ export function memoryConcludeTopic({
     }
   }
 
+  let preDiag = inspectParadigmStagnationAcrossTopics({
+    portfolio,
+    currentTopicId: topicId,
+    currentBlackboard: { ...bb, status: isSucceeded ? 'SUCCEEDED' : 'PIVOTED_AFTER_OPT_CAP' },
+    currentRounds: topicRounds,
+  });
+  const hasCeilingOnConclude =
+    normEarly === 'ORACLE_NO_HEADROOM' ||
+    (typeof bb.oracleHeadroom === 'number' && Number.isFinite(bb.oracleHeadroom) && bb.oracleHeadroom <= 0);
+  const triggeredFrameworkEscape =
+    !isSucceeded &&
+    !hasCeilingOnConclude &&
+    (normEarly === 'FRAMEWORK_ESCAPE' || preDiag.consecutiveSameFamilyStagnantTopics >= preDiag.paradigmStagnationTopics);
+
   const verdict = isSucceeded
     ? 'SUCCEEDED'
-    : normEarly === 'NONE'
-      ? 'PIVOTED_AFTER_10'
-      : normEarly === 'VERIFIED_DEAD_END'
-        ? 'PIVOTED_EARLY_VERIFIED'
-        : 'PIVOTED_EARLY';
+    : triggeredFrameworkEscape
+      ? 'PIVOTED_FRAMEWORK_ESCAPE'
+      : normEarly === 'OPT_CAP_REACHED' || (normEarly === 'NONE' && reachedExplicitOptCap && completedRounds < roundsPerTopic)
+        ? 'PIVOTED_AFTER_OPT_CAP'
+        : normEarly === 'NONE'
+          ? 'PIVOTED_AFTER_10'
+          : normEarly === 'VERIFIED_DEAD_END'
+            ? 'PIVOTED_EARLY_VERIFIED'
+            : 'PIVOTED_EARLY';
   const now = new Date().toISOString();
-
-  bb.reproPassed = boolRepro;
-  bb.status = verdict;
-  bb.verdict = verdict;
-  bb.earlyReason = normEarly;
-  bb.explorationAdvisor = computeExplorationBalanceAdvisor({
-    topicId,
-    blackboard: bb,
-    rounds: readTopicRoundsJsonl(resolvedCwd, topicId),
-    candidates: readTopicCandidatesJsonlSafe(resolvedCwd, topicId),
-    portfolio,
-  });
-  bb.updatedAt = now;
-  atomicWriteJson(bbPath, bb);
 
   const topics = Array.isArray(portfolio.topics) ? portfolio.topics : [];
   const currentTopicEntry = topics.find((t) => t.topicId === topicId);
@@ -2078,7 +2358,61 @@ export function memoryConcludeTopic({
     currentTopicEntry.status = verdict;
     currentTopicEntry.verdict = verdict;
     currentTopicEntry.completedRounds = completedRounds;
+    currentTopicEntry.searchRoundsCompleted = searchRoundsCompleted;
+    currentTopicEntry.beatSota = isSucceeded || Boolean(cl.beatSota);
   }
+
+  const supersededTopics = [];
+  if (triggeredFrameworkEscape) {
+    const curFam = preDiag.paradigmFamily;
+    const exh = Array.isArray(portfolio.exhaustedParadigms) ? [...portfolio.exhaustedParadigms] : [];
+    if (!exh.some((e) => normalizeParadigmFamilySlug(isPlainObject(e) ? e.paradigmFamily || e.family : e, '') === curFam)) {
+      exh.push({
+        paradigmFamily: curFam,
+        archGeneration: preDiag.archGeneration,
+        stagnantTopics: preDiag.stagnantTopicIds,
+        quarantinedAt: now,
+      });
+    }
+    portfolio.exhaustedParadigms = exh;
+    portfolio.activeArchGeneration = preDiag.nextArchGeneration;
+    for (const qt of topics) {
+      if (!isPlainObject(qt) || qt.topicId === topicId) continue;
+      if (!['QUEUED', 'CANDIDATE', 'PENDING'].includes(String(qt.status || '').trim().toUpperCase())) continue;
+      const qFam = normalizeParadigmFamilySlug(qt.paradigmFamily || qt.sharedHarness || 'default');
+      if (qFam === curFam) {
+        qt.status = 'SUPERSEDED_BY_PARADIGM_ESCAPE';
+        qt.verdict = 'SUPERSEDED_BY_PARADIGM_ESCAPE';
+        supersededTopics.push(qt.topicId);
+        const qBbPath = blackboardFilePath(resolvedCwd, qt.topicId);
+        if (fs.existsSync(qBbPath)) {
+          try {
+            const qBb = readJsonPlainOrThrow(qBbPath, 'BLACKBOARD_JSON', 'blackboard.json');
+            qBb.status = 'SUPERSEDED_BY_PARADIGM_ESCAPE';
+            qBb.verdict = 'SUPERSEDED_BY_PARADIGM_ESCAPE';
+            qBb.updatedAt = now;
+            atomicWriteJson(qBbPath, qBb);
+          } catch { /* ignore */ }
+        }
+      }
+    }
+  }
+
+  bb.reproPassed = boolRepro;
+  bb.status = verdict;
+  bb.verdict = verdict;
+  bb.earlyReason = triggeredFrameworkEscape && normEarly === 'OPT_CAP_REACHED' ? 'FRAMEWORK_ESCAPE' : normEarly;
+  bb.searchRoundsCompleted = searchRoundsCompleted;
+  bb.explorationAdvisor = computeExplorationBalanceAdvisor({
+    topicId,
+    blackboard: bb,
+    rounds: topicRounds,
+    candidates: readTopicCandidatesJsonlSafe(resolvedCwd, topicId),
+    portfolio,
+    project,
+  });
+  bb.updatedAt = now;
+  atomicWriteJson(bbPath, bb);
 
   let activatedNextTopic = null;
 
@@ -2115,18 +2449,29 @@ export function memoryConcludeTopic({
     }
 
     // 3. Select & activate next candidate topic:
-    //    Priority 1: Same `sharedHarness` (zero-cost evaluator + open-source SOTA baseline reuse!)
-    //    Priority 2: Matches exposed bottleneck from T1
+    //    - In normal same-generation pivots: reuse shared evaluator/harness (`+100` referee reuse).
+    //    - Under `triggeredFrameworkEscape`: exhausted family topics were already quarantined above; prohibit legacy harness skeleton bias and reuse ONLY referee splits/baselines!
     const curHarness = currentTopicEntry?.sharedHarness || 'default';
+    const exhaustedSet = new Set(
+      (Array.isArray(portfolio.exhaustedParadigms) ? portfolio.exhaustedParadigms : [])
+        .map((e) => normalizeParadigmFamilySlug(isPlainObject(e) ? e.paradigmFamily || e.family : e, ''))
+        .filter(Boolean)
+    );
     const candidates = topics
       .map((t, idx) => ({ t, idx }))
-      .filter(({ t }) => t.topicId !== topicId && ['QUEUED', 'CANDIDATE', 'PENDING'].includes(t.status));
+      .filter(({ t }) => {
+        if (t.topicId === topicId || !['QUEUED', 'CANDIDATE', 'PENDING'].includes(t.status)) return false;
+        const candFam = normalizeParadigmFamilySlug(t.paradigmFamily || t.sharedHarness || 'default');
+        return !exhaustedSet.has(candFam);
+      });
 
     if (candidates.length > 0) {
       candidates.sort((a, b) => {
-        const harnessA = (a.t.sharedHarness || 'default') === curHarness ? 100 : 0;
-        const harnessB = (b.t.sharedHarness || 'default') === curHarness ? 100 : 0;
-        if (harnessA !== harnessB) return harnessB - harnessA;
+        if (!triggeredFrameworkEscape) {
+          const harnessA = (a.t.sharedHarness || 'default') === curHarness ? 100 : 0;
+          const harnessB = (b.t.sharedHarness || 'default') === curHarness ? 100 : 0;
+          if (harnessA !== harnessB) return harnessB - harnessA;
+        }
         const botA = bottleneckRelevanceScore(a.t.bottleneckTarget, exposedTokens);
         const botB = bottleneckRelevanceScore(b.t.bottleneckTarget, exposedTokens);
         if (botA !== botB) return botB - botA;
@@ -2135,8 +2480,11 @@ export function memoryConcludeTopic({
     }
 
     const candidateWinner = candidates.length > 0 ? candidates[0].t : null;
-    const reusedHarness = candidateWinner ? (candidateWinner.sharedHarness || 'default') === curHarness : false;
-    const switchTok = consumeApprovedDecisionToken({ cwd: resolvedCwd, kind: 'TOPIC_SWITCH', topicId, slug });
+    const reusedHarness = !triggeredFrameworkEscape && candidateWinner ? (candidateWinner.sharedHarness || 'default') === curHarness : false;
+    const decisionKind = triggeredFrameworkEscape ? 'PARADIGM_ESCAPE' : 'TOPIC_SWITCH';
+    const switchTok =
+      consumeApprovedDecisionToken({ cwd: resolvedCwd, kind: decisionKind, topicId, slug }) ||
+      (triggeredFrameworkEscape ? consumeApprovedDecisionToken({ cwd: resolvedCwd, kind: 'TOPIC_SWITCH', topicId, slug }) : null);
     if (switchTok) {
       project.approvedDecisionTokens = readProjectManifestStrict(projPath, slug).approvedDecisionTokens || [];
     }
@@ -2154,21 +2502,25 @@ export function memoryConcludeTopic({
       if (fs.existsSync(dstBbFile)) {
         const dstBb = readJsonPlainOrThrow(dstBbFile, 'BLACKBOARD_JSON', 'blackboard.json');
         dstBb.status = 'ACTIVE';
-        if (allowHarnessReuse && reusedHarness && fs.existsSync(srcBaseFile)) {
+        if ((triggeredFrameworkEscape || (allowHarnessReuse && reusedHarness)) && fs.existsSync(srcBaseFile)) {
           const srcBase = readJsonPlainOrThrow(srcBaseFile, 'BASELINES_JSON', 'baselines.json');
           if (srcBase.locked === true) {
             atomicWriteJson(dstBaseFile, {
               ...srcBase,
               topicId: winner.topicId,
               reusedFromTopic: topicId,
+              refereeOnlyReuse: triggeredFrameworkEscape,
               updatedAt: now,
             });
             dstBb.baselineLocked = true;
             dstBb.bestOpenSota = srcBase.bestOpenSota;
             dstBb.primaryMetricKey = srcBase.primaryMetricKey;
             dstBb.higherIsBetter = srcBase.higherIsBetter;
-            dstBb.reusedHarnessFrom = topicId;
-            dstBb.recommendedNextFocus = `Start R01 on "${winner.topicId}" directly reusing locked shared harness and open-source SOTA baselines from "${topicId}".`;
+            if (!triggeredFrameworkEscape) dstBb.reusedHarnessFrom = topicId;
+            dstBb.reusedRefereeFrom = topicId;
+            dstBb.recommendedNextFocus = triggeredFrameworkEscape
+              ? `Start R01 on new-generation "${winner.topicId}" (--modality standalone-arch --operator paradigm_rebuild --parent R0) reusing ONLY the locked referee baselines/splits from "${topicId}" (legacy host modules quarantined).`
+              : `Start R01 on "${winner.topicId}" directly reusing locked shared harness and open-source SOTA baselines from "${topicId}".`;
           }
         }
         dstBb.updatedAt = now;
@@ -2176,9 +2528,17 @@ export function memoryConcludeTopic({
       }
     };
 
+    const findingText = triggeredFrameworkEscape
+      ? `连续 ${preDiag.consecutiveSameFamilyStagnantTopics} 个课题沿用同一底座架构而未破基线，旧流派已隔离封存，请启动顶刊异构寻源与白纸从零设计双引擎破局`
+      : `课题 ${topicId} 已封存（结论：${
+          verdict === 'PIVOTED_AFTER_10' || verdict === 'PIVOTED_AFTER_OPT_CAP'
+            ? '跑满单题寻优上限未超越最强开源基线'
+            : '实测确认当前切口无净提升空间'
+        }）`;
+
     if (switchTok) {
       const tokChoice = String(switchTok.choice || 'A').trim().toUpperCase();
-      if (tokChoice === 'C' || !candidateWinner) {
+      if ((!triggeredFrameworkEscape && tokChoice === 'C') || !candidateWinner) {
         portfolio.activeTopic = null;
         activatedNextTopic = null;
       } else {
@@ -2194,18 +2554,25 @@ export function memoryConcludeTopic({
 
       const decRes = requestOrRecordDecision({
         cwd: resolvedCwd,
-        kind: 'TOPIC_SWITCH',
+        kind: decisionKind,
         topicId,
         roundId: completedRounds > 0 ? `r${String(completedRounds).padStart(2, '0')}` : 'R0',
-        title: candidateWinner
-          ? `课题 ${topicId} 未达目标，确认是否切换至备选题 ${candidateWinner.topicId}`
-          : `课题 ${topicId} 未达目标并已封存，确认后续结题方式`,
-        originalPlan: `在课题 ${topicId} 突破开源基线并完成验证`,
-        empiricalFinding: `课题 ${topicId} 已封存（结论：${
-          verdict === 'PIVOTED_AFTER_10' ? '跑满轮次未超越最强开源基线' : '实测确认当前切口无净提升空间'
-        }）`,
+        recommended: triggeredFrameworkEscape ? 'C' : 'A',
+        title: triggeredFrameworkEscape
+          ? `连续 ${preDiag.consecutiveSameFamilyStagnantTopics} 个课题底座见顶，确认新一代架构（${preDiag.nextArchGeneration}）破局路线`
+          : candidateWinner
+            ? `课题 ${topicId} 未达目标，确认是否切换至备选题 ${candidateWinner.topicId}`
+            : `课题 ${topicId} 未达目标并已封存，确认后续结题方式`,
+        originalPlan: triggeredFrameworkEscape
+          ? '继续沿用初始共享底座模块进行同流派改良'
+          : `在课题 ${topicId} 突破开源基线并完成验证`,
+        empiricalFinding: findingText,
         context: {
           alreadyConcluded: true,
+          paradigmEscape: triggeredFrameworkEscape,
+          nextArchGeneration: preDiag.nextArchGeneration,
+          exhaustedFamily: preDiag.paradigmFamily,
+          supersededTopics,
           candidateNextTopicId: candidateWinner ? candidateWinner.topicId : null,
           reusedHarness,
         },
@@ -2213,52 +2580,37 @@ export function memoryConcludeTopic({
 
       return attachLivePortalMeta(
         {
-          ok: true,
-          topicId,
-          verdict,
-          earlyReason: normEarly,
-          completedRounds,
-          roundsPerTopic,
-          reproPassed: boolRepro,
-          noveltyClear: boolNovelty,
-          evidenceChecklist: cl,
-          sealedPaths: project.sealedPaths,
-          nextActiveTopic: null,
+          ok: true, topicId, status: verdict, verdict, earlyReason: bb.earlyReason, completedRounds, searchRoundsCompleted, maxOptRoundsPerTopic,
+          roundsPerTopic, paradigmEscapeTriggered: triggeredFrameworkEscape,
+          nextArchGeneration: triggeredFrameworkEscape ? preDiag.nextArchGeneration : preDiag.archGeneration,
+          supersededTopics, reproPassed: boolRepro, noveltyClear: boolNovelty, evidenceChecklist: cl,
+          sealedPaths: project.sealedPaths, nextActiveTopic: null,
           candidateNextTopic: candidateWinner ? candidateWinner.topicId : null,
-          userDecisionRequired: Boolean(decRes.userDecisionRequired),
-          decisionId: decRes.decisionId,
-          decisionStatus: decRes.status,
-          pendingUserDecision: decRes.pendingUserDecision || null,
-          briefPath: DECISION_BRIEF_REL_PATH,
-          portfolio,
+          userDecisionRequired: Boolean(decRes.userDecisionRequired), decisionId: decRes.decisionId,
+          decisionStatus: decRes.status, pendingUserDecision: decRes.pendingUserDecision || null,
+          briefPath: DECISION_BRIEF_REL_PATH, portfolio,
         },
         resolvedCwd,
         topicId
       );
     } else {
       requestOrRecordDecision({
-        cwd: resolvedCwd,
-        kind: 'TOPIC_SWITCH',
-        topicId,
+        cwd: resolvedCwd, kind: decisionKind, topicId,
         roundId: completedRounds > 0 ? `r${String(completedRounds).padStart(2, '0')}` : 'R0',
-        title: candidateWinner
-          ? `课题 ${topicId} 未达目标，自动切换至备选题 ${candidateWinner.topicId}`
-          : `课题 ${topicId} 未达目标并已封存`,
-        originalPlan: `在课题 ${topicId} 突破开源基线并完成验证`,
-        empiricalFinding: `课题 ${topicId} 已封存（结论：${
-          verdict === 'PIVOTED_AFTER_10' ? '跑满轮次未超越最强开源基线' : '实测确认当前切口无净提升空间'
-        }）`,
+        recommended: triggeredFrameworkEscape ? 'C' : 'A',
+        title: triggeredFrameworkEscape
+          ? `连续 ${preDiag.consecutiveSameFamilyStagnantTopics} 个课题底座见顶，自动启动 ${preDiag.nextArchGeneration} 双引擎跨代破框`
+          : candidateWinner ? `课题 ${topicId} 未达目标，自动切换至备选题 ${candidateWinner.topicId}` : `课题 ${topicId} 未达目标并已封存`,
+        originalPlan: triggeredFrameworkEscape ? '继续沿用初始共享底座模块进行同流派改良' : `在课题 ${topicId} 突破开源基线并完成验证`,
+        empiricalFinding: findingText,
         context: {
-          alreadyConcluded: true,
-          candidateNextTopicId: candidateWinner ? candidateWinner.topicId : null,
-          reusedHarness,
+          alreadyConcluded: true, paradigmEscape: triggeredFrameworkEscape, nextArchGeneration: preDiag.nextArchGeneration,
+          exhaustedFamily: preDiag.paradigmFamily, supersededTopics,
+          candidateNextTopicId: candidateWinner ? candidateWinner.topicId : null, reusedHarness,
         },
       });
-      if (candidateWinner) {
-        activateWinnerHelper(candidateWinner, true);
-      } else {
-        portfolio.activeTopic = null;
-      }
+      if (candidateWinner) activateWinnerHelper(candidateWinner, true);
+      else portfolio.activeTopic = null;
     }
   }
 
@@ -2270,18 +2622,11 @@ export function memoryConcludeTopic({
 
   return attachLivePortalMeta(
     {
-      ok: true,
-      topicId,
-      verdict,
-      earlyReason: normEarly,
-      completedRounds,
-      roundsPerTopic,
-      reproPassed: boolRepro,
-      noveltyClear: boolNovelty,
-      evidenceChecklist: cl,
-      sealedPaths: project.sealedPaths,
-      nextActiveTopic: activatedNextTopic,
-      portfolio,
+      ok: true, topicId, status: verdict, verdict, earlyReason: bb.earlyReason, completedRounds, searchRoundsCompleted, maxOptRoundsPerTopic,
+      roundsPerTopic, paradigmEscapeTriggered: triggeredFrameworkEscape,
+      nextArchGeneration: triggeredFrameworkEscape ? preDiag.nextArchGeneration : preDiag.archGeneration,
+      supersededTopics, reproPassed: boolRepro, noveltyClear: boolNovelty, evidenceChecklist: cl,
+      sealedPaths: project.sealedPaths, nextActiveTopic: activatedNextTopic, portfolio,
     },
     resolvedCwd,
     activatedNextTopic || topicId

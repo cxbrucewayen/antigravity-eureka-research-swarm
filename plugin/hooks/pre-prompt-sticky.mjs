@@ -23,7 +23,8 @@ import {
   parseHostFlag,
 } from './lib-hook-adapter.mjs';
 import { evaluatePrePromptSticky } from './lib-sticky-session.mjs';
-import { isDirectExecution, isPlainObject } from './lib-swarm-scope.mjs';
+import { extractPromptHookContext } from './lib-hook-adapter.mjs';
+import { isDirectExecution, isPlainObject, resolveCanonicalProjectRoot } from './lib-swarm-scope.mjs';
 
 function emitPromptResult(host, result) {
   const encoded = encodePromptContextInjection(host, result);
@@ -40,13 +41,17 @@ if (isDirectExecution(import.meta.filename)) {
   process.stdin.on('data', (chunk) => {
     raw += chunk;
   });
-  process.stdin.on('end', () => {
+  process.stdin.on('end', async () => {
     let payload = {};
     try {
       payload = raw.trim() ? JSON.parse(raw) : {};
       if (!isPlainObject(payload)) payload = {};
       const host = detectHostDialect(payload, argv, explicitHost);
       const res = evaluatePrePromptSticky(payload, { argv, host });
+      if (res.control?.action === 'resume') {
+        const { ensureDetachedReactorDaemon } = await import('./lib-swarm-reactor.mjs');
+        ensureDetachedReactorDaemon(resolveCanonicalProjectRoot(extractPromptHookContext(payload, argv, host).cwd || process.cwd()));
+      }
       emitPromptResult(host, res);
     } catch {
       const fallbackHost = explicitHost || detectHostDialect(isPlainObject(payload) ? payload : {}, argv) || 'antigravity';

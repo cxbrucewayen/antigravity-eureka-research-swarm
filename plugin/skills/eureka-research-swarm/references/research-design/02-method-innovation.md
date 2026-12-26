@@ -73,11 +73,11 @@
 1. **双入口脱壳抽象 → `2~3` 路背靠背错位盲想**：支持全自动寻宝与用户半截直觉（`--user-seed`）双入口；先擦除全部 CS 业务术语还原一句裸露的纯数学/动力学结构矛盾，再互不看初稿并行开启 `math_foundation`（纯数学与应用数学公理/方程）、`cross_science`（跨全部自然科学/地球/生命/工程/社科硬理论）及可选 `user_seed` 独立提案（防单模型同质化坍缩 `ULTRA_SINGLE_TRACK_COLLAPSE`）。
 2. **数学优先 + 100% 全学科无界准入（只验硬方程/硬定理）**：零学科白名单、零期刊/顶会审美预筛；唯一硬门槛是原领域必须写出具体**方程、定理、守恒律、不变量或形式界**（缺失拦 `MISSING_HARD_THEOREM_OR_EQUATION`），对“模仿灰狼/蝙蝠/水滴捕食”等无底层方程的纯自然比喻一票否决（`PSEUDO_BIONIC_METAPHOR_REJECTED`）。
 3. **100% 自由结合创造 + 3 个落地结果拷问**：零固定桥接构造器菜单，允许发明任意新目标、算子、拓扑、协议或混合求解器，仅核验三问：① **对得上吗**（变量对应代码哪个真实量，前提冲突做了什么松弛兜底）；② **算得动吗**（时空复杂度硬件能否承受，设计了什么近似/拆解/预计算）；③ **打中病根了吗**（凭什么消掉当前最强基线失败的具体软肋）。
-4. **限额语义查重 + `1~3` 轮二阶救活 + `5` 分钟微探针 + 废案打捞箱**：`@res-librarian` 每候选限额精搜 `2~3` 次、读最相关 `3~5` 篇判 `green_ocean | second_order_breakthrough | saturated_reject`；高潜力路线允许 `1~3` 轮聚焦打磨踩着前人缺陷做二阶破局；通过后先由 `@res-specialist` 跑 `<=5` 分钟、`<=100` 行的玩具微探针（`ultra-probe`）筛掉数值发散空谈，最终向用户呈交 `2~3` 条幸存路线并在决策卡底部附 `3~4` 行**《废案打捞箱》**。
+4. **限额语义查重 + `1~3` 轮二阶救活 + `5/10` 分钟微探针 + 废案打捞箱**：`@res-librarian` 每候选限额精搜 `2~3` 次、读最相关 `3~5` 篇判 `green_ocean | second_order_breakthrough | saturated_reject`；高潜力路线允许 `1~3` 轮聚焦打磨踩着前人缺陷做二阶破局；通过后先由 `@res-specialist` 跑玩具微探针（`ultra-probe`：常规微探针 `<=5m/<=100L`，跨代新架构探针 `--probe-scope architecture` 放宽至 `<=10m/<=250L` 且禁止偷懒寄生旧底座加辅助 Loss）筛掉数值发散空谈，最终向用户呈交 `2~3` 条幸存路线并在决策卡底部附 `3~4` 行**《废案打捞箱》**。
 
 ---
 
 ## 后台卡片契约 ②：方法假设卡（`work/plan/method-protocol.md` & `methods/rXX/b*/proposal.json`）
 
 `@res-methodologist` 规划协议及 `@res-specialist-1..k` 调用 `evolution propose` 提交分支初稿（强制 `predictedMetrics: null`，新增机制 `<=3`，关键超参 `<=2`）时，必须明确：
-1. **最近基线限制与开发集实测瓶颈证据（`M1`）**；2. **原因假设、竞争解释与可观测分歧预测**；3. **选定改动层级（`L1~L4` 启发切口或 `ultra` 硬定理映射）及演化算子（`local_mutation | compatible_crossover | simplify_replace | novel_exploration`）**；4. **改变 vs 保留的信息与能力**；5. **最小判别对照（含 `E1` 增强基线、`A2` 等容量平滑消融或 `M6` 等量随机筛选对照）**；6. **已知失效边界与真实三态反事实路由（`--if-supports` 涨分推进 / `--if-falsifies` 负结果排除哪条解释并转哪一层 / `--shared-zone` 共同预测区补什么最小探针，严禁复读原假设）**。
+1. **最近基线限制与开发集实测瓶颈证据（`M1`）**；2. **原因假设、竞争解释与可观测分歧预测**；3. **选定改动层级（`L1~L4` 启发切口、`ultra` 硬定理映射或跨代破框独立架构）及演化算子（`local_mutation | compatible_crossover | simplify_replace | novel_exploration | paradigm_rebuild`）**；4. **改变 vs 保留的信息与能力**；5. **最小判别对照（含 `E1` 增强基线、`A2` 等容量平滑消融或 `M6` 等量随机筛选对照）**；6. **已知失效边界与真实三态反事实路由（`--if-supports` 涨分推进 / `--if-falsifies` 负结果排除哪条解释并转哪一层 / `--shared-zone` 共同预测区补什么最小探针，严禁复读原假设）**。

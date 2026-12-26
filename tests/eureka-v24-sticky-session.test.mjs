@@ -624,7 +624,7 @@ test('T204: Fail-open prompt hook safety & full 10-host install / doctor / lossl
       skipTests: true,
     });
     assert.equal(installed.ok, true);
-    assert.equal(installed.version, '3.1.0');
+    assert.equal(installed.version, '3.3.0');
 
     const codexHooksAfter = JSON.parse(fs.readFileSync(path.join(fakeHome, '.codex', 'hooks.json'), 'utf8'));
     assert.equal(codexHooksAfter.hooks.UserPromptSubmit.length, 2);

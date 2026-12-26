@@ -29,6 +29,7 @@ import {
   readWorktreeLink,
   sleepSyncMs,
 } from './lib-swarm-scope.mjs';
+import { boardMessageHead, readMessageWindow } from './lib-message-index.mjs';
 import {
   findActiveWorkingCliWorker,
   isKickoffApprovalPending,
@@ -80,7 +81,7 @@ export const SWARM_CLUSTER_ACTIVE_DIRECTIVE =
   'SWARM_CLUSTER_ACTIVE_DO_NOT_DO_WORK_YOURSELF: Background Swarm cluster is actively executing. Do NOT edit work/**, do NOT run experiments yourself, and do NOT emit intermediate status narration to the user — immediately chain next_call (swarm_wait) in silence until woke=true on a real milestone.';
 export const TERMINAL_STATUS_RE = /\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_STATUS\s*:|\b(?:REPRO_|ART_)?VERDICT\s*:|\bEVOLVE_DECISION\s*:/;
 export const SUBAGENT_TERMINAL_OR_MILESTONE_POST_RE =
-  /\b(?:KICKOFF_READY|AWAITING_USER|AWAITING_USER_DECISION|USER_DECISION_REQUIRED|RETRO_APPROVAL_REQUIRED|MILESTONE_READY|COMPLETED|ESCALATED|READY_FOR_REVIEW|READY_FOR_AUDIT|READY_FOR_CRITIQUE|VERDICT|REPRO_VERDICT|ART_VERDICT|VISUAL_STATUS|HERO_VISUAL_STATUS|EVOLVE_DECISION|CURATOR_STATUS)\b/i;
+  /\b(?:KICKOFF_READY|AWAITING_USER|AWAITING_USER_DECISION|USER_DECISION_REQUIRED|RETRO_APPROVAL_REQUIRED|MILESTONE_READY|COMPLETED|ESCALATED|READY_FOR_REVIEW|READY_FOR_AUDIT|READY_FOR_CRITIQUE|VERDICT|REPRO_VERDICT|ART_VERDICT|VISUAL_STATUS|HERO_VISUAL_STATUS|THEORY_STATUS|EVOLVE_DECISION|CURATOR_STATUS)\b/i;
 
 export const DEFAULT_MODEL_SUGGESTIONS = {
   claude: ['claude:claude-sonnet-4-6', 'claude:claude-opus-4-6'],
@@ -126,7 +127,7 @@ export function readPluginManifestVersion() {
     /* fallback below */
   }
   cachedPluginManifestRoot = root;
-  cachedPluginManifestVersion = '3.1.0';
+  cachedPluginManifestVersion = '3.3.0';
   return cachedPluginManifestVersion;
 }
 
@@ -382,22 +383,7 @@ export function migrateBoardStateUnlocked({ mainRoot, boardDir, meta, roster, sl
 }
 
 export function readAllMessages(boardDir) {
-  const p = path.join(boardDir, 'messages.jsonl');
-  if (!fs.existsSync(p)) return [];
-  const raw = fs.readFileSync(p, 'utf8').trim();
-  if (!raw) return [];
-  const out = [];
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    try {
-      const obj = JSON.parse(trimmed);
-      if (isPlainObject(obj)) out.push(obj);
-    } catch {
-      /* skip malformed line */
-    }
-  }
-  return out;
+  return readMessageWindow(boardDir).messages;
 }
 
 export function extractMentions(text) {
@@ -411,10 +397,19 @@ export function extractMentions(text) {
   return [...found];
 }
 
-export function appendBoardMessageUnlocked(boardDir, meta, { agent, text, kind = 'post' }) {
+export function appendBoardMessageUnlocked(boardDir, meta, {
+  agent,
+  text,
+  kind = 'post',
+  target = '',
+  roundId = '',
+  roundStatus = '',
+  interrupt = false,
+} = {}) {
   const cleanText = String(text ?? '');
-  const nextSeq = Math.max(Number(meta.headSeq || 0), readAllMessages(boardDir).length) + 1;
-  const mentions = extractMentions(cleanText);
+  const { head, needsLF } = boardMessageHead(boardDir);
+  const nextSeq = Math.max(Number(meta.headSeq || 0), head) + 1;
+  const mentions = target ? [target] : extractMentions(cleanText);
   const done = /(?:^|\s)\[done\]/i.test(cleanText);
   const escalate = /\[escalate\]/i.test(cleanText);
   const msg = {
@@ -424,12 +419,15 @@ export function appendBoardMessageUnlocked(boardDir, meta, { agent, text, kind =
     mentions,
     done,
     ...(escalate ? { escalate: true } : {}),
+    ...(interrupt ? { interrupt: true } : {}),
     ...(kind && kind !== 'post' ? { kind } : {}),
+    ...(String(roundId || '').trim() ? { roundId: String(roundId).trim() } : {}),
+    ...(String(roundStatus || '').trim() ? { roundStatus: String(roundStatus).trim().toLowerCase() } : {}),
     time: new Date().toISOString(),
   };
 
   fs.mkdirSync(boardDir, { recursive: true });
-  fs.appendFileSync(path.join(boardDir, 'messages.jsonl'), JSON.stringify(msg) + '\n', 'utf8');
+  fs.appendFileSync(path.join(boardDir, 'messages.jsonl'), (needsLF ? '\n' : '') + JSON.stringify(msg) + '\n', 'utf8');
   meta.headSeq = nextSeq;
   meta.updatedAt = msg.time;
   atomicWriteJson(path.join(boardDir, 'meta.json'), meta);
@@ -444,6 +442,8 @@ export function messageWakesTarget(msg, targetRole, groupPrefix = null, mentions
   if (!mentionsOnly) return true;
 
   const mentions = Array.isArray(msg.mentions) ? msg.mentions.map((x) => String(x).toLowerCase()) : extractMentions(msg.text);
+  // Experiment assignments name exactly one evaluator, never its group or shards.
+  if (msg.kind === 'experiment' || msg.kind === 'score') return mentions.includes(target);
   if (mentions.includes(target) || mentions.includes('all')) return true;
   if (groupPrefix && mentions.includes(String(groupPrefix).toLowerCase())) return true;
   const shardBase = baseShardRole(target);
@@ -476,15 +476,26 @@ export function isLiaisonMilestoneMessage(msg) {
   return false;
 }
 
-export function queryBoardMessagesOrStatus({ boardDir, since, limit = 20, seqs, status = false } = {}) {
+export function queryBoardMessagesOrStatus({ boardDir, since, limit = 20, seqs, status = false, target = '' } = {}) {
   const meta = readBoardMeta(boardDir);
-  const allMsgs = readAllMessages(boardDir);
-  const head = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || meta.headSeq || 0) : Number(meta.headSeq || 0);
+  const maxLimit = Math.max(1, Math.min(500, Math.floor(Number(limit) || 20)));
+  const hasSeqs = seqs !== undefined && seqs !== null && seqs !== '';
+  const hasSince = since !== undefined && since !== null && since !== '';
+  const role = String(target || '').replace(/^@/, '').trim().toLowerCase();
+  const { messages: rows, head: lastSeq } = readMessageWindow(boardDir,
+    status || hasSeqs ? {} : { since: hasSince ? Number(since) : undefined, limit: role ? Infinity : maxLimit, tail: !hasSince });
+  let allMsgs = rows;
+  if (!status && role) {
+    const group = readBoardRoster(boardDir).members[role]?.groupPrefix;
+    allMsgs = rows.filter(m => messageWakesTarget(m, role, group));
+    if (!hasSeqs) allMsgs = hasSince ? allMsgs.slice(0, maxLimit) : allMsgs.slice(-maxLimit);
+  }
+  const head = lastSeq || Number(meta.headSeq || 0);
 
   if (Boolean(status)) {
     const roster = readBoardRoster(boardDir);
     const members = Object.values(roster.members).map((m) => {
-      const lastPost = [...allMsgs].reverse().find((msg) => msg.agent === m.name) || null;
+      const lastPost = allMsgs.findLast((msg) => msg.agent === m.name) || null;
       return {
         name: m.name,
         state: m.state,
@@ -497,9 +508,7 @@ export function queryBoardMessagesOrStatus({ boardDir, since, limit = 20, seqs, 
     return { roster: members, head };
   }
 
-  const maxLimit = Math.max(1, Math.min(500, Math.floor(Number(limit) || 20)));
-
-  if (seqs !== undefined && seqs !== null && seqs !== '') {
+  if (hasSeqs) {
     const rawArr = Array.isArray(seqs)
       ? seqs
       : String(seqs)
@@ -511,12 +520,7 @@ export function queryBoardMessagesOrStatus({ boardDir, since, limit = 20, seqs, 
     return { messages: allMsgs.filter((m) => wanted.has(Number(m.seq))), head };
   }
 
-  if (since !== undefined && since !== null && since !== '') {
-    const sinceNum = Number(since);
-    return { messages: allMsgs.filter((m) => Number(m.seq || 0) > sinceNum).slice(0, maxLimit), head };
-  }
-
-  return { messages: allMsgs.slice(-maxLimit), head };
+  return { messages: allMsgs, head };
 }
 
 /**
@@ -801,6 +805,7 @@ export function buildBoardStatusSnapshotUnlocked({ mainRoot, boardDir, slug, ava
     cwd: m.cwd,
     pid: m.pid || null,
     lastReadSeq: m.lastReadSeq ?? 0,
+    ...(m.activeTurnId && m.executionMode === 'subagent' ? { turnId: m.activeTurnId } : {}),
   }));
   return {
     ok: true,
@@ -899,9 +904,7 @@ export function probeSwarmWaitGovernanceInterrupt({ mainRoot, boardDir, slug, ca
     } catch {
       decisionBrief = null;
     }
-    const allMsgs = readAllMessages(boardDir);
-    const head = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || 0) : 0;
-    const after = allMsgs.filter((m) => Number(m.seq || 0) > sinceNum);
+    const { messages: after, head } = readMessageWindow(boardDir, { since: sinceNum });
     return {
       woke: true,
       userDecisionRequired: true,
@@ -925,9 +928,7 @@ export function probeSwarmWaitGovernanceInterrupt({ mainRoot, boardDir, slug, ca
     } catch {
       retroReport = null;
     }
-    const allMsgs = readAllMessages(boardDir);
-    const head = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || 0) : 0;
-    const after = allMsgs.filter((m) => Number(m.seq || 0) > sinceNum);
+    const { messages: after, head } = readMessageWindow(boardDir, { since: sinceNum });
     return {
       woke: true,
       retroApprovalRequired: true,
@@ -950,9 +951,7 @@ export function probeSwarmWaitGovernanceInterrupt({ mainRoot, boardDir, slug, ca
   } catch {
     return null;
   }
-  const allMsgs = readAllMessages(boardDir);
-  const head = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || 0) : 0;
-  const after = allMsgs.filter((m) => Number(m.seq || 0) > sinceNum);
+  const { messages: after, head } = readMessageWindow(boardDir, { since: sinceNum });
   const signal = after.some((m) => {
     if (String(m.agent || '').toLowerCase() === USER_LIAISON_NAME) return false;
     const mentions = Array.isArray(m.mentions) ? m.mentions.map((x) => String(x).toLowerCase()) : extractMentions(m.text);
@@ -974,9 +973,7 @@ export function probeSwarmWaitBoardHit({ boardDir, caller, milestoneMode, mentio
   const visibleMessages = (msgs) => (milestoneMode ? msgs.filter(isLiaisonMilestoneMessage) : msgs);
   const milestoneExtras = (msgs) =>
     milestoneMode ? { milestoneOnly: true, internalMessageCount: msgs.length - visibleMessages(msgs).length } : {};
-  const allMsgs = readAllMessages(boardDir);
-  const head = allMsgs.length > 0 ? Number(allMsgs[allMsgs.length - 1].seq || 0) : 0;
-  const after = allMsgs.filter((m) => Number(m.seq || 0) > sinceNum);
+  const { messages: after, head } = readMessageWindow(boardDir, { since: sinceNum });
   if (after.length === 0) return { hit: false, messages: [], head, extras: milestoneExtras(after) };
 
   if (milestoneMode) {
@@ -985,8 +982,8 @@ export function probeSwarmWaitBoardHit({ boardDir, caller, milestoneMode, mentio
   }
   const roster = readBoardRoster(boardDir);
   const groupPrefix = roster.members[caller]?.groupPrefix || null;
-  const woke = after.some((m) => messageWakesTarget(m, caller, groupPrefix, mentionsOnly));
-  return { hit: woke, messages: after, head, extras: {} };
+  const matching = after.filter((m) => messageWakesTarget(m, caller, groupPrefix, mentionsOnly));
+  return { hit: matching.length > 0, messages: mentionsOnly ? matching : after, head, extras: {} };
 }
 
 export function parkCliWorkerWaitState({ boardDir, caller, sinceNum, head }) {
