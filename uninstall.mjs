@@ -231,12 +231,67 @@ export function uninstallEurekaSwarm({
       }
     }
 
+    // Clean Claude/Codex local plugin caches & installed_plugins.json / known_marketplaces.json entries on global uninstall
+    if (!hasWorkspace && !dryRun) {
+      if (!targetSet || targetSet.has('claude')) {
+        const claudePluginsDir = path.join(resolvedHome, '.claude', 'plugins');
+        const claudeCacheLocal = path.join(claudePluginsDir, 'cache', `${meta.slug}-local`);
+        if (fs.existsSync(claudeCacheLocal)) {
+          removePathForce(claudeCacheLocal);
+          removedPaths.push(claudeCacheLocal);
+        }
+        const instPlugPath = path.join(claudePluginsDir, 'installed_plugins.json');
+        if (fs.existsSync(instPlugPath)) {
+          try {
+            const instObj = sanitizePlainObject(JSON.parse(fs.readFileSync(instPlugPath, 'utf8')));
+            const pKey = `${meta.slug}@${meta.slug}-local`;
+            if (instObj.plugins && typeof instObj.plugins === 'object' && Object.hasOwn(instObj.plugins, pKey)) {
+              delete instObj.plugins[pKey];
+              fs.writeFileSync(instPlugPath, JSON.stringify(instObj, null, 2) + '\n', 'utf8');
+            }
+          } catch {
+            /* ignore malformed third-party file */
+          }
+        }
+        const knownMktPath = path.join(claudePluginsDir, 'known_marketplaces.json');
+        if (fs.existsSync(knownMktPath)) {
+          try {
+            const mktObj = sanitizePlainObject(JSON.parse(fs.readFileSync(knownMktPath, 'utf8')));
+            const mKey = `${meta.slug}-local`;
+            if (Object.hasOwn(mktObj, mKey)) {
+              delete mktObj[mKey];
+              fs.writeFileSync(knownMktPath, JSON.stringify(mktObj, null, 2) + '\n', 'utf8');
+            }
+          } catch {
+            /* ignore malformed third-party file */
+          }
+        }
+      }
+      if (!targetSet || targetSet.has('codex')) {
+        const codexCacheLocal = path.join(resolvedHome, '.codex', 'plugins', 'cache', `${meta.slug}-local`);
+        if (fs.existsSync(codexCacheLocal)) {
+          removePathForce(codexCacheLocal);
+          removedPaths.push(codexCacheLocal);
+        }
+      }
+    }
+
     // Update or remove receipt & central runtime hub when nothing remains (preserving wisdom/ unless --purge-wisdom)
     if (remainingOwned.length === 0 && remainingMerged.length === 0) {
       if (!dryRun) {
         removePathForce(path.join(hubRoot, 'runtime'));
         removePathForce(path.join(hubRoot, 'hosts'));
+        removePathForce(path.join(hubRoot, 'update-state.json'));
         removePathForce(receiptPath);
+        const managedSrcDir = path.join(resolvedHome, `.${meta.slug}-src`);
+        try {
+          if (fs.existsSync(managedSrcDir) && !fs.lstatSync(managedSrcDir).isSymbolicLink()) {
+            removePathForce(managedSrcDir);
+            removedPaths.push(managedSrcDir);
+          }
+        } catch {
+          /* ignore */
+        }
         try {
           if (fs.existsSync(hubRoot) && fs.readdirSync(hubRoot).length === 0) {
             fs.rmdirSync(hubRoot);

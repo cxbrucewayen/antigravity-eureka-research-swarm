@@ -305,6 +305,9 @@ export function writeStickySession(
     updatedAt: isoNow,
     ...(record.deactivatedAt ? { deactivatedAt: String(record.deactivatedAt) } : {}),
     ...(record.cwd ? { cwd: toPosix(path.resolve(String(record.cwd))) } : {}),
+    ...(record.lastPromptedRemoteCommit
+      ? { lastPromptedRemoteCommit: String(record.lastPromptedRemoteCommit).trim().toLowerCase() }
+      : {}),
   };
   for (const key of keys) {
     atomicWriteJson(stickySessionFilePath(rootDir, dialect, key), payload);
@@ -817,6 +820,7 @@ export function evaluatePrePromptSticky(payload = {}, options = {}) {
           activatedBy: 'prompt',
           activatedAt: existing?.active ? existing.activatedAt : new Date(nowMs).toISOString(),
           cwd,
+          lastPromptedRemoteCommit: existing?.lastPromptedRemoteCommit,
         },
         { env, slug, nowMs }
       );
@@ -875,6 +879,7 @@ export function evaluatePrePromptSticky(payload = {}, options = {}) {
           activatedBy: existing.activatedBy || 'prompt',
           activatedAt: existing.activatedAt,
           cwd,
+          lastPromptedRemoteCommit: existing.lastPromptedRemoteCommit,
         },
         { env, slug, nowMs }
       );
@@ -883,9 +888,9 @@ export function evaluatePrePromptSticky(payload = {}, options = {}) {
     }
   }
 
-  // 5B. First-activation startup remote update check (<0.05ms unconfigured skip, <0.5ms warm cache, <=1.2s cold)
+  // 5B. Startup & TTL-refreshed remote update check (<0.05ms unconfigured skip, <0.5ms warm cache, <=4.5s cold)
+  // Fires on Turn 1 activation OR when a long-lived sticky session discovers a brand-new upstream commit not yet prompted in this chat.
   if (
-    !wasAlreadyStickyActive &&
     isSessionStickyActive &&
     !wsState.hasActiveGateOrLease &&
     !hasUnreadHighDiag &&
@@ -902,7 +907,34 @@ export function evaluatePrePromptSticky(payload = {}, options = {}) {
         env,
         nowMs,
       });
-      if (upd && upd.updateAvailable === true) {
+      const alreadyPromptedThisCommit =
+        wasAlreadyStickyActive &&
+        Boolean(
+          upd?.remoteCommitSha &&
+            existing?.lastPromptedRemoteCommit &&
+            String(existing.lastPromptedRemoteCommit).toLowerCase() === String(upd.remoteCommitSha).toLowerCase()
+        );
+      // If an already-active sticky session had no prior prompt stamp (e.g. session existed before remote check),
+      // still avoid re-nagging within the same conversation once stamped.
+      if (upd && upd.updateAvailable === true && !alreadyPromptedThisCommit) {
+        if (sessionKeys.length > 0 && upd.remoteCommitSha) {
+          try {
+            writeStickySession(
+              host,
+              sessionKeys,
+              {
+                active: true,
+                activatedBy: existing?.activatedBy || 'prompt',
+                activatedAt: existing?.active ? existing.activatedAt : new Date(nowMs).toISOString(),
+                cwd,
+                lastPromptedRemoteCommit: upd.remoteCommitSha,
+              },
+              { env, slug, nowMs }
+            );
+          } catch {
+            /* ignore */
+          }
+        }
         return {
           inject: true,
           action: 'activated_update_available',

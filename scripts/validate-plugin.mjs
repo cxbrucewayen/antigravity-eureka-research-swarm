@@ -597,7 +597,27 @@ export function validatePlugin(pluginDir) {
     }
   }
 
-  // 2. Validate rules/AGENTS.md (plain Markdown without frontmatter, < 1024 bytes target)
+  // 1b. Single-Source Version Parity Gate (prevents manifest vs SKILL.md vs package.json version split-brain)
+  const manifestVersion = typeof manifest?.version === 'string' ? manifest.version.trim() : '';
+  const repoPkgPath = path.resolve(root, '..', 'package.json');
+  let repoPkgVersion = '';
+  if (fs.existsSync(repoPkgPath)) {
+    try {
+      const repoPkg = JSON.parse(fs.readFileSync(repoPkgPath, 'utf8'));
+      repoPkgVersion = typeof repoPkg?.version === 'string' ? repoPkg.version.trim() : '';
+    } catch {
+      /* ignore malformed outer package.json */
+    }
+  }
+  const enforceStrictManifestSkillVersion = Boolean(manifestVersion && (!repoPkgVersion || repoPkgVersion === manifestVersion));
+  if (enforceStrictManifestSkillVersion && typeof manifest?.description === 'string') {
+    const descVerMatch = /\(v(\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?)\)/i.exec(manifest.description);
+    if (descVerMatch && descVerMatch[1] !== manifestVersion) {
+      errors.push(
+        `plugin.json version split-brain: "version" is "${manifestVersion}" while "description" advertises "v${descVerMatch[1]}".`
+      );
+    }
+  }
   const agentsRule = path.join(root, 'rules', 'AGENTS.md');
   if (fs.existsSync(agentsRule)) {
     const rawRule = fs.readFileSync(agentsRule, 'utf8');
@@ -680,6 +700,7 @@ export function validatePlugin(pluginDir) {
     if (skillFolders.length === 0) {
       errors.push('skills/ directory contains no skill subdirectories.');
     }
+    const seenSkillVersions = new Map();
     for (const dir of skillFolders) {
       const skillMd = path.join(skillsDir, dir.name, 'SKILL.md');
       if (!fs.existsSync(skillMd)) {
@@ -704,10 +725,16 @@ export function validatePlugin(pluginDir) {
       }
       if (!fm.description) {
         errors.push(`skills/${dir.name}/SKILL.md frontmatter is missing "description".`);
-      } else if (fm.description.length > 1024) {
-        errors.push(
-          `skills/${dir.name}/SKILL.md frontmatter "description" exceeds cross-host 1,024-char Open Standard limit (${fm.description.length} chars).`
-        );
+      } else {
+        if (fm.description.length > 1024) {
+          errors.push(
+            `skills/${dir.name}/SKILL.md frontmatter "description" exceeds cross-host 1,024-char Open Standard limit (${fm.description.length} chars).`
+          );
+        }
+        const skillVerMatch = /\(v(\d+\.\d+\.\d+(?:-[a-z0-9.-]+)?)\)/.exec(fm.description);
+        if (skillVerMatch) {
+          seenSkillVersions.set(dir.name, skillVerMatch[1]);
+        }
       }
 
       const lineCount = text.trimEnd().split(/\r?\n/).length;
@@ -724,6 +751,21 @@ export function validatePlugin(pluginDir) {
           );
         }
       }
+    }
+
+    const distinctSkillVers = [...new Set(seenSkillVersions.values())];
+    if (distinctSkillVers.length > 1) {
+      errors.push(
+        `SKILL.md version split-brain detected across skills/: found multiple versions [${distinctSkillVers.join(', ')}]. Unify all SKILL.md version tags.`
+      );
+    } else if (
+      enforceStrictManifestSkillVersion &&
+      distinctSkillVers.length === 1 &&
+      distinctSkillVers[0] !== manifestVersion
+    ) {
+      errors.push(
+        `SKILL.md version "${distinctSkillVers[0]}" does not match plugin.json version "${manifestVersion}".`
+      );
     }
 
     if (pluginName) {
@@ -816,6 +858,22 @@ if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   const targetDir = args.plugin || path.resolve(import.meta.dirname, '..', 'plugin');
   const res = validatePlugin(targetDir);
+  const outerPkgPath = path.resolve(targetDir, '..', 'package.json');
+  const pluginManifestPath = path.join(path.resolve(targetDir), 'plugin.json');
+  if (fs.existsSync(outerPkgPath) && fs.existsSync(pluginManifestPath)) {
+    try {
+      const outerPkg = JSON.parse(fs.readFileSync(outerPkgPath, 'utf8'));
+      const plugObj = JSON.parse(fs.readFileSync(pluginManifestPath, 'utf8'));
+      if (outerPkg.version && plugObj.version && String(outerPkg.version).trim() !== String(plugObj.version).trim()) {
+        res.errors.push(
+          `Repository version mismatch: package.json version "${outerPkg.version}" != plugin/plugin.json version "${plugObj.version}".`
+        );
+        res.ok = false;
+      }
+    } catch {
+      /* handled by validatePlugin */
+    }
+  }
 
   if (res.warnings.length > 0) {
     console.warn(`Warnings (${res.warnings.length}):`);

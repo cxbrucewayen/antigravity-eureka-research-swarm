@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Antigravity `Stop` hook -> Scoped Skill Delivery & Artifact Contract Gate (v3.3.0).
+ * Antigravity `Stop` hook -> Scoped Skill Delivery & Artifact Contract Gate (v3.4.0).
  * Scoped strictly to THIS plugin's 19 built-in role skills, 3 legacy aliases, and dynamic `ext-*` skills.
  */
 import * as fs from 'node:fs';

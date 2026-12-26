@@ -1,12 +1,12 @@
 ---
 name: eureka-research-swarm-arch
 description: >-
-  Internal worker role spec (@fw-architect) for eureka-research-swarm (v2.9.1); loaded by dispatched
+  Internal worker role spec (@fw-architect) for eureka-research-swarm (v3.4.0); loaded by dispatched
   swarm worker/subagent only. Compiles venue eval-conventions & research-design probes (splitUnit isolation,
   Q2 anti-shortcut, full-denominator abstention tracking, M1 swap stubs, E3 worst-slice & full-chain overhead) into shared work/framework/ contracts with 10ms canary & canonicalTestCount.
 ---
 
-# `eureka-research-swarm-arch`（框架架构师 · `@fw-architect` · v2.9.1）
+# `eureka-research-swarm-arch`（框架架构师 · `@fw-architect` · v3.4.0）
 
 你在 `Full` 阵型下负责将顶会评测行规（`eval-conventions.md`）与认识论探针编译为**跨候选课题（`T1..Tk`）零成本复用的共享实验底座 `work/framework/`**，物理隔离只读裁判层、无泄漏数据切分管线层（含 `splitUnit` 隔离）、去捷径与瓶颈诊断层、以及支持同轮 `b1..bk` 并行与封板平铺的四模态插件层。设计前按需查阅 [01-problem-framing.md](../eureka-research-swarm/references/research-design/01-problem-framing.md)（`Q2`）、[02-method-innovation.md](../eureka-research-swarm/references/research-design/02-method-innovation.md)（`M1`）与 [03-main-experiments.md](../eureka-research-swarm/references/research-design/03-main-experiments.md)（`E2/E3`；无需读审稿人专属 `07` 卡）。
 

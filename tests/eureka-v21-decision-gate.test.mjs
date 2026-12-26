@@ -1585,7 +1585,10 @@ test('T152. [v2.1 Hardening · F6, F9 & F10] Stdio MCP server reports v2.1.0, sw
 
   try {
     const initRes = await rpc(1, 'initialize', { protocolVersion: '2024-11-05' });
-    assert.equal(initRes.result.serverInfo.version, '3.3.0');
+    assert.equal(
+      initRes.result.serverInfo.version,
+      JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version
+    );
 
     // Add `claude` worker and wait for turn 1 via MCP `swarm_wait`
     await rpc(2, 'tools/call', {

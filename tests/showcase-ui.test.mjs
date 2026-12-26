@@ -552,15 +552,17 @@ test('T284: Complete bilingual (zh & en) dataset integrity in window.EUREKA_SHOW
   const expectedTactics = Array.from({ length: 18 }, (_, i) => `M-${String(i + 1).padStart(2, '0')}`);
   assert.deepEqual(tacticIds, expectedTactics, 'Wisdom Layer 1 must expose authentic M-01..M-18 tactics across 6 axes');
 
-  // 4. v3.3.0 metadata, 3-Tier Lite / Standard / Ultra thinking modes, Objective Reviewer & 6-Bridge Radar bilingual integrity
-  assert.equal(data.meta.version, 'v3.3.0', 'Showcase dataset meta.version must be v3.3.0');
+  // 4. Single-source version metadata, 3-Tier Lite / Standard / Ultra thinking modes, Objective Reviewer & 6-Bridge Radar bilingual integrity
+  const expectedVerTag = `v${JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version}`;
+  assert.equal(data.meta.version, expectedVerTag, `Showcase dataset meta.version must be ${expectedVerTag}`);
   assert.equal(data.meta.moduleCount, RELEASE_HOOK_COUNT);
   assert.equal(/\bv2\.8\.1\b/.test(indexHtml), false, 'docs/index.html must not contain stale v2.8.1 badge');
   assert.equal(/\bv2\.9\.0\b/.test(indexHtml), false, 'docs/index.html must not contain stale v2.9.0 badge');
   assert.equal(/\bv2\.9\.1\b/.test(indexHtml), false, 'docs/index.html must not contain stale v2.9.1 badge');
   assert.equal(/\bv3\.0\.0\b/.test(indexHtml), false, 'docs/index.html must not contain stale v3.0.0 badge');
   assert.equal(/\bv3\.2\.2\b/.test(indexHtml), false, 'docs/index.html must not contain stale v3.2.2 badge');
-  assert.match(indexHtml, /\bv3\.3\.0\b/, 'docs/index.html must display v3.3.0 version badges');
+  assert.equal(/\bv3\.3\.0\b/.test(indexHtml), false, 'docs/index.html must not contain stale v3.3.0 badge');
+  assert.match(indexHtml, new RegExp(`\\b${expectedVerTag.replace(/\./g, '\\.')}\\b`), `docs/index.html must display ${expectedVerTag} version badges`);
 
   assert.ok(
     data.thinkingModes?.lite && data.thinkingModes?.standard && data.thinkingModes?.ultra,

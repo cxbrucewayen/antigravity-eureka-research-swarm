@@ -37,7 +37,7 @@ import {
 export const DEFAULT_UPDATE_REMOTE_URL = 'https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git';
 export const DEFAULT_UPDATE_CHECK_TTL_MS = 15 * 60 * 1000;
 export const DEFAULT_NEGATIVE_BACKOFF_TTL_MS = 3 * 60 * 1000;
-export const DEFAULT_UPDATE_CHECK_TIMEOUT_MS = 1200;
+export const DEFAULT_UPDATE_CHECK_TIMEOUT_MS = 4500;
 export const DEFAULT_HANDOFF_TTL_MS = 15 * 60 * 1000;
 export const MAX_HANDOFF_PROMPT_CHARS = 16000;
 const ANTIGRAVITY_CREATE_CONV_TIMEOUT_MS = 2500;
@@ -630,15 +630,33 @@ export function checkRemoteUpdateFast(options = {}) {
   }
 
   const isoNow = new Date(nowMs).toISOString();
+  const nonInteractiveEnv = buildNonInteractiveGitEnv(env);
   let lsRes;
+  const tLsStart = Date.now();
   try {
     lsRes = spawnSync('git', ['ls-remote', '--', remoteUrl, 'refs/heads/main'], {
       timeout: timeoutMs,
       encoding: 'utf8',
       windowsHide: true,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: buildNonInteractiveGitEnv(env),
+      env: nonInteractiveEnv,
     });
+    if (
+      (!lsRes || lsRes.status !== 0 || lsRes.error) &&
+      process.platform === 'win32' &&
+      /^https:\/\//i.test(remoteUrl)
+    ) {
+      const remMs = timeoutMs - (Date.now() - tLsStart);
+      if (remMs >= 800) {
+        lsRes = spawnSync('git', ['-c', 'http.sslBackend=schannel', 'ls-remote', '--', remoteUrl, 'refs/heads/main'], {
+          timeout: remMs,
+          encoding: 'utf8',
+          windowsHide: true,
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: nonInteractiveEnv,
+        });
+      }
+    }
   } catch (err) {
     lsRes = { status: 1, stdout: '', error: err };
   }

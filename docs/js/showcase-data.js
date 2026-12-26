@@ -1,4 +1,4 @@
-/* Eureka Research Swarm v3.3.0 — Bilingual Showcase Copy (plain-language edition · classic <script defer>, file:// & GitHub Pages safe) */
+/* Eureka Research Swarm v3.4.0 — Bilingual Showcase Copy (plain-language edition · classic <script defer>, file:// & GitHub Pages safe) */
 (function () {
   'use strict';
 
@@ -18,7 +18,7 @@
 
   var DATA = {
     meta: {
-      version: 'v3.3.0',
+      version: 'v3.4.0',
       repoUrl: REPO_URL,
       license: 'MIT',
       nodeRequirement: 'Node.js >= 20.0.0',
@@ -44,7 +44,7 @@
         'nav.themeDay': '切换到深色模式',
         'nav.themeNight': '切换到浅色模式',
 
-        'hero.eyebrow': 'v3.3.0 开源免费 · 数学理论验真官 (@res-theorist) × 顶刊首图工作室 (@res-illustrator) × Nature 图表双岗对抗',
+        'hero.eyebrow': 'v3.4.0 开源免费 · 数学理论验真官 (@res-theorist) × 顶刊首图工作室 (@res-illustrator) × Nature 图表双岗对抗',
         'hero.title': '给你的 AI 配一支靠谱的科研小组',
         'hero.subtitle': '你说想研究什么，它们负责查资料、搭实验、反复试错，最后再请一位“外人”从头重跑一遍确认结果。你只在关键节点做决定，最后拿到能复现的结果，和可以直接放进论文的表格。',
         'hero.ctaCopy': '复制安装提示词',
@@ -75,7 +75,7 @@
         'pipeline.boardTraceLabel': '进展记录',
         'pipeline.artifactsLabel': '产出的文件',
 
-        'thinking.eyebrow': 'v3.3.0 · 数学理论验真官 (@res-theorist) × 顶刊首图工作室 (@res-illustrator) × 三档思考模式',
+        'thinking.eyebrow': 'v3.4.0 · 数学理论验真官 (@res-theorist) × 顶刊首图工作室 (@res-illustrator) × 三档思考模式',
         'thinking.title': '鼓励大胆多探索，按需切换完备度与跨学科破局',
         'thinking.subtitle': 'Lite 轻装多路试错不怕失败；默认 Standard 前松后实，跑出苗头再补齐切分、全分母与全成本；Ultra 跨学科“理论引路、实测为王”（成败全看实际跑分）并附废案打捞箱。配合客观无偏审稿员与 8 赛道专属防漏微卡，不吹黑哨、不捆手脚。',
         'thinking.tabLite': 'Lite · 轻装多探索',
@@ -227,7 +227,7 @@
         'nav.themeDay': 'Switch to dark mode',
         'nav.themeNight': 'Switch to light mode',
 
-        'hero.eyebrow': 'v3.3.0 Free & open source · Math Theorist (@res-theorist) × Hero Overview Studio (@res-illustrator) × 3-Tier Modes',
+        'hero.eyebrow': 'v3.4.0 Free & open source · Math Theorist (@res-theorist) × Hero Overview Studio (@res-illustrator) × 3-Tier Modes',
         'hero.title': 'Give your AI a research team you can trust',
         'hero.subtitle': 'Tell it what you want to study. The team reads up, builds the experiments, iterates—and then has an outsider re-run everything from scratch to confirm it. You only step in for key decisions, and you end up with reproducible results and tables ready for your paper.',
         'hero.ctaCopy': 'Copy install prompt',
@@ -258,7 +258,7 @@
         'pipeline.boardTraceLabel': 'Activity',
         'pipeline.artifactsLabel': 'Files produced',
 
-        'thinking.eyebrow': 'v3.3.0 · Math Theorist (@res-theorist) × Hero Overview Studio (@res-illustrator) × 3-Tier Modes',
+        'thinking.eyebrow': 'v3.4.0 · Math Theorist (@res-theorist) × Hero Overview Studio (@res-illustrator) × 3-Tier Modes',
         'thinking.title': 'Explore boldly early—scale up rigor or cross-science ideas on demand',
         'thinking.subtitle': 'Lite keeps multi-route trials fast and fearless; default Standard stays loose early and completes split, denominator, and full-cost alignment on convergence; Ultra lets cross-science math inspire while real experiments decide 100% of outcomes. Paired with an impartial @res-reviewer and reviewer-only 8-subtrack cards.',
         'thinking.tabLite': 'Lite · Bold Explore',

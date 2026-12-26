@@ -11,6 +11,7 @@
  *   node install.mjs --home /tmp/sandbox --dry-run     # Isolated sandbox / zero-mutation dry run
  */
 import { spawnSync } from 'node:child_process';
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -220,25 +221,208 @@ export function detectInstalledHosts({ homeDir, customHomeProvided = false, mock
   return detected;
 }
 
-function resolveRepoGitCommitSha(repoRoot) {
+function resolveRepoGitState(repoRoot) {
+  let sha = null;
+  let dirty = false;
   try {
     const resolvedRepo = path.resolve(repoRoot);
-    if (!fs.existsSync(path.join(resolvedRepo, '.git'))) return null;
+    if (!fs.existsSync(path.join(resolvedRepo, '.git'))) return { sha: null, dirty: false };
+    const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
     const res = spawnSync('git', ['rev-parse', 'HEAD'], {
       cwd: resolvedRepo,
       encoding: 'utf8',
       timeout: 1500,
       windowsHide: true,
-      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+      env: gitEnv,
     });
     if (res.status === 0 && typeof res.stdout === 'string') {
-      const sha = res.stdout.trim().toLowerCase();
-      if (/^[0-9a-f]{40}$/.test(sha)) return sha;
+      const cand = res.stdout.trim().toLowerCase();
+      if (/^[0-9a-f]{40}$/.test(cand)) sha = cand;
+    }
+    const stRes = spawnSync(
+      'git',
+      ['status', '--porcelain', '--', 'plugin', 'package.json', 'install.mjs', 'uninstall.mjs', 'scripts'],
+      {
+        cwd: resolvedRepo,
+        encoding: 'utf8',
+        timeout: 2000,
+        windowsHide: true,
+        env: gitEnv,
+      }
+    );
+    if (stRes.status === 0 && typeof stRes.stdout === 'string' && stRes.stdout.trim().length > 0) {
+      dirty = true;
     }
   } catch {
-    /* git unavailable or non-git archive -> fallback to null */
+    /* git unavailable or non-git archive -> fallback */
   }
-  return null;
+  return { sha, dirty };
+}
+
+function sha256FileHex(filePath) {
+  try {
+    if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) return null;
+    const normalized = fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
+    return crypto.createHash('sha256').update(normalized, 'utf8').digest('hex');
+  } catch {
+    return null;
+  }
+}
+
+function cleanStaleManagedSelfUpdateClone({ resolvedHome, repoRoot, meta, detectedCommitSha, dryRun }) {
+  if (dryRun) return false;
+  const managedSrcDir = path.join(resolvedHome, `.${meta.slug}-src`);
+  const sameDir =
+    process.platform === 'win32'
+      ? path.resolve(repoRoot).toLowerCase() === path.resolve(managedSrcDir).toLowerCase()
+      : path.resolve(repoRoot) === path.resolve(managedSrcDir);
+  if (sameDir || !fs.existsSync(managedSrcDir)) return false;
+  try {
+    const lst = fs.lstatSync(managedSrcDir);
+    if (lst.isSymbolicLink() || !lst.isDirectory()) return false;
+    let stale = false;
+    const srcManifestPath = path.join(managedSrcDir, 'plugin', 'plugin.json');
+    if (fs.existsSync(srcManifestPath)) {
+      const parsed = sanitizePlainObject(JSON.parse(fs.readFileSync(srcManifestPath, 'utf8')));
+      if (String(parsed.version || '').trim() !== meta.version) stale = true;
+    } else {
+      stale = true;
+    }
+    if (!stale && detectedCommitSha) {
+      const srcGit = resolveRepoGitState(managedSrcDir);
+      if (!srcGit.sha || srcGit.sha !== detectedCommitSha) stale = true;
+    }
+    if (stale) {
+      removePathForce(managedSrcDir);
+      return true;
+    }
+  } catch {
+    /* best-effort cleanup */
+  }
+  return false;
+}
+
+function refreshHubUpdateStateOnInstall({ hubRoot, meta, gitCommitSha, gitWorktreeDirty, dryRun }) {
+  if (dryRun) return;
+  const statePath = path.join(hubRoot, 'update-state.json');
+  let prev = {};
+  if (fs.existsSync(statePath)) {
+    try {
+      const lst = fs.lstatSync(statePath);
+      if (lst.isSymbolicLink() || !lst.isFile()) return;
+      prev = sanitizePlainObject(JSON.parse(fs.readFileSync(statePath, 'utf8')));
+    } catch {
+      prev = {};
+    }
+  } else if (!gitCommitSha) {
+    return;
+  }
+  const nextState = {
+    schemaVersion: 1,
+    remoteUrl:
+      typeof prev.remoteUrl === 'string' && prev.remoteUrl.trim()
+        ? prev.remoteUrl.trim()
+        : 'https://github.com/cxbrucewayen/antigravity-eureka-research-swarm.git',
+    installedVersion: meta.version,
+    installedCommitSha: gitWorktreeDirty ? null : gitCommitSha || null,
+    remoteCommitSha: null,
+    aheadOfRemote: false,
+    updateAvailable: false,
+    lastCheckFailed: false,
+    snoozedCommitSha: typeof prev.snoozedCommitSha === 'string' ? prev.snoozedCommitSha : null,
+    checkedAt: null,
+    installedAt: new Date().toISOString(),
+  };
+  writeFileAtomic(statePath, JSON.stringify(nextState, null, 2) + '\n', false);
+}
+
+function syncClaudePluginCacheAndRegistry({ resolvedHome, runtimeDir, claudeHostDir, meta, dryRun }) {
+  if (dryRun) return;
+  const claudePluginsDir = path.join(resolvedHome, '.claude', 'plugins');
+  if (!fs.existsSync(claudePluginsDir)) return;
+  const mktKey = `${meta.slug}-local`;
+  const pluginKey = `${meta.slug}@${mktKey}`;
+  const cacheMktRoot = path.join(claudePluginsDir, 'cache', mktKey, meta.slug);
+  const cacheVerDir = path.join(cacheMktRoot, meta.version);
+  const nowIso = new Date().toISOString();
+
+  // 1. Purge stale cached version folders under ~/.claude/plugins/cache/<slug>-local/<slug>/*
+  if (fs.existsSync(cacheMktRoot)) {
+    try {
+      for (const ent of fs.readdirSync(cacheMktRoot, { withFileTypes: true })) {
+        if (ent.name !== meta.version) {
+          removePathForce(path.join(cacheMktRoot, ent.name));
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
+  // 2. If installed_plugins.json tracks <slug>@<slug>-local (or cacheMktRoot already exists), sync cacheVerDir & registry
+  const instPlugPath = path.join(claudePluginsDir, 'installed_plugins.json');
+  let shouldPopulateCache = fs.existsSync(cacheMktRoot);
+  if (fs.existsSync(instPlugPath)) {
+    try {
+      const lst = fs.lstatSync(instPlugPath);
+      if (!lst.isSymbolicLink() && lst.isFile()) {
+        const instObj = sanitizePlainObject(JSON.parse(fs.readFileSync(instPlugPath, 'utf8')));
+        if (instObj.plugins && typeof instObj.plugins === 'object' && Array.isArray(instObj.plugins[pluginKey])) {
+          shouldPopulateCache = true;
+          instObj.plugins[pluginKey] = instObj.plugins[pluginKey].map((item) => {
+            if (!item || typeof item !== 'object') return item;
+            return {
+              ...item,
+              installPath: cacheVerDir,
+              version: meta.version,
+              lastUpdated: nowIso,
+            };
+          });
+          writeFileAtomic(instPlugPath, JSON.stringify(instObj, null, 2) + '\n', false);
+        }
+      }
+    } catch {
+      /* preserve file if malformed */
+    }
+  }
+
+  if (shouldPopulateCache) {
+    removePathForce(cacheVerDir);
+    fs.mkdirSync(cacheVerDir, { recursive: true });
+    for (const sub of ['.claude-plugin', 'agents', 'commands', 'hooks']) {
+      const srcSub = path.join(claudeHostDir, sub);
+      if (fs.existsSync(srcSub)) {
+        copyTreeSync(srcSub, path.join(cacheVerDir, sub));
+      }
+    }
+    const mcpSrc = path.join(claudeHostDir, '.mcp.json');
+    if (fs.existsSync(mcpSrc)) {
+      fs.copyFileSync(mcpSrc, path.join(cacheVerDir, '.mcp.json'));
+    }
+    linkOrCopyDir(path.join(runtimeDir, 'skills'), path.join(cacheVerDir, 'skills'), meta.version);
+  }
+
+  // 3. Keep known_marketplaces.json pointing cleanly at claudeHostDir if present
+  const knownMktPath = path.join(claudePluginsDir, 'known_marketplaces.json');
+  if (fs.existsSync(knownMktPath)) {
+    try {
+      const lst = fs.lstatSync(knownMktPath);
+      if (!lst.isSymbolicLink() && lst.isFile()) {
+        const mktObj = sanitizePlainObject(JSON.parse(fs.readFileSync(knownMktPath, 'utf8')));
+        if (mktObj[mktKey] && typeof mktObj[mktKey] === 'object') {
+          mktObj[mktKey] = {
+            ...mktObj[mktKey],
+            source: { source: 'directory', path: claudeHostDir },
+            installLocation: claudeHostDir,
+            lastUpdated: nowIso,
+          };
+          writeFileAtomic(knownMktPath, JSON.stringify(mktObj, null, 2) + '\n', false);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }
 }
 
 function readExistingReceipt(receiptPath, meta) {
@@ -519,9 +703,11 @@ export function installEurekaSwarm({
   const portalHostConfigPath = path.join(hubRoot, 'portal-host.json');
   const receiptPath = path.join(hubRoot, 'install-receipt.json');
   const receipt = readExistingReceipt(receiptPath, meta);
-  const detectedCommitSha = resolveRepoGitCommitSha(repoRoot);
+  const repoGitState = resolveRepoGitState(repoRoot);
+  const detectedCommitSha = repoGitState.sha;
   receipt.version = meta.version;
   receipt.gitCommitSha = detectedCommitSha || receipt.gitCommitSha || null;
+  receipt.gitWorktreeDirty = Boolean(repoGitState.dirty);
   receipt.sourceRepoDir = path.resolve(repoRoot);
   receipt.updatedAt = new Date().toISOString();
 
@@ -531,8 +717,34 @@ export function installEurekaSwarm({
     const tmpRuntime = `${runtimeDir}.staging-${process.pid}-${Date.now()}`;
     removePathForce(tmpRuntime);
     copyTreeSync(pluginDir, tmpRuntime);
+    // Embed Codex OpenAI Agent Skills YAML metadata directly into the single-source runtime/skills/* folders
+    // so Codex (`~/.codex/skills/*` & `hosts/codex/skills`) junctions to `runtime/skills` with ZERO duplicate copies!
+    const runtimeCodexSpecs = buildCodexShellSpecs({ meta, hooksDir: runtimeHooksDir });
+    for (const sk of meta.skills) {
+      const yamlContent = runtimeCodexSpecs.openAiYamls[sk.folderName];
+      if (yamlContent) {
+        writeFileAtomic(path.join(tmpRuntime, 'skills', sk.folderName, 'agents', 'openai.yaml'), yamlContent, false);
+      }
+    }
     removePathForce(runtimeDir);
     fs.renameSync(tmpRuntime, runtimeDir);
+
+    if (!hasWorkspace) {
+      cleanStaleManagedSelfUpdateClone({
+        resolvedHome,
+        repoRoot,
+        meta,
+        detectedCommitSha: receipt.gitCommitSha,
+        dryRun: false,
+      });
+      refreshHubUpdateStateOnInstall({
+        hubRoot,
+        meta,
+        gitCommitSha: receipt.gitCommitSha,
+        gitWorktreeDirty: receipt.gitWorktreeDirty,
+        dryRun: false,
+      });
+    }
 
     // Non-destructively initialize persistent Two-Layer Scientist Wisdom Hub (<home>/.<slug>/wisdom).
     // CRITICAL: NEVER pass wisdomDir to recordOwnedPath(receipt, ...), so wisdom/ survives upgrades & normal uninstalls!
@@ -667,8 +879,12 @@ export function installEurekaSwarm({
         ? path.join(resolvedWorkspace, '.agents', 'plugins', meta.slug)
         : path.join(resolvedHome, '.gemini', 'config', 'plugins', meta.slug);
       if (!dryRun) {
+        fs.mkdirSync(path.dirname(agyDest), { recursive: true });
+        const tmpAgy = `${agyDest}.staging-${process.pid}-${Date.now()}`;
+        removePathForce(tmpAgy);
+        copyTreeSync(pluginDir, tmpAgy);
         removePathForce(agyDest);
-        copyTreeSync(pluginDir, agyDest);
+        fs.renameSync(tmpAgy, agyDest);
       }
       recordOwnedPath(receipt, { path: agyDest, kind: 'dir', scope, workspace: resolvedWorkspace || null, target });
       deployedSummary.push({ target: 'antigravity', scope, location: agyDest });
@@ -696,6 +912,15 @@ export function installEurekaSwarm({
       writeFileAtomic(path.join(claudeHostDir, 'commands', 'swarm.md'), specs.commandSwarmMd, dryRun);
       for (const [agentFile, agentBody] of Object.entries(specs.agents)) {
         writeFileAtomic(path.join(claudeHostDir, 'agents', agentFile), agentBody, dryRun);
+      }
+      if (!hasWorkspace) {
+        syncClaudePluginCacheAndRegistry({
+          resolvedHome,
+          runtimeDir,
+          claudeHostDir,
+          meta,
+          dryRun,
+        });
       }
       recordOwnedPath(receipt, { path: claudeHostDir, kind: 'dir', scope: 'global', workspace: null, target: 'claude' });
 
@@ -733,6 +958,7 @@ export function installEurekaSwarm({
         removePathForce(codexHostDir);
         fs.mkdirSync(codexHostDir, { recursive: true });
         linkOrCopyDir(runtimeHooksDir, path.join(codexHostDir, 'hooks'), meta.version);
+        linkOrCopyDir(path.join(runtimeDir, 'skills'), path.join(codexHostDir, 'skills'), meta.version);
       }
       writeFileAtomic(path.join(codexHostDir, 'plugin.json'), JSON.stringify(specs.pluginJson, null, 2) + '\n', dryRun);
       writeFileAtomic(
@@ -740,20 +966,13 @@ export function installEurekaSwarm({
         JSON.stringify(specs.marketplaceJson, null, 2) + '\n',
         dryRun
       );
-      for (const sk of meta.skills) {
-        const dstSkillDir = path.join(codexHostDir, 'skills', sk.folderName);
-        if (!dryRun) {
-          copyTreeSync(path.join(runtimeDir, 'skills', sk.folderName), dstSkillDir);
-          writeFileAtomic(path.join(dstSkillDir, 'agents', 'openai.yaml'), specs.openAiYamls[sk.folderName], false);
-        }
-      }
       recordOwnedPath(receipt, { path: codexHostDir, kind: 'dir', scope: 'global', workspace: null, target: 'codex' });
 
       const codexBaseDir = hasWorkspace ? path.join(resolvedWorkspace, '.codex') : path.join(resolvedHome, '.codex');
       for (const sk of meta.skills) {
         const codexSkillLink = path.join(codexBaseDir, 'skills', sk.folderName);
         if (!dryRun) {
-          linkOrCopyDir(path.join(codexHostDir, 'skills', sk.folderName), codexSkillLink, meta.version);
+          linkOrCopyDir(path.join(runtimeDir, 'skills', sk.folderName), codexSkillLink, meta.version);
         }
         recordOwnedPath(receipt, {
           path: codexSkillLink,
@@ -762,6 +981,20 @@ export function installEurekaSwarm({
           workspace: resolvedWorkspace || null,
           target: 'codex',
         });
+      }
+      if (!hasWorkspace && !dryRun) {
+        const codexCacheMkt = path.join(resolvedHome, '.codex', 'plugins', 'cache', `${meta.slug}-local`, meta.slug);
+        if (fs.existsSync(codexCacheMkt)) {
+          try {
+            for (const ent of fs.readdirSync(codexCacheMkt, { withFileTypes: true })) {
+              if (ent.name !== meta.version) {
+                removePathForce(path.join(codexCacheMkt, ent.name));
+              }
+            }
+          } catch {
+            /* ignore */
+          }
+        }
       }
       const codexHooksLink = path.join(codexBaseDir, 'hooks');
       if (!fs.existsSync(codexHooksLink) || isEurekaManagedDir(codexHooksLink, meta.slug)) {
@@ -1458,6 +1691,57 @@ function inspectInstalledVersionAlignment({ meta, hubRoot, runtimeDir, resolvedH
       }
     } catch (err) {
       mismatches.push(`${cand.label}(corrupt: ${err instanceof Error ? err.message : String(err)})`);
+    }
+  }
+
+  // Verify orchestrator SKILL.md content-hash parity across all installed skill entrypoints
+  const runtimeOrchSkillHash = sha256FileHex(path.join(runtimeDir, 'skills', meta.slug, 'SKILL.md'));
+  if (runtimeOrchSkillHash) {
+    const skillEntryCandidates = [
+      ['antigravity-skill', path.join(resolvedHome, '.gemini', 'config', 'plugins', meta.slug, 'skills', meta.slug, 'SKILL.md')],
+      ['claude-skill', path.join(hubRoot, 'hosts', 'claude', 'skills', meta.slug, 'SKILL.md')],
+      ['codex-skill', path.join(resolvedHome, '.codex', 'skills', meta.slug, 'SKILL.md')],
+      ['gemini-skill', path.join(resolvedHome, '.gemini', 'extensions', meta.slug, 'skills', meta.slug, 'SKILL.md')],
+      ['agents-skill', path.join(resolvedHome, '.agents', 'skills', meta.slug, 'SKILL.md')],
+      ['cursor-skill', path.join(resolvedHome, '.cursor', 'skills', meta.slug, 'SKILL.md')],
+    ];
+    for (const [label, skPath] of skillEntryCandidates) {
+      if (!fs.existsSync(skPath)) continue;
+      const h = sha256FileHex(skPath);
+      if (h && h !== runtimeOrchSkillHash) {
+        mismatches.push(`${label}(hash:${h.slice(0, 8)}) != runtime(hash:${runtimeOrchSkillHash.slice(0, 8)})`);
+      }
+    }
+  }
+
+  // Flag stale ~/.eureka-research-swarm-src clone or stale ~/.claude/plugins/installed_plugins.json entry
+  const managedSrcManifest = path.join(resolvedHome, `.${meta.slug}-src`, 'plugin', 'plugin.json');
+  if (fs.existsSync(managedSrcManifest)) {
+    try {
+      const srcParsed = sanitizePlainObject(JSON.parse(fs.readFileSync(managedSrcManifest, 'utf8')));
+      const srcVer = String(srcParsed.version || '').trim();
+      if (srcVer && srcVer !== runtimeVersion) {
+        mismatches.push(`stale-managed-src(${srcVer}) != runtime(${runtimeVersion})`);
+      }
+    } catch {
+      mismatches.push('stale-managed-src(corrupt)');
+    }
+  }
+  const claudeInstPlugPath = path.join(resolvedHome, '.claude', 'plugins', 'installed_plugins.json');
+  if (fs.existsSync(claudeInstPlugPath)) {
+    try {
+      const instObj = sanitizePlainObject(JSON.parse(fs.readFileSync(claudeInstPlugPath, 'utf8')));
+      const entries = instObj?.plugins?.[`${meta.slug}@${meta.slug}-local`];
+      if (Array.isArray(entries)) {
+        for (const ent of entries) {
+          const cv = String(ent?.version || '').trim();
+          if (cv && cv !== runtimeVersion) {
+            mismatches.push(`claude-installed-cache(${cv}) != runtime(${runtimeVersion})`);
+          }
+        }
+      }
+    } catch {
+      /* ignore */
     }
   }
 

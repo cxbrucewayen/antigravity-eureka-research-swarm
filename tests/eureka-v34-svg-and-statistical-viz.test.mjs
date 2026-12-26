@@ -27,6 +27,9 @@ import {
 import { evaluateStopContract } from '../plugin/hooks/stop-gate.mjs';
 import { collectProjectPortalDataset } from '../plugin/hooks/lib-portal-collector.mjs';
 import { initProjectWorkspace } from '../plugin/hooks/research-ledger-cli.mjs';
+import { DEFAULT_UPDATE_CHECK_TIMEOUT_MS } from '../plugin/hooks/lib-self-update.mjs';
+import { installEurekaSwarm, runEurekaDoctor } from '../install.mjs';
+import { validatePlugin } from '../scripts/validate-plugin.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -384,5 +387,108 @@ test('T3404. [v3.4 Pure-SVG Figure 1 White-Box Pipeline, #FFFFFF Zoom Callouts, 
     assert.ok(hollowLint.errors.some((e) => e.rule === HERO_VIZ_LINT_RULES.HERO_HOLLOW_SCHEMATIC_DETAIL));
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('T3405. [v3.4 Single-Source Version Parity, Deduplicated Codex Skills, Stale Cache/Managed-Src Cleanup & 4500ms Self-Update]', () => {
+  const tmpHome = makeTmpDir('eureka-v34-sync-home-');
+  const tmpBadPlugin = makeTmpDir('eureka-v34-bad-ver-');
+  try {
+    // 1. Verify single-source v3.4.0 version across package.json, plugin/plugin.json, and all 20 SKILL.md files
+    const pkgVer = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8')).version;
+    const plugObj = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'plugin', 'plugin.json'), 'utf8'));
+    assert.equal(pkgVer, '3.4.0');
+    assert.equal(plugObj.version, pkgVer);
+    assert.equal(DEFAULT_UPDATE_CHECK_TIMEOUT_MS, 4500);
+
+    const skillsDir = path.join(REPO_ROOT, 'plugin', 'skills');
+    const skillDirs = fs.readdirSync(skillsDir).filter((d) => fs.statSync(path.join(skillsDir, d)).isDirectory());
+    assert.equal(skillDirs.length, 20);
+    for (const d of skillDirs) {
+      const txt = fs.readFileSync(path.join(skillsDir, d, 'SKILL.md'), 'utf8');
+      assert.match(txt, new RegExp(`\\(v${pkgVer.replace(/\./g, '\\.')}\\)`), `${d}/SKILL.md must carry unified (v${pkgVer})`);
+    }
+    const orchSkillTxt = fs.readFileSync(path.join(skillsDir, 'eureka-research-swarm', 'SKILL.md'), 'utf8');
+    assert.match(orchSkillTxt, /self-update-cli\.mjs" check/, 'Orchestrator Step 0 must include self-update-cli.mjs check fallback');
+
+    // Verify validatePlugin catches SKILL.md version split-brain
+    fs.cpSync(path.join(REPO_ROOT, 'plugin'), tmpBadPlugin, { recursive: true });
+    const devSkillPath = path.join(tmpBadPlugin, 'skills', 'eureka-research-swarm-dev', 'SKILL.md');
+    fs.writeFileSync(
+      devSkillPath,
+      fs.readFileSync(devSkillPath, 'utf8').replace(`(v${pkgVer})`, '(v2.3.0)'),
+      'utf8'
+    );
+    const badVal = validatePlugin(tmpBadPlugin);
+    assert.equal(badVal.ok, false);
+    assert.ok(badVal.errors.some((e) => e.includes('SKILL.md version split-brain')));
+
+    // 2. Seed stale ~/.eureka-research-swarm-src (2.8.1), stale ~/.claude/plugins/installed_plugins.json (2.0.0), and stale update-state.json
+    const staleManagedSrc = path.join(tmpHome, '.eureka-research-swarm-src', 'plugin');
+    fs.mkdirSync(staleManagedSrc, { recursive: true });
+    fs.writeFileSync(path.join(staleManagedSrc, 'plugin.json'), JSON.stringify({ name: 'eureka-research-swarm', version: '2.8.1' }), 'utf8');
+
+    const claudePluginsDir = path.join(tmpHome, '.claude', 'plugins');
+    const staleClaudeCache200 = path.join(claudePluginsDir, 'cache', 'eureka-research-swarm-local', 'eureka-research-swarm', '2.0.0');
+    fs.mkdirSync(staleClaudeCache200, { recursive: true });
+    fs.writeFileSync(path.join(staleClaudeCache200, 'stale.txt'), 'old-2.0.0', 'utf8');
+    fs.writeFileSync(
+      path.join(claudePluginsDir, 'installed_plugins.json'),
+      JSON.stringify(
+        {
+          version: 2,
+          plugins: {
+            'accept-paper-swarm@accept-paper-swarm-local': [{ scope: 'user', version: '1.5.0', installPath: 'C:\\keep' }],
+            'eureka-research-swarm@eureka-research-swarm-local': [
+              { scope: 'user', version: '2.0.0', installPath: staleClaudeCache200, installedAt: '2026-12-06T00:00:00Z' },
+            ],
+          },
+        },
+        null,
+        2
+      ),
+      'utf8'
+    );
+
+    const hubRoot = path.join(tmpHome, '.eureka-research-swarm');
+    fs.mkdirSync(hubRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(hubRoot, 'update-state.json'),
+      JSON.stringify({ schemaVersion: 1, installedVersion: '3.1.0', installedCommitSha: 'e84964d5cfda1cb0fd4e22229254d4044d2415bc' }),
+      'utf8'
+    );
+
+    // 3. Run installEurekaSwarm -> purges stale 2.8.1 src & 2.0.0 cache, syncs Claude registry to 3.4.0, junctions Codex directly to runtime/skills
+    const inst = installEurekaSwarm({ homeDir: tmpHome, targets: 'antigravity,claude,codex,gemini,agents,cursor', skipTests: true });
+    assert.equal(inst.ok, true);
+    assert.equal(inst.version, pkgVer);
+
+    assert.equal(fs.existsSync(path.join(tmpHome, '.eureka-research-swarm-src')), false, 'Stale 2.8.1 managed clone must be purged');
+    assert.equal(fs.existsSync(staleClaudeCache200), false, 'Stale Claude 2.0.0 cache dir must be purged');
+
+    const updatedClaudeReg = JSON.parse(fs.readFileSync(path.join(claudePluginsDir, 'installed_plugins.json'), 'utf8'));
+    assert.equal(updatedClaudeReg.plugins['accept-paper-swarm@accept-paper-swarm-local'][0].version, '1.5.0');
+    assert.equal(updatedClaudeReg.plugins['eureka-research-swarm@eureka-research-swarm-local'][0].version, pkgVer);
+    assert.equal(
+      fs.existsSync(path.join(updatedClaudeReg.plugins['eureka-research-swarm@eureka-research-swarm-local'][0].installPath, '.claude-plugin', 'plugin.json')),
+      true
+    );
+
+    // Verify runtime/skills carries agents/openai.yaml and Codex skills resolve to runtime/skills (single source of truth)
+    const runtimeOpenAiYaml = path.join(hubRoot, 'runtime', 'skills', 'eureka-research-swarm', 'agents', 'openai.yaml');
+    assert.equal(fs.existsSync(runtimeOpenAiYaml), true);
+    assert.equal(
+      fs.realpathSync(path.join(tmpHome, '.codex', 'skills', 'eureka-research-swarm')),
+      fs.realpathSync(path.join(hubRoot, 'runtime', 'skills', 'eureka-research-swarm'))
+    );
+
+    const updState = JSON.parse(fs.readFileSync(path.join(hubRoot, 'update-state.json'), 'utf8'));
+    assert.equal(updState.installedVersion, pkgVer);
+
+    const doc = runEurekaDoctor({ homeDir: tmpHome });
+    assert.equal(doc.ok, true, JSON.stringify(doc.checks, null, 2));
+  } finally {
+    fs.rmSync(tmpHome, { recursive: true, force: true });
+    fs.rmSync(tmpBadPlugin, { recursive: true, force: true });
   }
 });

@@ -127,7 +127,7 @@ export function readPluginManifestVersion() {
     /* fallback below */
   }
   cachedPluginManifestRoot = root;
-  cachedPluginManifestVersion = '3.3.0';
+  cachedPluginManifestVersion = '3.4.0';
   return cachedPluginManifestVersion;
 }
 

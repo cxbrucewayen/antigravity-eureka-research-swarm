@@ -1,10 +1,10 @@
-# Eureka Research Swarm (`antigravity-eureka-research-swarm` v3.3.0)
+# Eureka Research Swarm (`antigravity-eureka-research-swarm` v3.4.0)
 
 > **Eureka Research · 通吃 9 大 CLI 与 AI 编辑器的「`v3.3` 三时机精准唤醒源码锚定数学理论与反伪数学验真官（`@res-theorist` 平时 `0-Token` 物理休眠，仅在结题 `COMPLETED`、写论文 `--with-paper-draft` 或用户指定时唤醒 × `THEOREM_PROVEN` `verify_theory.py` 符号+蒙特卡洛反例轰炸 vs `HONEST_COMPLEXITY_ONLY` 诚实工程复杂度双轨 × `theory-check --strict` 7 条硬门禁）× `v3.1` 结题论文总览图工作室（`@res-illustrator`）× `v3.0` 顶刊双引擎定量配图与多模态盲审（`@res-visualizer <-> @res-art-critic`）× `19+1` 零信任角色与 `55` 模块单向无环架构 × `lite / standard / ultra` 三档思考模式 × 客观无偏审稿校准官 × 分阶段六座证据桥雷达」、实证执行门禁、「启用前极速查更 → 一键自升级 → 多端自动重启」、「横向课题广度 × 纵向方法深挖」动态平衡、零 CDN 离线交互式科研天文台、静默架构自诊断黑匣子与双层科学家认知进化军团**
-> *Universal Cross-CLI & Cross-IDE Autonomous Zero-Trust Computer Science Research Swarm with `v3.3` Strict 3-Trigger Code-Anchored Mathematical Theorist (`@res-theorist` `0-Token` Exploration Hibernation, Anti-Mathiness Dual-Track `THEOREM_PROVEN` via SymPy/Monte-Carlo `verify_theory.py` vs `HONEST_COMPLEXITY_ONLY`, `theory-check --strict` 7-Rule Gate), `v3.1` Finalization Hero Method Overview Studio (`@res-illustrator`), `v3.0` Nature-Grade Dual-Engine Publication Visual System (`@res-visualizer <-> readonly @res-art-critic`), `19+1` SSOT Roles & `55`-Module Acyclic Architecture (`CYCLES: []`), 3-Tier Thinking Modes (`--thinking-mode <lite|standard|ultra>`), Impartial Objective `@res-reviewer` Calibration, Phased 6-Bridge Radar (`B1..B6`), Startup Fast Update Check & 1-Click Self-Upgrade, Zero-CDN Offline Interactive Research Observatory, Dual-Loop `@user-liaison <-> @res-controller` & Two-Layer Scientist Wisdom Evolution (v3.3.0)*
+> *Universal Cross-CLI & Cross-IDE Autonomous Zero-Trust Computer Science Research Swarm with `v3.3` Strict 3-Trigger Code-Anchored Mathematical Theorist (`@res-theorist` `0-Token` Exploration Hibernation, Anti-Mathiness Dual-Track `THEOREM_PROVEN` via SymPy/Monte-Carlo `verify_theory.py` vs `HONEST_COMPLEXITY_ONLY`, `theory-check --strict` 7-Rule Gate), `v3.1` Finalization Hero Method Overview Studio (`@res-illustrator`), `v3.0` Nature-Grade Dual-Engine Publication Visual System (`@res-visualizer <-> readonly @res-art-critic`), `19+1` SSOT Roles & `55`-Module Acyclic Architecture (`CYCLES: []`), 3-Tier Thinking Modes (`--thinking-mode <lite|standard|ultra>`), Impartial Objective `@res-reviewer` Calibration, Phased 6-Bridge Radar (`B1..B6`), Startup Fast Update Check & 1-Click Self-Upgrade, Zero-CDN Offline Interactive Research Observatory, Dual-Loop `@user-liaison <-> @res-controller` & Two-Layer Scientist Wisdom Evolution (v3.4.0)*
 
 [![CI](https://github.com/cxbrucewayen/antigravity-eureka-research-swarm/actions/workflows/ci.yml/badge.svg)](https://github.com/cxbrucewayen/antigravity-eureka-research-swarm/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/Version-v3.3.0-2563EB.svg)](./plugin/plugin.json)
+[![Version](https://img.shields.io/badge/Version-v3.4.0-2563EB.svg)](./plugin/plugin.json)
 [![Hosts](https://img.shields.io/badge/Hosts-Antigravity%20%7C%20Claude%20%7C%20Codex%20%7C%20Gemini%20%7C%20Cursor%20%7C%20VSCode%20%7C%20Windsurf%20%7C%20OpenCode%20%7C%20Roo-7C3AED.svg)](#2-quick-start--九大平台一键安装升级三档切换与跨机器认知同步)
 [![License: MIT](https://img.shields.io/badge/License-MIT-orange.svg)](./LICENSE)
 [![Node](https://img.shields.io/badge/Node.js-%3E%3D20.0.0-339933.svg)](https://nodejs.org/)
@@ -13,11 +13,11 @@
 
 ---
 
-## 1. Overview / 项目定位与 `v3.3.0` 全平台进化亮点
+## 1. Overview / 项目定位与 `v3.4.0` 全平台进化亮点
 
-**Eureka Research Swarm (`eureka-research-swarm` v3.3.0)** 是面向计算机科学（CS）全领域的全自动零信任科研多智能体系统。仓库仅维护**唯一一套 `19+1` 角色技能与纯 Node.js（`>=20`）零外部依赖高内聚模块化内核（`55` 模块单向无环架构 `CYCLES: []`，零复制文件膨胀）**，集齐**三时机唤醒源码锚定数学理论与复杂度验真官（`@res-theorist`）+ 结题专属 Figure 1 方法技术路线全览工作室（`@res-illustrator`）+ 顶刊双引擎定量配图与多模态视觉盲审闭环（`@res-visualizer <-> @res-art-critic`）**、**`lite / standard / ultra` 三档思考模式自由切换、客观无偏审稿校准与分阶段六座证据桥完备性闭环**、**启用前 `<=1.2s` 极速查更与一键无损升级自动重启续跑**，让科研军团每轮零 Token 实时同步导师/学生/论文执笔三层交互式科研天文台，越做课题越聪明：
+**Eureka Research Swarm (`eureka-research-swarm` v3.4.0)** 是面向计算机科学（CS）全领域的全自动零信任科研多智能体系统。仓库仅维护**唯一一套 `19+1` 角色技能与纯 Node.js（`>=20`）零外部依赖高内聚模块化内核（`55` 模块单向无环架构 `CYCLES: []`，零复制文件膨胀）**，集齐**三时机唤醒源码锚定数学理论与复杂度验真官（`@res-theorist`）+ 结题专属 Figure 1 方法技术路线全览工作室（`@res-illustrator`）+ 顶刊双引擎定量配图与多模态视觉盲审闭环（`@res-visualizer <-> @res-art-critic`）**、**`lite / standard / ultra` 三档思考模式自由切换、客观无偏审稿校准与分阶段六座证据桥完备性闭环**、**启用前 `<=1.2s` 极速查更与一键无损升级自动重启续跑**，让科研军团每轮零 Token 实时同步导师/学生/论文执笔三层交互式科研天文台，越做课题越聪明：
 
-**v3.3.0 · 三时机精准唤醒的数学理论与形式化优势分析官（`@res-theorist` × 反伪数学双轨 × `theory-check --strict` 7 条硬门禁）**：
+**v3.4.0 · 三时机精准唤醒的数学理论与形式化优势分析官（`@res-theorist` × 反伪数学双轨 × `theory-check --strict` 7 条硬门禁）**：
    - **日常探索 `0-Token` 物理休眠、三类指定时机精准唤醒**：`Phase 0 ~ Phase 2` 多轮试错与 `PIVOTED_*` 淘汰课题由内核 `THEORY_RESERVED_FOR_FINALIZATION_OR_REQUEST` 硬锁休眠（绝不干扰探索、零多余 Token）；**仅在 ① 唯一赢家正式结题 `COMPLETED`（`standard/ultra` 档四路无锁并行）、② 用户要求撰写论文（`--with-paper-draft`）、或 ③ 用户显式指定推导数学理论/复杂度时唤醒**。
    - **客观反伪数学（Anti-Mathiness）双轨诚实交付**：有真实数学机制的方法走 `THEOREM_PROVEN`（从良定/不变性、相对基线误差/方差优势分解、收敛/稳定性、复杂度与紧下界、系统/安全形式化不变式 5 大顶刊原型中精选 `1~2` 个命题，显式披露《假设—代码实现差距表 `assumptionVsCodeGap`》并实跑 `verify_theory.py` 符号+`>=200` 组病态蒙特卡洛反例轰炸验真）；纯工程/启发式方法坦诚走 `HONEST_COMPLEXITY_ONLY`（仅交精确复杂度账单与退化边界，绝不硬编假定理，`@res-reviewer` 平视直通 `VERDICT: PASS`）。
 
