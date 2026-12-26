@@ -269,6 +269,23 @@ function sha256FileHex(filePath) {
   }
 }
 
+function hasAnyUncommittedGitChanges(repoDir) {
+  try {
+    const resolvedRepo = path.resolve(repoDir);
+    if (!fs.existsSync(path.join(resolvedRepo, '.git'))) return false;
+    const stRes = spawnSync('git', ['status', '--porcelain'], {
+      cwd: resolvedRepo,
+      encoding: 'utf8',
+      timeout: 2000,
+      windowsHide: true,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    });
+    return stRes.status !== 0 || (typeof stRes.stdout === 'string' && stRes.stdout.trim().length > 0);
+  } catch {
+    return true;
+  }
+}
+
 function cleanStaleManagedSelfUpdateClone({ resolvedHome, repoRoot, meta, detectedCommitSha, dryRun }) {
   if (dryRun) return false;
   const managedSrcDir = path.join(resolvedHome, `.${meta.slug}-src`);
@@ -280,6 +297,10 @@ function cleanStaleManagedSelfUpdateClone({ resolvedHome, repoRoot, meta, detect
   try {
     const lst = fs.lstatSync(managedSrcDir);
     if (lst.isSymbolicLink() || !lst.isDirectory()) return false;
+    // Safety guard: NEVER delete managedSrcDir if it has uncommitted or untracked git changes!
+    if (fs.existsSync(path.join(managedSrcDir, '.git')) && hasAnyUncommittedGitChanges(managedSrcDir)) {
+      return false;
+    }
     let stale = false;
     const srcManifestPath = path.join(managedSrcDir, 'plugin', 'plugin.json');
     if (fs.existsSync(srcManifestPath)) {
@@ -288,7 +309,7 @@ function cleanStaleManagedSelfUpdateClone({ resolvedHome, repoRoot, meta, detect
     } else {
       stale = true;
     }
-    if (!stale && detectedCommitSha) {
+    if (!stale && detectedCommitSha && fs.existsSync(path.join(managedSrcDir, '.git'))) {
       const srcGit = resolveRepoGitState(managedSrcDir);
       if (!srcGit.sha || srcGit.sha !== detectedCommitSha) stale = true;
     }
@@ -346,8 +367,46 @@ function syncClaudePluginCacheAndRegistry({ resolvedHome, runtimeDir, claudeHost
   const cacheVerDir = path.join(cacheMktRoot, meta.version);
   const nowIso = new Date().toISOString();
 
-  // 1. Purge stale cached version folders under ~/.claude/plugins/cache/<slug>-local/<slug>/*
-  if (fs.existsSync(cacheMktRoot)) {
+  // 1. Inspect whether installed_plugins.json tracks <slug>@<slug>-local (or cacheMktRoot already exists)
+  const instPlugPath = path.join(claudePluginsDir, 'installed_plugins.json');
+  let shouldPopulateCache = fs.existsSync(cacheMktRoot);
+  let parsedInstObj = null;
+  if (fs.existsSync(instPlugPath)) {
+    try {
+      const lst = fs.lstatSync(instPlugPath);
+      if (!lst.isSymbolicLink() && lst.isFile()) {
+        const cand = sanitizePlainObject(JSON.parse(fs.readFileSync(instPlugPath, 'utf8')));
+        if (cand.plugins && typeof cand.plugins === 'object' && Array.isArray(cand.plugins[pluginKey])) {
+          shouldPopulateCache = true;
+          parsedInstObj = cand;
+        }
+      }
+    } catch {
+      /* preserve file untouched if malformed */
+    }
+  }
+
+  // 2. Stage and atomically swap new cacheVerDir FIRST before updating registry or purging older version folders!
+  if (shouldPopulateCache) {
+    fs.mkdirSync(cacheMktRoot, { recursive: true });
+    const tmpCache = `${cacheVerDir}.staging-${process.pid}-${Date.now()}`;
+    removePathForce(tmpCache);
+    fs.mkdirSync(tmpCache, { recursive: true });
+    for (const sub of ['.claude-plugin', 'agents', 'commands', 'hooks']) {
+      const srcSub = path.join(claudeHostDir, sub);
+      if (fs.existsSync(srcSub)) {
+        copyTreeSync(srcSub, path.join(tmpCache, sub));
+      }
+    }
+    const mcpSrc = path.join(claudeHostDir, '.mcp.json');
+    if (fs.existsSync(mcpSrc)) {
+      fs.copyFileSync(mcpSrc, path.join(tmpCache, '.mcp.json'));
+    }
+    linkOrCopyDir(path.join(runtimeDir, 'skills'), path.join(tmpCache, 'skills'), meta.version);
+    removePathForce(cacheVerDir);
+    fs.renameSync(tmpCache, cacheVerDir);
+
+    // Only remove older Eureka cache versions AFTER the new version cache is safely on disk
     try {
       for (const ent of fs.readdirSync(cacheMktRoot, { withFileTypes: true })) {
         if (ent.name !== meta.version) {
@@ -359,50 +418,22 @@ function syncClaudePluginCacheAndRegistry({ resolvedHome, runtimeDir, claudeHost
     }
   }
 
-  // 2. If installed_plugins.json tracks <slug>@<slug>-local (or cacheMktRoot already exists), sync cacheVerDir & registry
-  const instPlugPath = path.join(claudePluginsDir, 'installed_plugins.json');
-  let shouldPopulateCache = fs.existsSync(cacheMktRoot);
-  if (fs.existsSync(instPlugPath)) {
-    try {
-      const lst = fs.lstatSync(instPlugPath);
-      if (!lst.isSymbolicLink() && lst.isFile()) {
-        const instObj = sanitizePlainObject(JSON.parse(fs.readFileSync(instPlugPath, 'utf8')));
-        if (instObj.plugins && typeof instObj.plugins === 'object' && Array.isArray(instObj.plugins[pluginKey])) {
-          shouldPopulateCache = true;
-          instObj.plugins[pluginKey] = instObj.plugins[pluginKey].map((item) => {
-            if (!item || typeof item !== 'object') return item;
-            return {
-              ...item,
-              installPath: cacheVerDir,
-              version: meta.version,
-              lastUpdated: nowIso,
-            };
-          });
-          writeFileAtomic(instPlugPath, JSON.stringify(instObj, null, 2) + '\n', false);
-        }
-      }
-    } catch {
-      /* preserve file if malformed */
-    }
+  // 3. Back up (.eureka.bak once) and update ONLY Eureka's entry in installed_plugins.json
+  if (parsedInstObj) {
+    ensureBackupIfExisting(instPlugPath, false);
+    parsedInstObj.plugins[pluginKey] = parsedInstObj.plugins[pluginKey].map((item) => {
+      if (!item || typeof item !== 'object') return item;
+      return {
+        ...item,
+        installPath: cacheVerDir,
+        version: meta.version,
+        lastUpdated: nowIso,
+      };
+    });
+    writeFileAtomic(instPlugPath, JSON.stringify(parsedInstObj, null, 2) + '\n', false);
   }
 
-  if (shouldPopulateCache) {
-    removePathForce(cacheVerDir);
-    fs.mkdirSync(cacheVerDir, { recursive: true });
-    for (const sub of ['.claude-plugin', 'agents', 'commands', 'hooks']) {
-      const srcSub = path.join(claudeHostDir, sub);
-      if (fs.existsSync(srcSub)) {
-        copyTreeSync(srcSub, path.join(cacheVerDir, sub));
-      }
-    }
-    const mcpSrc = path.join(claudeHostDir, '.mcp.json');
-    if (fs.existsSync(mcpSrc)) {
-      fs.copyFileSync(mcpSrc, path.join(cacheVerDir, '.mcp.json'));
-    }
-    linkOrCopyDir(path.join(runtimeDir, 'skills'), path.join(cacheVerDir, 'skills'), meta.version);
-  }
-
-  // 3. Keep known_marketplaces.json pointing cleanly at claudeHostDir if present
+  // 4. Back up (.eureka.bak once) and keep known_marketplaces.json pointing cleanly at claudeHostDir if present
   const knownMktPath = path.join(claudePluginsDir, 'known_marketplaces.json');
   if (fs.existsSync(knownMktPath)) {
     try {
@@ -410,6 +441,7 @@ function syncClaudePluginCacheAndRegistry({ resolvedHome, runtimeDir, claudeHost
       if (!lst.isSymbolicLink() && lst.isFile()) {
         const mktObj = sanitizePlainObject(JSON.parse(fs.readFileSync(knownMktPath, 'utf8')));
         if (mktObj[mktKey] && typeof mktObj[mktKey] === 'object') {
+          ensureBackupIfExisting(knownMktPath, false);
           mktObj[mktKey] = {
             ...mktObj[mktKey],
             source: { source: 'directory', path: claudeHostDir },

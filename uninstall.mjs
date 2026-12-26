@@ -8,6 +8,7 @@
  * `<home>/.<slug>/www/`, and `<home>/.<slug>/portal-host.json` unless `--purge-wisdom`,
  * `--purge-diagnostics`, or `--purge-portal` is explicitly passed.
  */
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -142,6 +143,7 @@ export function uninstallEurekaSwarm({
   const diagnosticsDir = path.resolve(hubRoot, 'diagnostics');
   const portalWebDir = path.resolve(hubRoot, 'www');
   const portalHostConfigPath = path.resolve(hubRoot, 'portal-host.json');
+  const imageProviderConfigPath = path.resolve(hubRoot, 'image-provider.json');
   const receiptPath = path.join(hubRoot, 'install-receipt.json');
 
   const removedPaths = [];
@@ -213,6 +215,10 @@ export function uninstallEurekaSwarm({
       if (!purgeDiagnostics && (absPath === diagnosticsDir || absPath.startsWith(`${diagnosticsDir}${path.sep}`))) {
         continue;
       }
+      // Never delete persistent user 0600 third-party image relay credentials (`image-provider.json`)
+      if (absPath === imageProviderConfigPath) {
+        continue;
+      }
       // Protect persistent Interactive Research Web Portal Hub unless --purge-portal is explicitly passed
       if (
         !purgePortal &&
@@ -252,6 +258,7 @@ export function uninstallEurekaSwarm({
           } catch {
             /* ignore malformed third-party file */
           }
+          if (fs.existsSync(`${instPlugPath}.eureka.bak`)) removePathForce(`${instPlugPath}.eureka.bak`);
         }
         const knownMktPath = path.join(claudePluginsDir, 'known_marketplaces.json');
         if (fs.existsSync(knownMktPath)) {
@@ -265,6 +272,7 @@ export function uninstallEurekaSwarm({
           } catch {
             /* ignore malformed third-party file */
           }
+          if (fs.existsSync(`${knownMktPath}.eureka.bak`)) removePathForce(`${knownMktPath}.eureka.bak`);
         }
       }
       if (!targetSet || targetSet.has('codex')) {
@@ -276,7 +284,7 @@ export function uninstallEurekaSwarm({
       }
     }
 
-    // Update or remove receipt & central runtime hub when nothing remains (preserving wisdom/ unless --purge-wisdom)
+    // Update or remove receipt & central runtime hub when nothing remains (preserving wisdom/ & image-provider.json)
     if (remainingOwned.length === 0 && remainingMerged.length === 0) {
       if (!dryRun) {
         removePathForce(path.join(hubRoot, 'runtime'));
@@ -286,8 +294,21 @@ export function uninstallEurekaSwarm({
         const managedSrcDir = path.join(resolvedHome, `.${meta.slug}-src`);
         try {
           if (fs.existsSync(managedSrcDir) && !fs.lstatSync(managedSrcDir).isSymbolicLink()) {
-            removePathForce(managedSrcDir);
-            removedPaths.push(managedSrcDir);
+            let isDirtyGit = false;
+            if (fs.existsSync(path.join(managedSrcDir, '.git'))) {
+              const stRes = spawnSync('git', ['status', '--porcelain'], {
+                cwd: managedSrcDir,
+                encoding: 'utf8',
+                timeout: 2000,
+                windowsHide: true,
+                env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+              });
+              isDirtyGit = stRes.status !== 0 || Boolean(stRes.stdout && stRes.stdout.trim().length > 0);
+            }
+            if (!isDirtyGit) {
+              removePathForce(managedSrcDir);
+              removedPaths.push(managedSrcDir);
+            }
           }
         } catch {
           /* ignore */

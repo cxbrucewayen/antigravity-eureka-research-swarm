@@ -29,6 +29,7 @@ import { collectProjectPortalDataset } from '../plugin/hooks/lib-portal-collecto
 import { initProjectWorkspace } from '../plugin/hooks/research-ledger-cli.mjs';
 import { DEFAULT_UPDATE_CHECK_TIMEOUT_MS } from '../plugin/hooks/lib-self-update.mjs';
 import { installEurekaSwarm, runEurekaDoctor } from '../install.mjs';
+import { uninstallEurekaSwarm } from '../uninstall.mjs';
 import { validatePlugin } from '../scripts/validate-plugin.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -423,7 +424,21 @@ test('T3405. [v3.4 Single-Source Version Parity, Deduplicated Codex Skills, Stal
     assert.equal(badVal.ok, false);
     assert.ok(badVal.errors.some((e) => e.includes('SKILL.md version split-brain')));
 
-    // 2. Seed stale ~/.eureka-research-swarm-src (2.8.1), stale ~/.claude/plugins/installed_plugins.json (2.0.0), and stale update-state.json
+    // 2. Seed persistent user configs (image-provider.json, wisdom/, sibling skills), dirty vs stale ~/.eureka-research-swarm-src, and Claude registry
+    const hubRoot = path.join(tmpHome, '.eureka-research-swarm');
+    fs.mkdirSync(hubRoot, { recursive: true });
+    const imageCfgPath = path.join(hubRoot, 'image-provider.json');
+    const savedRelayJson = JSON.stringify({ providerName: 'my-relay', baseUrl: 'https://relay.example.com/v1', apiKey: 'sk-user-relay-123456' }, null, 2) + '\n';
+    fs.writeFileSync(imageCfgPath, savedRelayJson, 'utf8');
+
+    const userCodexSkill = path.join(tmpHome, '.codex', 'skills', 'user-custom-skill', 'SKILL.md');
+    fs.mkdirSync(path.dirname(userCodexSkill), { recursive: true });
+    fs.writeFileSync(userCodexSkill, '# My Custom Codex Skill\n', 'utf8');
+
+    const userAgentsSkill = path.join(tmpHome, '.agents', 'skills', 'user-custom-agent-skill', 'SKILL.md');
+    fs.mkdirSync(path.dirname(userAgentsSkill), { recursive: true });
+    fs.writeFileSync(userAgentsSkill, '# My Custom Agents Skill\n', 'utf8');
+
     const staleManagedSrc = path.join(tmpHome, '.eureka-research-swarm-src', 'plugin');
     fs.mkdirSync(staleManagedSrc, { recursive: true });
     fs.writeFileSync(path.join(staleManagedSrc, 'plugin.json'), JSON.stringify({ name: 'eureka-research-swarm', version: '2.8.1' }), 'utf8');
@@ -450,21 +465,23 @@ test('T3405. [v3.4 Single-Source Version Parity, Deduplicated Codex Skills, Stal
       'utf8'
     );
 
-    const hubRoot = path.join(tmpHome, '.eureka-research-swarm');
-    fs.mkdirSync(hubRoot, { recursive: true });
     fs.writeFileSync(
       path.join(hubRoot, 'update-state.json'),
       JSON.stringify({ schemaVersion: 1, installedVersion: '3.1.0', installedCommitSha: 'e84964d5cfda1cb0fd4e22229254d4044d2415bc' }),
       'utf8'
     );
 
-    // 3. Run installEurekaSwarm -> purges stale 2.8.1 src & 2.0.0 cache, syncs Claude registry to 3.4.0, junctions Codex directly to runtime/skills
+    // 3. Run installEurekaSwarm -> purges stale 2.8.1 src & 2.0.0 cache, syncs Claude registry to 3.4.0, preserves 100% of user configs
     const inst = installEurekaSwarm({ homeDir: tmpHome, targets: 'antigravity,claude,codex,gemini,agents,cursor', skipTests: true });
     assert.equal(inst.ok, true);
     assert.equal(inst.version, pkgVer);
 
     assert.equal(fs.existsSync(path.join(tmpHome, '.eureka-research-swarm-src')), false, 'Stale 2.8.1 managed clone must be purged');
     assert.equal(fs.existsSync(staleClaudeCache200), false, 'Stale Claude 2.0.0 cache dir must be purged');
+    assert.equal(fs.readFileSync(imageCfgPath, 'utf8'), savedRelayJson, 'User 0600 image-provider.json relay config must be 100% preserved across upgrades');
+    assert.equal(fs.readFileSync(userCodexSkill, 'utf8'), '# My Custom Codex Skill\n', 'User custom Codex skills must be 100% preserved');
+    assert.equal(fs.readFileSync(userAgentsSkill, 'utf8'), '# My Custom Agents Skill\n', 'User custom .agents skills must be 100% preserved');
+    assert.equal(fs.existsSync(path.join(claudePluginsDir, 'installed_plugins.json.eureka.bak')), true, 'Must back up installed_plugins.json before first edit');
 
     const updatedClaudeReg = JSON.parse(fs.readFileSync(path.join(claudePluginsDir, 'installed_plugins.json'), 'utf8'));
     assert.equal(updatedClaudeReg.plugins['accept-paper-swarm@accept-paper-swarm-local'][0].version, '1.5.0');
@@ -487,6 +504,26 @@ test('T3405. [v3.4 Single-Source Version Parity, Deduplicated Codex Skills, Stal
 
     const doc = runEurekaDoctor({ homeDir: tmpHome });
     assert.equal(doc.ok, true, JSON.stringify(doc.checks, null, 2));
+
+    // 4. Verify dirty ~/.eureka-research-swarm-src with uncommitted git edits is NEVER deleted on install or uninstall,
+    // and normal uninstall preserves image-provider.json, sibling accept-paper-swarm, and custom user skills!
+    const dirtySrc = path.join(tmpHome, '.eureka-research-swarm-src');
+    fs.mkdirSync(dirtySrc, { recursive: true });
+    spawnSync('git', ['init'], { cwd: dirtySrc, windowsHide: true });
+    fs.writeFileSync(path.join(dirtySrc, 'UNCOMMITTED_USER_NOTE.md'), 'keep me!\n', 'utf8');
+
+    installEurekaSwarm({ homeDir: tmpHome, targets: 'antigravity,claude', skipTests: true });
+    assert.equal(fs.existsSync(path.join(dirtySrc, 'UNCOMMITTED_USER_NOTE.md')), true, 'Dirty git repo at .eureka-research-swarm-src must never be deleted');
+
+    const unRes = uninstallEurekaSwarm({ homeDir: tmpHome });
+    assert.equal(unRes.ok, true);
+    assert.equal(fs.readFileSync(imageCfgPath, 'utf8'), savedRelayJson, 'image-provider.json must survive normal uninstall');
+    assert.equal(fs.readFileSync(userCodexSkill, 'utf8'), '# My Custom Codex Skill\n');
+    assert.equal(fs.readFileSync(userAgentsSkill, 'utf8'), '# My Custom Agents Skill\n');
+    assert.equal(fs.existsSync(path.join(dirtySrc, 'UNCOMMITTED_USER_NOTE.md')), true);
+    const afterUnClaudeReg = JSON.parse(fs.readFileSync(path.join(claudePluginsDir, 'installed_plugins.json'), 'utf8'));
+    assert.equal(afterUnClaudeReg.plugins['accept-paper-swarm@accept-paper-swarm-local'][0].version, '1.5.0');
+    assert.equal(afterUnClaudeReg.plugins['eureka-research-swarm@eureka-research-swarm-local'], undefined);
   } finally {
     fs.rmSync(tmpHome, { recursive: true, force: true });
     fs.rmSync(tmpBadPlugin, { recursive: true, force: true });
